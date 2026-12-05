@@ -1,16 +1,18 @@
 name: Dependabot auto-merge
 
 on:
-  pull_request_target:
-    branches:
-      - main
+  workflow_run:
+    workflows:
+      - Build verification
+    types:
+      - completed
 
 permissions:
   contents: write
   pull-requests: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha }}
   cancel-in-progress: true
 
 jobs:
@@ -19,39 +21,161 @@ jobs:
     timeout-minutes: 5
     if: >-
       github.repository == 'nosabecom/churchwebsite' &&
-      github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.event.pull_request.base.ref == 'main'
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
     steps:
-      - name: Fetch Dependabot metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-
-      - name: Enable auto-merge and approve minor/patch updates
-        if: >-
-          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+      - name: Verify Dependabot PR and enable auto-merge
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          set -euo pipefail
+          node --input-type=commonjs - <<'EOF'
+          const { execFileSync } = require("node:child_process");
 
-          pr_state="$(gh pr view "$PR_URL" --json autoMergeRequest,reviewDecision,mergeStateStatus)"
-          auto_merge_enabled="$(jq -r '.autoMergeRequest != null' <<< "$pr_state")"
-          review_decision="$(jq -r '.reviewDecision // ""' <<< "$pr_state")"
-          merge_state="$(jq -r '.mergeStateStatus // ""' <<< "$pr_state")"
+          const repo = process.env.REPO;
+          const headSha = process.env.HEAD_SHA;
 
-          if [ "$merge_state" = "CLEAN" ]; then
-            gh pr merge --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
-            exit 0
-          fi
+          function gh(args) {
+            return execFileSync("gh", args, { encoding: "utf8" }).trim();
+          }
 
-          if [ "$auto_merge_enabled" != "true" ]; then
-            gh pr merge --auto --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
-          fi
+          function ghJson(args) {
+            return JSON.parse(gh(args));
+          }
 
-          if [ "$review_decision" != "APPROVED" ]; then
-            gh pr review --approve "$PR_URL" --body "Automatically approved Dependabot ${UPDATE_TYPE} update."
-          fi
+          function parseUpdatedDependencies(message) {
+            const match = message.match(/\n---\n([\s\S]*?)\n\.\.\.(?:\n|$)/);
+            if (!match) return [];
+            const block = match[1];
+            const sectionMatch = block.match(/(?:^|\n)updated-dependencies:\n([\s\S]*)$/);
+            if (!sectionMatch) return [];
+
+            const entries = [];
+            let current = null;
+            for (const rawLine of sectionMatch[1].split("\n")) {
+              if (rawLine.startsWith("- ")) {
+                current = {};
+                entries.push(current);
+                const kv = rawLine.slice(2).match(/^([a-z0-9-]+):\s*(.*)$/i);
+                if (kv) current[kv[1].trim()] = kv[2].trim().replace(/^["']|["']$/g, "");
+              } else if (current && /^\s+/.test(rawLine)) {
+                const kv = rawLine.trim().match(/^([a-z0-9-]+):\s*(.*)$/i);
+                if (kv) current[kv[1].trim()] = kv[2].trim().replace(/^["']|["']$/g, "");
+              }
+            }
+            return entries;
+          }
+
+          function inferSemverTypeFromTitle(text) {
+            const match = text.match(
+              /\bfrom\s+v?(\d+)\.(\d+)\.(\d+)(?:[-+][^\s]*)?\s+to\s+v?(\d+)\.(\d+)\.(\d+)(?:[-+][^\s]*)?/i
+            );
+            if (!match) return null;
+            const [, oldMaj, oldMin, , newMaj, newMin] = match.map(Number);
+            if (newMaj !== oldMaj) return "version-update:semver-major";
+            if (newMin !== oldMin) return "version-update:semver-minor";
+            return "version-update:semver-patch";
+          }
+
+          const pulls = ghJson(["api", `repos/${repo}/commits/${headSha}/pulls`]);
+          const pr = pulls.find(
+            (candidate) =>
+              candidate.state === "open" &&
+              !candidate.draft &&
+              candidate.base?.ref === "main" &&
+              candidate.head?.sha === headSha &&
+              candidate.user?.login === "dependabot[bot]"
+          );
+
+          if (!pr) {
+            console.log(`No open Dependabot PR targeting main at ${headSha}; skipping.`);
+            process.exit(0);
+          }
+
+          const commits = ghJson([
+            "api",
+            `repos/${repo}/pulls/${pr.number}/commits?per_page=100`,
+          ]);
+
+          if (commits.length === 0) {
+            console.log(`PR #${pr.number} has no commits; skipping.`);
+            process.exit(0);
+          }
+
+          for (const commit of commits) {
+            const login = commit.author?.login;
+            const verified = commit.commit?.verification?.verified === true;
+            if (login !== "dependabot[bot]" || !verified) {
+              console.log(
+                `PR #${pr.number} contains non-Dependabot or unverified commit ${commit.sha} (author=${login}, verified=${verified}); skipping.`
+              );
+              process.exit(0);
+            }
+          }
+
+          const updateTypes = new Set();
+          for (const commit of commits) {
+            const message = commit.commit?.message ?? "";
+            const deps = parseUpdatedDependencies(message);
+            if (deps.length === 0) {
+              console.log(`Commit ${commit.sha} has no Dependabot metadata trailer; skipping.`);
+              process.exit(0);
+            }
+
+            for (const dep of deps) {
+              let updateType = dep["update-type"];
+              if (!updateType && deps.length === 1) {
+                const subject = message.split("\n")[0] || pr.title || "";
+                updateType = inferSemverTypeFromTitle(subject) || inferSemverTypeFromTitle(pr.title || "");
+              }
+
+              if (
+                updateType !== "version-update:semver-patch" &&
+                updateType !== "version-update:semver-minor"
+              ) {
+                console.log(
+                  `PR #${pr.number} includes disallowed or unknown update type (${updateType || "unknown"}) for ${dep["dependency-name"] || "unknown"}; skipping.`
+                );
+                process.exit(0);
+              }
+              updateTypes.add(updateType);
+            }
+          }
+
+          const prUrl = pr.html_url;
+          const summary = updateTypes.has("version-update:semver-minor")
+            ? "minor/patch"
+            : "patch";
+
+          const prState = ghJson([
+            "pr",
+            "view",
+            prUrl,
+            "--json",
+            "autoMergeRequest,reviewDecision,mergeStateStatus",
+          ]);
+
+          if (prState.mergeStateStatus === "CLEAN") {
+            console.log(`PR #${pr.number} is already CLEAN; squash-merging.`);
+            gh(["pr", "merge", "--squash", "--match-head-commit", headSha, prUrl]);
+            process.exit(0);
+          }
+
+          if (!prState.autoMergeRequest) {
+            console.log(`Enabling auto-merge (squash) on PR #${pr.number}.`);
+            gh(["pr", "merge", "--auto", "--squash", "--match-head-commit", headSha, prUrl]);
+          }
+
+          if (prState.reviewDecision !== "APPROVED") {
+            console.log(`Approving Dependabot ${summary} PR #${pr.number}.`);
+            gh([
+              "pr",
+              "review",
+              "--approve",
+              prUrl,
+              "--body",
+              `Automatically approved Dependabot ${summary} update after Build verification passed.`,
+            ]);
+          }
+          EOF
