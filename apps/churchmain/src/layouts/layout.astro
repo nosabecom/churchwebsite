@@ -334,13 +334,14 @@ const ministryLinks = [
                 let mxTarget = 0.35;
                 let mxSmooth = 0.35;
 
-                const motes = Array.from({ length: 34 }, (_, i) => ({
+                const motes = Array.from({ length: 52 }, (_, i) => ({
                     x: Math.random(),
                     y: Math.random(),
-                    r: 1.4 + (i % 5) * 1.1,
-                    vy: 0.00018 + (i % 4) * 0.00008,
-                    vx: ((i % 3) - 1) * 0.00006,
-                    a: 0.25 + (i % 5) * 0.11,
+                    r: 1.5 + (i % 6) * 1.25,
+                    vy: 0.00032 + (i % 5) * 0.00014,
+                    vx: ((i % 5) - 2) * 0.00009,
+                    a: 0.34 + (i % 5) * 0.12,
+                    phase: i * 0.7,
                 }));
 
                 const resizeBeams = () => {
@@ -372,28 +373,29 @@ const ministryLinks = [
                 let beamT = 0;
                 const drawBeams = () => {
                     if (bCtx && beamVisible && bw > 0 && bh > 0) {
-                        if (!isPaused()) beamT += 0.006;
-                        mxSmooth += (mxTarget - mxSmooth) * 0.04;
+                        if (!isPaused()) beamT += 0.012;
+                        mxSmooth += (mxTarget - mxSmooth) * 0.06;
                         bCtx.clearRect(0, 0, bw, bh);
 
-                        const originX = bw * (0.14 + mxSmooth * 0.26);
-                        for (let i = 0; i < 4; i++) {
-                            const sway = Math.sin(beamT + i * 1.35) * 32;
-                            const startX = originX + i * bw * 0.18 + sway;
-                            const endX = startX + bw * (0.18 + i * 0.03);
-                            const rayW = bw * (0.09 + (i % 2) * 0.05);
+                        const originX = bw * (0.06 + mxSmooth * 0.34);
+                        for (let i = 0; i < 5; i++) {
+                            const sway = Math.sin(beamT + i * 1.25) * 58;
+                            const startX = originX + i * bw * 0.165 + sway;
+                            const endX = startX + bw * (0.16 + i * 0.032) - (mxSmooth - 0.5) * bw * 0.12;
+                            const rayW = bw * (0.11 + (i % 2) * 0.055);
+                            const pulse = 0.84 + Math.sin(beamT * 0.9 + i * 1.6) * 0.16;
 
-                            const grad = bCtx.createLinearGradient(startX, 0, endX, bh * 0.92);
-                            grad.addColorStop(0, `rgba(247, 195, 92, ${0.14 - i * 0.018})`);
-                            grad.addColorStop(0.55, `rgba(255, 224, 152, ${0.065 - i * 0.008})`);
+                            const grad = bCtx.createLinearGradient(startX, 0, endX, bh * 0.96);
+                            grad.addColorStop(0, `rgba(253, 212, 118, ${((0.26 - i * 0.025) * pulse).toFixed(3)})`);
+                            grad.addColorStop(0.5, `rgba(247, 195, 92, ${((0.12 - i * 0.012) * pulse).toFixed(3)})`);
                             grad.addColorStop(1, "rgba(247, 195, 92, 0)");
 
                             bCtx.fillStyle = grad;
                             bCtx.beginPath();
-                            bCtx.moveTo(startX, -20);
-                            bCtx.lineTo(startX + rayW, -20);
-                            bCtx.lineTo(endX + rayW * 1.8, bh);
-                            bCtx.lineTo(endX - rayW * 0.4, bh);
+                            bCtx.moveTo(startX, -24);
+                            bCtx.lineTo(startX + rayW, -24);
+                            bCtx.lineTo(endX + rayW * 1.9, bh);
+                            bCtx.lineTo(endX - rayW * 0.45, bh);
                             bCtx.closePath();
                             bCtx.fill();
                         }
@@ -401,22 +403,25 @@ const ministryLinks = [
                         for (const m of motes) {
                             if (!isPaused()) {
                                 m.y -= m.vy;
-                                m.x += m.vx + Math.sin(beamT + m.y * 6) * 0.00008;
-                                if (m.y < -0.04) {
-                                    m.y = 1.04;
+                                m.x += m.vx + Math.sin(beamT * 1.1 + m.y * 7 + m.phase) * 0.00018;
+                                if (m.y < -0.05) {
+                                    m.y = 1.05;
                                     m.x = Math.random();
                                 }
-                                if (m.x < -0.04) m.x = 1.04;
-                                if (m.x > 1.04) m.x = -0.04;
+                                if (m.x < -0.05) m.x = 1.05;
+                                if (m.x > 1.05) m.x = -0.05;
                             }
                             const px = m.x * bw;
                             const py = m.y * bh;
-                            const mg = bCtx.createRadialGradient(px, py, 0, px, py, m.r * 5);
-                            mg.addColorStop(0, `rgba(253, 224, 148, ${m.a})`);
-                            mg.addColorStop(1, "rgba(253, 224, 148, 0)");
+                            const twinkle = 0.55 + Math.sin(beamT * 2.4 + m.phase) * 0.45;
+                            const alpha = Math.min(0.95, m.a * twinkle);
+                            const mg = bCtx.createRadialGradient(px, py, 0, px, py, m.r * 5.2);
+                            mg.addColorStop(0, `rgba(255, 240, 192, ${alpha.toFixed(3)})`);
+                            mg.addColorStop(0.35, `rgba(247, 195, 92, ${(alpha * 0.55).toFixed(3)})`);
+                            mg.addColorStop(1, "rgba(247, 195, 92, 0)");
                             bCtx.fillStyle = mg;
                             bCtx.beginPath();
-                            bCtx.arc(px, py, m.r * 5, 0, Math.PI * 2);
+                            bCtx.arc(px, py, m.r * 5.2, 0, Math.PI * 2);
                             bCtx.fill();
                         }
                     }
@@ -443,7 +448,7 @@ const ministryLinks = [
                         next.classList.remove("is-leaving");
                         next.classList.add("is-active");
                         window.setTimeout(() => prev.classList.remove("is-leaving"), 650);
-                    }, 2800);
+                    }, 2200);
                 }
             }
 

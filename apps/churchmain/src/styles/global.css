@@ -288,19 +288,20 @@ button {
     inset: 0 0 auto;
     transition:
         background-color 220ms var(--ease-expo),
-        border-color 220ms var(--ease-expo),
+        box-shadow 220ms var(--ease-expo),
         color 220ms var(--ease-expo);
 }
 
 .cs-header--overlay {
     color: var(--white);
-    background: linear-gradient(180deg, rgb(10 23 20 / 64%) 0%, rgb(10 23 20 / 0%) 100%);
-    border-bottom: 1px solid transparent;
+    background: linear-gradient(180deg, rgb(10 23 20 / 62%) 0%, rgb(10 23 20 / 0%) 100%);
+    background-repeat: no-repeat;
+    border-bottom: 0;
 }
 
 .cs-header--overlay.is-scrolled {
     background: rgb(10 23 20 / 88%);
-    border-bottom-color: var(--border-dark);
+    box-shadow: inset 0 -1px 0 var(--border-dark);
     backdrop-filter: blur(18px) saturate(1.3);
 }
 
@@ -1137,24 +1138,43 @@ body.motion-paused .cs-motion-btn__dot {
     object-fit: cover;
     object-position: 54% 34%;
     filter: saturate(1.08) contrast(1.04);
-    animation: cs-ken-burns 26s ease-in-out infinite alternate;
+    animation: cs-ken-burns 18s ease-in-out infinite alternate;
+}
+
+.cs-hero__clearing {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgb(8 19 16 / 44%) 0%, rgb(8 19 16 / 6%) 28%, rgb(8 19 16 / 72%) 68%, rgb(8 19 16 / 95%) 100%);
+    pointer-events: none;
+}
+
+.cs-hero__aura {
+    position: absolute;
+    z-index: 1;
+    top: -18%;
+    left: 12%;
+    width: 56vw;
+    height: 56vw;
+    max-width: 52rem;
+    max-height: 52rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(245 190 88 / 26%) 0%, rgb(245 190 88 / 8%) 42%, transparent 72%);
+    filter: blur(54px);
+    mix-blend-mode: screen;
+    pointer-events: none;
+    animation: cs-aura-drift 11s ease-in-out infinite alternate;
 }
 
 .cs-hero__canvas {
     position: absolute;
+    z-index: 2;
     inset: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
     mix-blend-mode: screen;
-}
-
-.cs-hero__clearing {
-    position: absolute;
-    inset: 0;
-    background:
-        linear-gradient(180deg, rgb(8 19 16 / 48%) 0%, rgb(8 19 16 / 6%) 30%, rgb(8 19 16 / 74%) 68%, rgb(8 19 16 / 96%) 100%);
-    pointer-events: none;
 }
 
 .cs-hero__content {
@@ -1184,6 +1204,7 @@ body.motion-paused .cs-motion-btn__dot {
 
 .cs-hero__line {
     display: block;
+    animation: cs-hero-rise 820ms var(--ease-expo) both;
 }
 
 .cs-hero__line--dynamic {
@@ -1191,6 +1212,7 @@ body.motion-paused .cs-motion-btn__dot {
     align-items: baseline;
     flex-wrap: wrap;
     gap: 0.22em;
+    animation-delay: 110ms;
 }
 
 .cs-word-slot {
@@ -1211,19 +1233,20 @@ body.motion-paused .cs-motion-btn__dot {
     font-weight: 400;
     letter-spacing: -0.015em;
     color: var(--amber-glow);
+    text-shadow: 0 0 36px rgb(245 190 88 / 42%);
     opacity: 0;
-    transform: translateY(105%);
-    transition: transform 620ms var(--ease-expo), opacity 420ms ease;
+    transform: translateY(112%) scale(0.96);
+    transition: transform 640ms var(--ease-spring), opacity 380ms ease;
 }
 
 .cs-word-slot__item.is-active {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
 }
 
 .cs-word-slot__item.is-leaving {
     opacity: 0;
-    transform: translateY(-105%);
+    transform: translateY(-112%) scale(0.96);
 }
 
 .cs-hero__footer-row {
@@ -1232,7 +1255,11 @@ body.motion-paused .cs-motion-btn__dot {
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 2rem;
-    animation: cs-hero-rise 920ms 100ms var(--ease-expo) both;
+    animation: cs-hero-rise 900ms 220ms var(--ease-expo) both;
+}
+
+.cs-hero__actions .cs-btn--amber::before {
+    animation: cs-auto-sheen 4.8s var(--ease-expo) 1.2s infinite;
 }
 
 .cs-hero__lead-block {
@@ -3135,10 +3162,30 @@ body.motion-paused .cs-scrub-word {
 
 @keyframes cs-ken-burns {
     from {
-        transform: scale(1.02);
+        transform: scale(1.02) translate3d(0, 0, 0);
     }
     to {
-        transform: scale(1.09);
+        transform: scale(1.1) translate3d(-1.2%, -1.4%, 0);
+    }
+}
+
+@keyframes cs-aura-drift {
+    from {
+        transform: translate3d(-4%, -2%, 0) scale(0.95);
+        opacity: 0.72;
+    }
+    to {
+        transform: translate3d(10%, 6%, 0) scale(1.16);
+        opacity: 1;
+    }
+}
+
+@keyframes cs-auto-sheen {
+    0%, 72% {
+        transform: translateX(-130%);
+    }
+    92%, 100% {
+        transform: translateX(130%);
     }
 }
 
