@@ -612,49 +612,141 @@ body.motion-paused .cs-motion-btn__dot {
     font-size: 0.9rem;
 }
 
-/* Sermon Cinema Lightbox Modal */
-.cs-sermon-modal {
-    width: min(58rem, calc(100% - 2rem));
+/* Interactive Modals (Sunday Visit Concierge + Sermon Cinema Theater) */
+.cs-modal {
+    width: min(48rem, calc(100% - 1.5rem));
     max-width: none;
     margin: auto;
     padding: 0;
-    border: 1px solid var(--border-dark);
+    border: 1px solid rgb(255 255 255 / 16%);
     border-radius: var(--radius-card);
     color: var(--white);
-    background: var(--sanctuary-card);
-    box-shadow: 0 36px 90px rgb(0 0 0 / 60%);
+    background: #0d1d18;
+    box-shadow: 0 40px 100px rgb(0 0 0 / 68%);
 }
 
-.cs-sermon-modal::backdrop {
-    background: rgb(6 14 12 / 84%);
-    backdrop-filter: blur(12px);
+.cs-modal--video {
+    width: min(62rem, calc(100% - 1.5rem));
 }
 
-.cs-sermon-modal__box {
+.cs-modal::backdrop {
+    background: rgb(5 12 10 / 82%);
+    backdrop-filter: blur(14px);
+}
+
+.cs-modal__box {
     display: grid;
-    gap: 1.25rem;
-    padding: 1.5rem;
+    gap: 1.35rem;
+    padding: clamp(1.35rem, 3vw, 2rem);
 }
 
-.cs-sermon-modal__top {
+.cs-modal__top {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 1rem;
 }
 
-.cs-sermon-modal__meta {
-    margin: 0 0 0.25rem;
-    color: var(--amber-glow);
-    font-size: 0.84rem;
-    font-weight: 600;
+.cs-modal__top h2 {
+    margin: 0.25rem 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+    font-weight: 800;
+    line-height: 1.12;
 }
 
-.cs-sermon-modal__top h2 {
-    margin: 0;
+.cs-visit-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.cs-visit-choice {
+    padding: 1rem;
+    border-radius: var(--radius-inner);
+    border: 1px solid var(--border-dark);
+    background: rgb(255 255 255 / 4%);
+    color: var(--white);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 180ms ease, background-color 180ms ease, transform 200ms var(--ease-spring);
+}
+
+.cs-visit-choice:hover {
+    border-color: rgb(245 190 88 / 45%);
+    transform: translateY(-2px);
+}
+
+.cs-visit-choice.is-active {
+    border-color: var(--amber-glow);
+    background: rgb(245 190 88 / 12%);
+}
+
+.cs-visit-choice strong {
+    display: block;
     font-family: var(--font-display);
-    font-size: clamp(1.35rem, 2.5vw, 1.9rem);
-    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 0.25rem;
+}
+
+.cs-visit-choice span {
+    display: block;
+    font-size: 0.82rem;
+    color: rgb(255 255 255 / 72%);
+    line-height: 1.45;
+}
+
+.cs-visit-itinerary {
+    padding: 1.25rem;
+    border-radius: var(--radius-inner);
+    border: 1px solid var(--border-dark);
+    background: rgb(8 19 16 / 68%);
+    display: grid;
+    gap: 0.75rem;
+}
+
+.cs-visit-itinerary ul {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: grid;
+    gap: 0.5rem;
+    color: rgb(255 255 255 / 86%);
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+.cs-modal__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+}
+
+.cs-modal__foot-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+}
+
+.cs-modal__guide-link {
+    color: rgb(255 255 255 / 74%);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.22rem;
+}
+
+.cs-modal__guide-link:hover {
+    color: var(--amber-glow);
+}
+
+.cs-video-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr);
+    gap: 1.25rem;
+    align-items: start;
 }
 
 .cs-sermon-modal__frame {
@@ -671,9 +763,28 @@ body.motion-paused .cs-motion-btn__dot {
     border: 0;
 }
 
-.cs-sermon-modal__foot {
-    display: flex;
-    justify-content: flex-end;
+.cs-video-notes {
+    padding: 1.15rem;
+    border-radius: var(--radius-inner);
+    border: 1px solid var(--border-dark);
+    background: rgb(255 255 255 / 4%);
+}
+
+.cs-video-notes h3 {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: var(--amber-glow);
+}
+
+.cs-video-notes ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: grid;
+    gap: 0.65rem;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: rgb(255 255 255 / 84%);
 }
 
 /* ==========================================================================
@@ -775,15 +886,23 @@ body.motion-paused .cs-motion-btn__dot {
     background: var(--sanctuary);
 }
 
-/* Connected Segmented Track (Gemini Design Skill signature control) */
+/* Connected Sliding-Pill Segmented Track */
 .cs-seg-track {
+    position: relative;
     display: inline-flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
     padding: 0.25rem;
     border: 1px solid var(--border-light);
     border-radius: 999px;
     background: rgb(15 31 26 / 5%);
-    gap: 0.15rem;
+    gap: 0.1rem;
+}
+
+.cs-seg-track::-webkit-scrollbar {
+    display: none;
 }
 
 .cs-seg-track--dark {
@@ -791,15 +910,36 @@ body.motion-paused .cs-motion-btn__dot {
     background: rgb(255 255 255 / 6%);
 }
 
+.cs-seg-slider {
+    position: absolute;
+    z-index: 0;
+    top: 0.25rem;
+    left: 0;
+    height: calc(100% - 0.5rem);
+    border-radius: 999px;
+    background: var(--sanctuary);
+    transition: transform 340ms var(--ease-expo), width 340ms var(--ease-expo);
+    pointer-events: none;
+}
+
+.cs-seg-track--dark .cs-seg-slider {
+    background: var(--amber-glow);
+}
+
 .cs-seg-btn {
-    padding: 0.5rem 1rem;
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 0.48rem 0.98rem;
     border: 0;
     border-radius: 999px;
     background: transparent;
     color: var(--ink-muted);
     font-size: 0.84rem;
     font-weight: 600;
-    transition: background-color 180ms var(--ease-expo), color 180ms var(--ease-expo);
+    cursor: pointer;
+    transition: color 200ms var(--ease-expo);
 }
 
 .cs-seg-btn:hover {
@@ -808,7 +948,6 @@ body.motion-paused .cs-motion-btn__dot {
 
 .cs-seg-btn.is-active {
     color: var(--white);
-    background: var(--sanctuary);
 }
 
 .cs-seg-track--dark .cs-seg-btn {
@@ -821,7 +960,6 @@ body.motion-paused .cs-motion-btn__dot {
 
 .cs-seg-track--dark .cs-seg-btn.is-active {
     color: var(--sanctuary);
-    background: var(--amber-glow);
 }
 
 /* Clean Sentence-Case Metadata (Zero ALL-CAPS clutter) */
@@ -871,11 +1009,13 @@ body.motion-paused .cs-motion-btn__dot {
     align-items: center;
     gap: 0.5rem;
     padding: 0.65rem 1.2rem;
+    border: 1px solid transparent;
     border-radius: 999px;
     font-size: 0.875rem;
     font-weight: 700;
     text-decoration: none;
-    transition: transform 220ms var(--ease-spring), background-color 180ms var(--ease-expo);
+    cursor: pointer;
+    transition: transform 220ms var(--ease-spring), background-color 180ms var(--ease-expo), border-color 180ms var(--ease-expo);
 }
 
 .cs-pill-link:hover {
@@ -900,17 +1040,35 @@ body.motion-paused .cs-motion-btn__dot {
     background: var(--amber-glow);
 }
 
+.cs-pill-link--amber:hover {
+    background: #fbcf75;
+}
+
+.cs-pill-link--ghost {
+    color: var(--white);
+    background: rgb(255 255 255 / 12%);
+    border-color: rgb(255 255 255 / 24%);
+    backdrop-filter: blur(8px);
+}
+
+.cs-pill-link--ghost:hover {
+    background: rgb(255 255 255 / 20%);
+}
+
 .cs-inline-arrow {
     display: inline-flex;
     width: fit-content;
     align-items: center;
     gap: 0.45rem;
+    padding: 0 0 0.12rem;
+    border: 0;
+    border-bottom: 1.5px solid rgb(15 31 26 / 24%);
+    background: transparent;
     color: var(--ink);
     font-size: 0.92rem;
     font-weight: 700;
     text-decoration: none;
-    border-bottom: 1.5px solid rgb(15 31 26 / 24%);
-    padding-bottom: 0.12rem;
+    cursor: pointer;
     transition: color 180ms var(--ease-expo), border-color 180ms var(--ease-expo);
 }
 
@@ -923,11 +1081,37 @@ body.motion-paused .cs-motion-btn__dot {
     transform: translate(3px, -3px);
 }
 
+.cs-firstvisit-foot {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.cs-inline-muted {
+    color: var(--ink-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.cs-inline-muted:hover {
+    color: var(--ink);
+}
+
 /* ==========================================================================
-   5. ACT I — Full-Bleed y=0 Kinetic Hero (Editorial Clarity + Living Motion)
+   5. ACT I — Volumetric Cathedral Sunbeams + Scroll Aperture Hero
    ========================================================================== */
 
+.cs-hero-stage {
+    background: var(--stone);
+}
+
 .cs-hero {
+    --hero-scale: 1;
+    --hero-radius: 0px;
     position: relative;
     display: flex;
     align-items: flex-end;
@@ -935,13 +1119,15 @@ body.motion-paused .cs-motion-btn__dot {
     color: var(--white);
     background: var(--sanctuary);
     overflow: hidden;
+    border-radius: var(--hero-radius);
+    transform: scale(var(--hero-scale));
+    transform-origin: 50% 80%;
+    will-change: transform, border-radius;
 }
 
 .cs-hero__media {
     position: absolute;
-    inset: -6% 0;
-    transform: translate3d(0, var(--py, 0px), 0);
-    will-change: transform;
+    inset: -4% 0;
 }
 
 .cs-hero__media img {
@@ -950,8 +1136,8 @@ body.motion-paused .cs-motion-btn__dot {
     height: 100%;
     object-fit: cover;
     object-position: 54% 34%;
-    filter: saturate(1.06) contrast(1.03);
-    animation: cs-ken-burns 24s ease-in-out infinite alternate;
+    filter: saturate(1.08) contrast(1.04);
+    animation: cs-ken-burns 26s ease-in-out infinite alternate;
 }
 
 .cs-hero__canvas {
@@ -960,40 +1146,15 @@ body.motion-paused .cs-motion-btn__dot {
     width: 100%;
     height: 100%;
     pointer-events: none;
+    mix-blend-mode: screen;
 }
 
-.cs-hero__vignette {
+.cs-hero__clearing {
     position: absolute;
     inset: 0;
     background:
-        linear-gradient(180deg, rgb(10 23 20 / 50%) 0%, rgb(10 23 20 / 10%) 32%, rgb(10 23 20 / 74%) 68%, rgb(10 23 20 / 95%) 100%);
+        linear-gradient(180deg, rgb(8 19 16 / 48%) 0%, rgb(8 19 16 / 6%) 30%, rgb(8 19 16 / 74%) 68%, rgb(8 19 16 / 96%) 100%);
     pointer-events: none;
-}
-
-.cs-hero__beam {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(110px);
-    mix-blend-mode: screen;
-    pointer-events: none;
-}
-
-.cs-hero__beam--amber {
-    top: -10%;
-    left: 6%;
-    width: 34rem;
-    height: 34rem;
-    background: radial-gradient(circle, rgb(245 190 88 / 24%), transparent 70%);
-    animation: cs-beam-drift 16s ease-in-out infinite alternate;
-}
-
-.cs-hero__beam--pine {
-    right: -6%;
-    bottom: 8%;
-    width: 34rem;
-    height: 34rem;
-    background: radial-gradient(circle, rgb(34 114 92 / 26%), transparent 70%);
-    animation: cs-beam-drift 20s ease-in-out infinite alternate-reverse;
 }
 
 .cs-hero__content {
@@ -1236,39 +1397,89 @@ body.motion-paused .cs-scrub-word {
     opacity: 1;
 }
 
-/* Tile 1: Clean Uncluttered Atmosphere Photo */
-.cs-tile--atmosphere {
+/* Tile 1: Live Sunday Morning Scrubber Stage */
+.cs-tile--sunday {
     grid-column: span 7;
-    min-height: 25rem;
+    min-height: 26rem;
     color: var(--white);
     border-color: transparent;
     background: var(--sanctuary);
 }
 
-.cs-tile--atmosphere img,
+.cs-tile--sunday img,
 .cs-tile--prayer img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 680ms var(--ease-expo);
+    transition: transform 650ms var(--ease-expo), object-position 650ms var(--ease-expo);
 }
 
-.cs-tile--atmosphere:hover img,
-.cs-tile--prayer:hover img {
-    transform: scale(1.04);
+.cs-tile--sunday[data-moment="arrive"] img {
+    transform: scale(1.03);
+    object-position: 38% 40%;
+}
+
+.cs-tile--sunday[data-moment="worship"] img {
+    transform: scale(1.09);
+    object-position: 55% 32%;
+}
+
+.cs-tile--sunday[data-moment="fellowship"] img {
+    transform: scale(1.05);
+    object-position: 64% 48%;
 }
 
 .cs-tile__scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgb(10 23 20 / 8%) 0%, rgb(10 23 20 / 82%) 100%);
+    background: linear-gradient(180deg, rgb(8 19 16 / 28%) 0%, rgb(8 19 16 / 46%) 46%, rgb(8 19 16 / 92%) 100%);
     pointer-events: none;
 }
 
 .cs-tile__scrim--deep {
-    background: linear-gradient(180deg, rgb(10 23 20 / 34%) 0%, rgb(10 23 20 / 88%) 100%);
+    background: linear-gradient(180deg, rgb(8 19 16 / 38%) 0%, rgb(8 19 16 / 90%) 100%);
+}
+
+.cs-sunday-scrubber {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+    width: fit-content;
+    padding: 0.25rem;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 22%);
+    background: rgb(8 19 16 / 58%);
+    backdrop-filter: blur(12px);
+    gap: 0.2rem;
+}
+
+.cs-sunday-scrubber::-webkit-scrollbar {
+    display: none;
+}
+
+.cs-scrubber-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 0.42rem 0.9rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgb(255 255 255 / 78%);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 200ms var(--ease-expo), color 200ms var(--ease-expo);
+}
+
+.cs-scrubber-btn.is-active {
+    color: var(--sanctuary);
+    background: var(--amber-glow);
 }
 
 .cs-tile__content {
@@ -1277,26 +1488,34 @@ body.motion-paused .cs-scrub-word {
     margin-top: auto;
 }
 
-.cs-tile--atmosphere h3 {
-    margin: 0.45rem 0 0;
+.cs-tile--sunday h3 {
+    margin: 0.45rem 0 0.45rem;
     font-family: var(--font-display);
     font-size: clamp(1.85rem, 2.8vw, 2.55rem);
     font-weight: 800;
-    line-height: 1.06;
+    line-height: 1.05;
     letter-spacing: -0.03em;
 }
 
-.cs-tile--atmosphere h3 em {
+.cs-tile--sunday h3 em {
     font-family: var(--font-serif);
     font-style: italic;
     font-weight: 400;
     color: var(--amber-glow);
 }
 
-/* Tile 2: Deep Royal Sapphire Live Countdown */
+.cs-tile--sunday p {
+    margin: 0;
+    max-width: 44ch;
+    color: rgb(255 255 255 / 86%);
+    font-size: 0.95rem;
+    line-height: 1.55;
+}
+
+/* Tile 2: Deep Royal Sapphire Split-Flap Countdown + Orbital Week Ring */
 .cs-tile--countdown {
     grid-column: span 5;
-    min-height: 25rem;
+    min-height: 26rem;
     color: var(--white);
     border-color: transparent;
     background: linear-gradient(155deg, #1b4382 0%, #132d58 58%, #0d1f3e 100%);
@@ -1322,53 +1541,77 @@ body.motion-paused .cs-scrub-word {
     gap: 0.85rem;
 }
 
-.cs-pulse-beacon {
-    width: 0.65rem;
-    height: 0.65rem;
-    border-radius: 50%;
-    background: var(--amber-glow);
-    box-shadow: 0 0 0 0 rgb(245 190 88 / 75%);
-    animation: cs-beacon 2.2s ease-out infinite;
-}
-
-.cs-clock {
-    position: relative;
-    z-index: 2;
-    display: flex;
+.cs-week-orbit {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.35rem;
-    padding: 1.2rem 1rem;
-    border: 1px solid rgb(255 255 255 / 15%);
-    border-radius: var(--radius-inner);
-    background: rgb(9 18 36 / 32%);
-}
-
-.cs-clock i {
-    font-style: normal;
-    font-size: 1.55rem;
+    gap: 0.5rem;
+    font-size: 0.78rem;
     font-weight: 700;
     color: var(--amber-glow);
-    opacity: 0.72;
 }
 
-.cs-clock__unit {
+.cs-week-orbit svg {
+    width: 1.9rem;
+    height: 1.9rem;
+    transform: rotate(-90deg);
+}
+
+.cs-ring-bg {
+    fill: none;
+    stroke: rgb(255 255 255 / 16%);
+    stroke-width: 3;
+}
+
+.cs-ring-fg {
+    fill: none;
+    stroke: var(--amber-glow);
+    stroke-width: 3;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 600ms var(--ease-expo);
+}
+
+.cs-clock-flaps {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.55rem;
+}
+
+.cs-clock-flap {
+    position: relative;
+    padding: 1.15rem 0.5rem 0.9rem;
+    border-radius: var(--radius-inner);
+    border: 1px solid rgb(255 255 255 / 14%);
+    background: linear-gradient(180deg, rgb(8 17 34 / 62%) 0%, rgb(8 17 34 / 42%) 49%, rgb(5 12 24 / 72%) 50%, rgb(8 17 34 / 52%) 100%);
     text-align: center;
-    flex: 1;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
 }
 
-.cs-clock__unit strong {
+.cs-clock-flap::after {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: rgb(0 0 0 / 35%);
+    content: "";
+    pointer-events: none;
+}
+
+.cs-clock-flap strong {
     display: block;
     font-family: var(--font-display);
-    font-size: clamp(1.95rem, 3vw, 2.75rem);
+    font-size: clamp(1.85rem, 2.8vw, 2.55rem);
     font-weight: 800;
     line-height: 1;
+    font-variant-numeric: tabular-nums;
 }
 
-.cs-clock__unit span {
+.cs-clock-flap span {
     display: block;
-    margin-top: 0.3rem;
-    font-size: 0.78rem;
+    margin-top: 0.4rem;
+    font-size: 0.74rem;
     font-weight: 600;
     color: rgb(255 255 255 / 72%);
 }
@@ -1419,24 +1662,41 @@ body.motion-paused .cs-scrub-word {
     line-height: 1.66;
 }
 
-/* Tile 4: Prayer Heartbeat Card */
+/* Tile 4: Interactive Tap-to-Pray Ripple Canvas */
 .cs-tile--prayer {
     grid-column: span 7;
-    min-height: 22rem;
+    min-height: 22.5rem;
     color: var(--white);
     border-color: transparent;
     background: var(--sanctuary);
+    cursor: pointer;
 }
 
 .cs-tile--prayer img {
     object-position: 50% 24%;
 }
 
-.cs-heartbeat {
+.cs-prayer-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.cs-prayer-top {
     position: relative;
     z-index: 2;
-    width: 10.5rem;
-    height: 2.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.cs-heartbeat {
+    width: 10rem;
+    height: 2.25rem;
     color: var(--amber-glow);
 }
 
@@ -1444,6 +1704,17 @@ body.motion-paused .cs-scrub-word {
     stroke-dasharray: 290;
     stroke-dashoffset: 290;
     animation: cs-ekg 3.6s linear infinite;
+}
+
+.cs-pray-counter {
+    padding: 0.36rem 0.78rem;
+    border-radius: 999px;
+    border: 1px solid rgb(245 190 88 / 38%);
+    background: rgb(8 19 16 / 68%);
+    color: var(--amber-glow);
+    font-size: 0.8rem;
+    font-weight: 700;
+    backdrop-filter: blur(8px);
 }
 
 .cs-tile--prayer h3 {
@@ -1454,69 +1725,69 @@ body.motion-paused .cs-scrub-word {
     line-height: 1.08;
 }
 
-/* Tile 5: Location Radar Card */
-.cs-tile--location {
-    grid-column: span 6;
-    background: var(--white);
-    gap: 1rem;
-}
-
-.cs-location-top {
+.cs-prayer-actions {
     display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+/* Tile 5: Bespoke North Saskatoon Architectural Street Map SVG */
+.cs-tile--map {
+    grid-column: span 6;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 1.25rem;
+    background: var(--white);
     align-items: center;
-    gap: 1rem;
 }
 
-.cs-map-radar {
-    position: relative;
+.cs-map-copy {
     display: grid;
-    width: 3.5rem;
-    height: 3.5rem;
-    flex-shrink: 0;
-    place-items: center;
-}
-
-.cs-radar-ring {
-    position: absolute;
-    inset: 0;
-    border: 1.5px solid rgb(22 55 107 / 40%);
-    border-radius: 50%;
-    animation: cs-radar 2.8s ease-out infinite;
-}
-
-.cs-radar-ring--two {
-    animation-delay: 1.4s;
-}
-
-.cs-radar-pin {
+    gap: 0.65rem;
     position: relative;
-    display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
-    place-items: center;
-    border-radius: 50%;
-    color: var(--white);
-    background: var(--sapphire);
+    z-index: 2;
 }
 
-.cs-radar-pin svg {
-    width: 1.1rem;
-    height: 1.1rem;
-}
-
-.cs-tile--location h3 {
-    margin: 0.15rem 0 0;
+.cs-map-copy h3 {
+    margin: 0;
     font-family: var(--font-display);
     font-size: 1.5rem;
     font-weight: 800;
     letter-spacing: -0.025em;
 }
 
-.cs-tile--location p {
+.cs-map-copy p {
     margin: 0;
     color: var(--ink-muted);
-    font-size: 0.96rem;
-    line-height: 1.6;
+    font-size: 0.92rem;
+    line-height: 1.58;
+}
+
+.cs-map-stage {
+    position: relative;
+    z-index: 2;
+    border-radius: var(--radius-inner);
+    border: 1px solid var(--border-light);
+    background: var(--stone);
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+}
+
+.cs-map-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.cs-map-route {
+    stroke-dasharray: 180;
+    stroke-dashoffset: 180;
+    animation: cs-route-pulse 4.8s ease-in-out infinite;
+}
+
+.cs-map-ping {
+    transform-origin: 168px 86px;
+    animation: cs-svg-pulse 2.6s ease-out infinite;
 }
 
 /* Tile 6: Multi-Gen Stats */
@@ -1610,6 +1881,8 @@ body.motion-paused .cs-scrub-word {
 .cs-portrait {
     --rx: 0deg;
     --ry: 0deg;
+    --gx: 50%;
+    --gy: 30%;
     margin: 0;
     transform: translate3d(0, var(--py, 0px), 0);
     will-change: transform;
@@ -1620,23 +1893,25 @@ body.motion-paused .cs-scrub-word {
     aspect-ratio: 0.82;
     border-radius: var(--radius-card);
     border: 1px solid var(--border-dark);
-    background: radial-gradient(circle at 50% 24%, #f4f6f3 0%, #e1e5e0 66%, #cbd2cc 100%);
+    background: radial-gradient(circle at 50% 24%, #fafaf8 0%, #f1f0ec 64%, #e2e1dc 100%);
     overflow: hidden;
-    box-shadow: 0 26px 56px rgb(0 0 0 / 42%);
+    box-shadow: 0 28px 60px rgb(0 0 0 / 45%);
     transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
     transition: transform 320ms var(--ease-expo);
 }
 
-.cs-portrait__halo {
+.cs-portrait__sheen {
     position: absolute;
-    inset: auto -10% -20%;
-    height: 55%;
-    background: radial-gradient(circle, rgb(245 190 88 / 22%), transparent 70%);
+    z-index: 2;
+    inset: 0;
+    background: radial-gradient(circle at var(--gx) var(--gy), rgb(255 255 255 / 34%), transparent 56%);
+    opacity: 0;
+    transition: opacity 280ms ease;
     pointer-events: none;
 }
 
-.cs-portrait__halo--sapphire {
-    background: radial-gradient(circle, rgb(22 55 107 / 22%), transparent 70%);
+.cs-portrait:hover .cs-portrait__sheen {
+    opacity: 1;
 }
 
 .cs-portrait__img {
@@ -1682,7 +1957,7 @@ body.motion-paused .cs-scrub-word {
 }
 
 .cs-pastors__title {
-    margin: 0;
+    margin: 1.25rem 0 0;
     font-family: var(--font-display);
     font-size: clamp(2.1rem, 3.7vw, 3.35rem);
     font-weight: 800;
@@ -1697,8 +1972,13 @@ body.motion-paused .cs-scrub-word {
     color: var(--amber-glow);
 }
 
+.cs-pastors__panel {
+    width: 100%;
+}
+
 .cs-pastors__lead {
-    margin: 1.5rem 0 1rem;
+    margin: 1.4rem auto 1rem;
+    max-width: 34rem;
     font-family: var(--font-serif);
     font-size: clamp(1.25rem, 1.8vw, 1.52rem);
     font-style: italic;
@@ -1708,10 +1988,40 @@ body.motion-paused .cs-scrub-word {
 
 .cs-pastors__body {
     max-width: 32rem;
-    margin: 0;
+    margin: 0 auto;
     color: rgb(255 255 255 / 72%);
-    font-size: 0.98rem;
+    font-size: 0.96rem;
     line-height: 1.7;
+}
+
+.cs-pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-top: 1.5rem;
+    text-align: left;
+}
+
+.cs-pillar-box {
+    padding: 1.15rem;
+    border-radius: var(--radius-inner);
+    border: 1px solid var(--border-dark);
+    background: rgb(255 255 255 / 5%);
+}
+
+.cs-pillar-box strong {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: var(--amber-glow);
+}
+
+.cs-pillar-box p {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: rgb(255 255 255 / 78%);
 }
 
 .cs-signature {
@@ -1827,17 +2137,29 @@ body.motion-paused .cs-scrub-word {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transform: scale(1.24);
     transition: transform 620ms var(--ease-expo);
 }
 
 .cs-sermon-card:hover .cs-sermon-card__visual img {
-    transform: scale(1.04);
+    transform: scale(1.29);
 }
 
 .cs-sermon-card__overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgb(10 23 20 / 24%) 0%, rgb(10 23 20 / 68%) 100%);
+    background: linear-gradient(180deg, rgb(10 23 20 / 24%) 0%, rgb(10 23 20 / 74%) 100%);
+}
+
+.cs-wave-canvas {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 4.5rem;
+    pointer-events: none;
 }
 
 .cs-sermon-card__dur {
@@ -1935,6 +2257,34 @@ body.motion-paused .cs-scrub-word {
     font-size: clamp(1.24rem, 1.75vw, 1.52rem);
 }
 
+.cs-sermon-takeaways {
+    list-style: none;
+    margin: 0 0 1.4rem;
+    padding: 1rem 0 0;
+    border-top: 1px solid var(--border-dark);
+    display: grid;
+    gap: 0.55rem;
+}
+
+.cs-sermon-takeaways li {
+    position: relative;
+    padding-left: 1.15rem;
+    color: rgb(255 255 255 / 78%);
+    font-size: 0.88rem;
+    line-height: 1.48;
+}
+
+.cs-sermon-takeaways li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.52em;
+    width: 0.38rem;
+    height: 0.38rem;
+    border-radius: 50%;
+    background: var(--amber-glow);
+}
+
 .cs-sermon-card__foot {
     display: flex;
     align-items: center;
@@ -1973,6 +2323,23 @@ body.motion-paused .cs-scrub-word {
 .cs-ministries {
     padding-top: clamp(5rem, 9vw, 8.5rem);
     background: var(--white);
+    transition: background-color 520ms var(--ease-expo);
+}
+
+.cs-ministries[data-mood="pine"] {
+    background: #f3f7f5;
+}
+
+.cs-ministries[data-mood="sapphire"] {
+    background: #f2f5fa;
+}
+
+.cs-ministries[data-mood="umber"] {
+    background: #f9f5ef;
+}
+
+.cs-ministries[data-mood="burgundy"] {
+    background: #f8f2f4;
 }
 
 .cs-ministries__header {
@@ -2064,15 +2431,40 @@ body.motion-paused .cs-scrub-word {
 .cs-acc-panel__top {
     position: relative;
     z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.cs-acc-panel__idx {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: rgb(255 255 255 / 58%);
+}
+
+.cs-acc-panel.is-expanded .cs-acc-panel__idx {
+    color: var(--amber-glow);
 }
 
 .cs-acc-panel__eyebrow {
     font-size: 0.84rem;
     font-weight: 600;
     color: var(--amber-glow);
+    white-space: nowrap;
     opacity: 0;
     transform: translateY(-4px);
     transition: opacity 280ms var(--ease-expo), transform 280ms var(--ease-expo);
+}
+
+.cs-acc-panel:not(.is-expanded) .cs-acc-panel__eyebrow {
+    position: absolute;
+    right: 0;
+    pointer-events: none;
 }
 
 .cs-acc-panel.is-expanded .cs-acc-panel__eyebrow {
@@ -2219,13 +2611,12 @@ body.motion-paused .cs-scrub-word {
     --sy: 50%;
     position: relative;
     display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr) auto 2.7rem;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
     align-items: center;
     gap: 1.35rem;
     padding: 1.35rem 1rem;
     border-bottom: 1px solid var(--border-light);
     color: var(--ink);
-    text-decoration: none;
     border-radius: var(--radius-inner);
     overflow: hidden;
     transition: background-color 200ms var(--ease-expo), transform 240ms var(--ease-expo);
@@ -2301,11 +2692,26 @@ body.motion-paused .cs-scrub-word {
     letter-spacing: -0.02em;
 }
 
+.cs-timeline-info h3 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.cs-timeline-info h3 a:hover {
+    color: var(--sapphire);
+}
+
 .cs-timeline-desc {
     margin: 0;
     color: var(--ink-muted);
     font-size: 0.92rem;
     line-height: 1.5;
+}
+
+.cs-timeline-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
 }
 
 .cs-timeline-time {
@@ -2324,22 +2730,26 @@ body.motion-paused .cs-scrub-word {
     font-size: 0.82rem;
 }
 
-.cs-timeline-go {
-    display: grid;
-    width: 2.55rem;
-    height: 2.55rem;
-    place-items: center;
+.cs-ics-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.48rem 0.88rem;
+    border-radius: 999px;
     border: 1px solid var(--border-light);
-    border-radius: 50%;
     background: var(--white);
-    transition: background-color 200ms var(--ease-expo), color 200ms var(--ease-expo), transform 240ms var(--ease-spring);
+    color: var(--ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 180ms var(--ease-expo), color 180ms var(--ease-expo), border-color 180ms var(--ease-expo);
 }
 
-.cs-timeline-row:hover .cs-timeline-go {
-    color: var(--sanctuary);
-    border-color: var(--amber-glow);
-    background: var(--amber-glow);
-    transform: translate(3px, -3px);
+.cs-ics-btn:hover {
+    background: var(--sanctuary);
+    color: var(--white);
+    border-color: var(--sanctuary);
 }
 
 .cs-gatherings__more {
@@ -2489,29 +2899,12 @@ body.motion-paused .cs-scrub-word {
     overflow: hidden;
 }
 
-.cs-finale__rings {
+.cs-tunnel-canvas {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-items: center;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
-}
-
-.cs-finale__rings span {
-    position: absolute;
-    width: 34rem;
-    height: 34rem;
-    border-radius: 50%;
-    border: 1px solid rgb(245 190 88 / 18%);
-    animation: cs-ring-pulse 7.5s ease-out infinite;
-}
-
-.cs-finale__rings span:nth-child(2) {
-    animation-delay: 2.5s;
-}
-
-.cs-finale__rings span:nth-child(3) {
-    animation-delay: 5s;
 }
 
 .cs-finale__inner {
@@ -2796,6 +3189,29 @@ body.motion-paused .cs-scrub-word {
     }
 }
 
+@keyframes cs-route-pulse {
+    0% {
+        stroke-dashoffset: 180;
+    }
+    55% {
+        stroke-dashoffset: 0;
+    }
+    100% {
+        stroke-dashoffset: -180;
+    }
+}
+
+@keyframes cs-svg-pulse {
+    0% {
+        opacity: 0.8;
+        transform: scale(0.7);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(2.2);
+    }
+}
+
 @keyframes cs-marquee {
     to {
         transform: translate3d(-50%, 0, 0);
@@ -2843,8 +3259,7 @@ body.motion-paused *::after {
    ========================================================================== */
 
 @media (max-width: 66rem) {
-    .cs-nav__links,
-    .cs-motion-btn {
+    .cs-nav__links {
         display: none;
     }
 
@@ -2852,11 +3267,11 @@ body.motion-paused *::after {
         display: grid;
     }
 
-    .cs-tile--atmosphere,
+    .cs-tile--sunday,
     .cs-tile--countdown,
     .cs-tile--firstvisit,
     .cs-tile--prayer,
-    .cs-tile--location,
+    .cs-tile--map,
     .cs-tile--stats {
         grid-column: span 12;
     }
@@ -2897,7 +3312,8 @@ body.motion-paused *::after {
         min-height: 22rem;
     }
 
-    .cs-gatherings__layout {
+    .cs-gatherings__layout,
+    .cs-video-layout {
         grid-template-columns: 1fr;
     }
 
@@ -2909,16 +3325,39 @@ body.motion-paused *::after {
 @media (max-width: 48rem) {
     .cs-nav {
         height: 4.35rem;
+        gap: 0.65rem;
+    }
+
+    .cs-brand {
+        gap: 0.5rem;
+        min-width: 0;
     }
 
     .cs-brand__mark,
     .cs-brand__mark img {
-        width: 2.05rem;
-        height: 2.05rem;
+        width: 1.9rem;
+        height: 1.9rem;
     }
 
     .cs-brand__text strong {
-        font-size: 1.15rem;
+        font-size: 1.04rem;
+        white-space: nowrap;
+    }
+
+    .cs-brand__text small {
+        font-size: 0.7rem;
+    }
+
+    .cs-nav__give {
+        min-height: 2.25rem;
+        padding: 0.38rem 0.88rem;
+        font-size: 0.82rem;
+        flex-shrink: 0;
+    }
+
+    .cs-seg-btn {
+        padding: 0.42rem 0.76rem;
+        font-size: 0.79rem;
     }
 
     .cs-hero__title {
@@ -2928,6 +3367,15 @@ body.motion-paused *::after {
     .cs-hero__glass-card {
         width: 100%;
         justify-content: space-between;
+    }
+
+    .cs-tile--map {
+        grid-template-columns: 1fr;
+    }
+
+    .cs-pillars-grid,
+    .cs-visit-options {
+        grid-template-columns: 1fr;
     }
 
     .cs-stats-grid {
@@ -2943,13 +3391,13 @@ body.motion-paused *::after {
         gap: 0.9rem 1rem;
     }
 
-    .cs-timeline-time {
+    .cs-timeline-right {
         grid-column: 2;
-        text-align: left;
+        justify-content: space-between;
     }
 
-    .cs-timeline-go {
-        display: none;
+    .cs-timeline-time {
+        text-align: left;
     }
 
     .give-options {

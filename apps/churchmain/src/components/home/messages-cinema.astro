@@ -12,7 +12,8 @@ const filterSeries = ["All", ...series];
                 Press play on <em>living truth.</em>
             </h2>
 
-            <div class="cs-seg-track cs-seg-track--dark" role="tablist" aria-label="Filter messages by series" data-series-filter>
+            <div class="cs-seg-track cs-seg-track--dark" role="tablist" aria-label="Filter messages by series" data-series-filter data-seg-track>
+                <span class="cs-seg-slider" aria-hidden="true"></span>
                 {filterSeries.map((name, idx) => (
                     <button
                         type="button"
@@ -44,6 +45,7 @@ const filterSeries = ["All", ...series];
                             onerror="this.style.display='none'"
                         />
                         <div class="cs-sermon-card__overlay" aria-hidden="true"></div>
+                        {idx === 0 && <canvas class="cs-wave-canvas" data-wave-canvas aria-hidden="true"></canvas>}
                         <span class="cs-sermon-card__dur">{msg.duration}</span>
 
                         <button
@@ -52,8 +54,9 @@ const filterSeries = ["All", ...series];
                             data-open-sermon
                             data-youtube-id={msg.youtubeId}
                             data-sermon-title={msg.title}
-                            data-sermon-meta={`${msg.speaker}, ${msg.scripture}, ${msg.duration}`}
+                            data-sermon-meta={`${msg.series} · ${msg.scripture} · ${msg.duration}`}
                             data-sermon-href={`/messages/${msg.slug}`}
+                            data-sermon-points={JSON.stringify(msg.keyPoints)}
                             aria-label={`Play ${msg.title}`}
                             data-magnetic
                         >
@@ -69,10 +72,15 @@ const filterSeries = ["All", ...series];
                             <a href={`/messages/${msg.slug}`}>{msg.title}</a>
                         </h3>
                         <p class="cs-sermon-card__quote">“{msg.quote}”</p>
+                        {idx === 0 && msg.keyPoints.length > 0 && (
+                            <ul class="cs-sermon-takeaways">
+                                {msg.keyPoints.map((pt) => <li>{pt}</li>)}
+                            </ul>
+                        )}
                         <div class="cs-sermon-card__foot">
                             <span>{msg.speaker}</span>
                             <a class="cs-sermon-link" href={`/messages/${msg.slug}`}>
-                                <span>Notes and transcript</span>
+                                <span>Notes &amp; transcript</span>
                                 <ArrowIcon />
                             </a>
                         </div>

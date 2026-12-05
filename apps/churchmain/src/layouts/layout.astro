@@ -44,7 +44,7 @@ const ministryLinks = [
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="generator" content={Astro.generator} />
-        <meta name="theme-color" content="#090b10" />
+        <meta name="theme-color" content="#081310" />
         <link rel="shortcut icon" href={Logo.src} type="image/png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -86,18 +86,6 @@ const ministryLinks = [
                 </ul>
 
                 <div class="cs-nav__right">
-                    <button
-                        type="button"
-                        class="cs-motion-btn"
-                        aria-pressed="false"
-                        title="Pause or play animations"
-                        data-motion-toggle
-                        hidden
-                    >
-                        <span class="cs-motion-btn__dot" aria-hidden="true"></span>
-                        <span data-motion-label>Motion on</span>
-                    </button>
-
                     <a
                         class="cs-nav__give"
                         href="/give"
@@ -165,24 +153,82 @@ const ministryLinks = [
             </div>
         </dialog>
 
-        <dialog class="cs-sermon-modal" id="sermon-modal" aria-labelledby="sermon-modal-title">
-            <div class="cs-sermon-modal__box">
-                <div class="cs-sermon-modal__top">
+        <!-- Interactive 3-Step Sunday Visit Concierge Modal -->
+        <dialog class="cs-modal" id="visit-modal" aria-labelledby="visit-modal-title">
+            <div class="cs-modal__box">
+                <div class="cs-modal__top">
                     <div>
-                        <p class="cs-sermon-modal__meta" data-modal-meta></p>
+                        <span class="cs-micro-tag cs-micro-tag--amber">Sunday morning concierge</span>
+                        <h2 id="visit-modal-title">Build your first Sunday at Cornerstone</h2>
+                    </div>
+                    <button type="button" class="cs-drawer__close" aria-label="Close visit concierge" data-visit-close>×</button>
+                </div>
+
+                <div class="cs-visit-options" role="radiogroup" aria-label="Who is joining you this Sunday">
+                    <button type="button" class="cs-visit-choice is-active" data-party="solo" aria-checked="true">
+                        <strong>Coming solo</strong>
+                        <span>Easy arrival, warm greeters, zero awkwardness.</span>
+                    </button>
+                    <button type="button" class="cs-visit-choice" data-party="couple" aria-checked="false">
+                        <strong>With partner or friend</strong>
+                        <span>Sit together and enjoy unhurried fellowship.</span>
+                    </button>
+                    <button type="button" class="cs-visit-choice" data-party="family" aria-checked="false">
+                        <strong>Bringing kids or youth</strong>
+                        <span>Smooth children’s check-in and age-tailored rooms.</span>
+                    </button>
+                </div>
+
+                <div class="cs-visit-itinerary">
+                    <span class="cs-micro-tag cs-micro-tag--amber" data-itin-title>Your personalized 9:00 AM Sunday plan</span>
+                    <ul data-itin-list></ul>
+                </div>
+
+                <div class="cs-modal__foot">
+                    <div class="cs-modal__foot-left">
+                        <button type="button" class="cs-btn cs-btn--glass" data-visit-ics>
+                            <span>Download Sunday invite (.ics)</span>
+                        </button>
+                        <a class="cs-modal__guide-link" href="/new-to-church">Full first-visit page</a>
+                    </div>
+                    <a
+                        class="cs-btn cs-btn--amber"
+                        href="https://www.google.com/maps/search/?api=1&query=70-3904+Millar+Avenue+Saskatoon+SK+S7P+0B1"
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        <span>Get directions to Millar Ave</span>
+                        <span class="cs-btn__arrow"><ArrowIcon /></span>
+                    </a>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- In-Page Sermon Cinema Theater Modal -->
+        <dialog class="cs-modal cs-modal--video" id="sermon-modal" aria-labelledby="sermon-modal-title">
+            <div class="cs-modal__box">
+                <div class="cs-modal__top">
+                    <div>
+                        <span class="cs-micro-tag cs-micro-tag--amber" data-modal-meta></span>
                         <h2 id="sermon-modal-title" data-modal-title>Sunday Message</h2>
                     </div>
                     <button type="button" class="cs-drawer__close" aria-label="Close video player" data-modal-close>×</button>
                 </div>
-                <div class="cs-sermon-modal__frame">
-                    <iframe
-                        data-modal-iframe
-                        title="Cornerstone Assembly Sunday Message"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowfullscreen
-                    ></iframe>
+                <div class="cs-video-layout">
+                    <div class="cs-sermon-modal__frame">
+                        <iframe
+                            data-modal-iframe
+                            title="Cornerstone Assembly Sunday Message"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowfullscreen
+                        ></iframe>
+                    </div>
+                    <div class="cs-video-notes">
+                        <h3>Key takeaways</h3>
+                        <ul data-modal-points></ul>
+                    </div>
                 </div>
-                <div class="cs-sermon-modal__foot">
+                <div class="cs-modal__foot">
                     <a class="cs-btn cs-btn--amber" href="/messages" data-modal-link>
                         <span>Read Full Transcript &amp; Notes</span>
                         <span class="cs-btn__arrow"><ArrowIcon /></span>
@@ -196,10 +242,8 @@ const ministryLinks = [
         </main>
 
         <footer class="cs-footer">
-            <section class="cs-finale" aria-labelledby="finale-heading">
-                <div class="cs-finale__rings" aria-hidden="true">
-                    <span></span><span></span><span></span>
-                </div>
+            <section class="cs-finale" id="finale-stage" aria-labelledby="finale-heading">
+                <canvas class="cs-tunnel-canvas" data-tunnel-canvas aria-hidden="true"></canvas>
                 <div class="cs-shell cs-finale__inner" data-animate>
                     <h2 id="finale-heading">
                         Your seat is already <em>waiting.</em>
@@ -208,10 +252,10 @@ const ministryLinks = [
                         Sundays at 9:00 AM on Millar Avenue. Bring your questions, your hopes, your family, and your whole self.
                     </p>
                     <div class="cs-finale__actions">
-                        <a class="cs-btn cs-btn--amber" href="/new-to-church" data-magnetic>
+                        <button type="button" class="cs-btn cs-btn--amber" data-open-visit data-magnetic>
                             <span>Plan your first Sunday</span>
                             <span class="cs-btn__arrow"><ArrowIcon /></span>
-                        </a>
+                        </button>
                         <a class="cs-btn cs-btn--glass" href="/contact" data-magnetic>
                             <span>Request prayer</span>
                             <span class="cs-btn__arrow"><ArrowIcon /></span>
@@ -231,8 +275,8 @@ const ministryLinks = [
                             <Image src={Logo} alt="" widths={[72, 112]} />
                         </span>
                         <span class="cs-brand__text">
-                            <strong>Cornerstone</strong>
-                            <small>RCCG · Saskatoon</small>
+                            <strong>Cornerstone Assembly</strong>
+                            <small>Saskatoon</small>
                         </span>
                     </a>
                     <p class="cs-footer__mission">
@@ -276,100 +320,114 @@ const ministryLinks = [
         <script>
             const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
             const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
-            const motionBtn = document.querySelector<HTMLButtonElement>("[data-motion-toggle]");
-            const motionLabel = motionBtn?.querySelector<HTMLElement>("[data-motion-label]");
-            let motionPaused = false;
-            const isPaused = () => motionPaused || reducedMotion.matches;
+            const isPaused = () => reducedMotion.matches;
 
-            const syncMotion = () => {
-                const disabled = isPaused();
-                document.body.classList.toggle("motion-paused", disabled);
-                if (motionBtn) {
-                    motionBtn.hidden = reducedMotion.matches;
-                    motionBtn.setAttribute("aria-pressed", String(motionPaused));
-                }
-                if (motionLabel) {
-                    motionLabel.textContent = motionPaused ? "Motion off" : "Motion on";
-                }
-                if (disabled) {
-                    document.getAnimations().forEach((a) => a.cancel());
-                    document.querySelectorAll<HTMLElement>("[data-parallax]").forEach((el) => el.style.removeProperty("--py"));
-                }
-            };
+            // =========================================================================
+            // 1. Volumetric Cathedral Sunbeams + Floating Golden Motes (Hero Canvas)
+            // =========================================================================
+            const beamCanvas = document.querySelector<HTMLCanvasElement>("[data-sunbeams-canvas]");
+            if (beamCanvas) {
+                const bCtx = beamCanvas.getContext("2d");
+                let bw = 0;
+                let bh = 0;
+                let beamVisible = true;
+                let mxTarget = 0.35;
+                let mxSmooth = 0.35;
 
-            motionBtn?.addEventListener("click", () => {
-                motionPaused = !motionPaused;
-                syncMotion();
-            });
-            reducedMotion.addEventListener("change", syncMotion);
-            syncMotion();
-
-            // 1. Hero Canvas Golden Bokeh Light-Field
-            const canvas = document.querySelector<HTMLCanvasElement>("[data-light-canvas]");
-            if (canvas) {
-                const ctx = canvas.getContext("2d");
-                let w = 0;
-                let h = 0;
-                let inView = true;
-
-                const resize = () => {
-                    const rect = canvas.getBoundingClientRect();
-                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-                    w = rect.width;
-                    h = rect.height;
-                    canvas.width = Math.max(1, Math.floor(w * dpr));
-                    canvas.height = Math.max(1, Math.floor(h * dpr));
-                    ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
-                };
-
-                const orbs = Array.from({ length: 28 }, (_, i) => ({
+                const motes = Array.from({ length: 34 }, (_, i) => ({
                     x: Math.random(),
                     y: Math.random(),
-                    r: 1.5 + (i % 5) * 1.4,
-                    vy: 0.00018 + (i % 4) * 0.00009,
-                    vx: ((i % 3) - 1) * 0.00007,
-                    hue: i % 4 === 0 ? "52, 138, 114" : "242, 174, 61",
-                    alpha: 0.18 + (i % 5) * 0.08,
+                    r: 1.4 + (i % 5) * 1.1,
+                    vy: 0.00018 + (i % 4) * 0.00008,
+                    vx: ((i % 3) - 1) * 0.00006,
+                    a: 0.25 + (i % 5) * 0.11,
                 }));
+
+                const resizeBeams = () => {
+                    const rect = beamCanvas.getBoundingClientRect();
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    bw = rect.width;
+                    bh = rect.height;
+                    beamCanvas.width = Math.max(1, Math.floor(bw * dpr));
+                    beamCanvas.height = Math.max(1, Math.floor(bh * dpr));
+                    bCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+                };
 
                 if ("IntersectionObserver" in window) {
                     new IntersectionObserver((entries) => {
-                        inView = entries[0]?.isIntersecting ?? true;
-                    }).observe(canvas);
+                        beamVisible = entries[0]?.isIntersecting ?? true;
+                    }).observe(beamCanvas);
                 }
 
-                resize();
-                window.addEventListener("resize", resize, { passive: true });
+                resizeBeams();
+                window.addEventListener("resize", resizeBeams, { passive: true });
+                window.addEventListener(
+                    "pointermove",
+                    (e) => {
+                        mxTarget = e.clientX / Math.max(1, window.innerWidth);
+                    },
+                    { passive: true },
+                );
 
-                const tick = () => {
-                    if (ctx && inView && !isPaused()) {
-                        ctx.clearRect(0, 0, w, h);
-                        for (const o of orbs) {
-                            o.y -= o.vy;
-                            o.x += o.vx;
-                            if (o.y < -0.05) {
-                                o.y = 1.05;
-                                o.x = Math.random();
+                let beamT = 0;
+                const drawBeams = () => {
+                    if (bCtx && beamVisible && bw > 0 && bh > 0) {
+                        if (!isPaused()) beamT += 0.006;
+                        mxSmooth += (mxTarget - mxSmooth) * 0.04;
+                        bCtx.clearRect(0, 0, bw, bh);
+
+                        const originX = bw * (0.14 + mxSmooth * 0.26);
+                        for (let i = 0; i < 4; i++) {
+                            const sway = Math.sin(beamT + i * 1.35) * 32;
+                            const startX = originX + i * bw * 0.18 + sway;
+                            const endX = startX + bw * (0.18 + i * 0.03);
+                            const rayW = bw * (0.09 + (i % 2) * 0.05);
+
+                            const grad = bCtx.createLinearGradient(startX, 0, endX, bh * 0.92);
+                            grad.addColorStop(0, `rgba(247, 195, 92, ${0.14 - i * 0.018})`);
+                            grad.addColorStop(0.55, `rgba(255, 224, 152, ${0.065 - i * 0.008})`);
+                            grad.addColorStop(1, "rgba(247, 195, 92, 0)");
+
+                            bCtx.fillStyle = grad;
+                            bCtx.beginPath();
+                            bCtx.moveTo(startX, -20);
+                            bCtx.lineTo(startX + rayW, -20);
+                            bCtx.lineTo(endX + rayW * 1.8, bh);
+                            bCtx.lineTo(endX - rayW * 0.4, bh);
+                            bCtx.closePath();
+                            bCtx.fill();
+                        }
+
+                        for (const m of motes) {
+                            if (!isPaused()) {
+                                m.y -= m.vy;
+                                m.x += m.vx + Math.sin(beamT + m.y * 6) * 0.00008;
+                                if (m.y < -0.04) {
+                                    m.y = 1.04;
+                                    m.x = Math.random();
+                                }
+                                if (m.x < -0.04) m.x = 1.04;
+                                if (m.x > 1.04) m.x = -0.04;
                             }
-                            if (o.x < -0.05) o.x = 1.05;
-                            if (o.x > 1.05) o.x = -0.05;
-                            const px = o.x * w;
-                            const py = o.y * h;
-                            const grad = ctx.createRadialGradient(px, py, 0, px, py, o.r * 4.5);
-                            grad.addColorStop(0, `rgba(${o.hue}, ${o.alpha})`);
-                            grad.addColorStop(1, `rgba(${o.hue}, 0)`);
-                            ctx.fillStyle = grad;
-                            ctx.beginPath();
-                            ctx.arc(px, py, o.r * 4.5, 0, Math.PI * 2);
-                            ctx.fill();
+                            const px = m.x * bw;
+                            const py = m.y * bh;
+                            const mg = bCtx.createRadialGradient(px, py, 0, px, py, m.r * 5);
+                            mg.addColorStop(0, `rgba(253, 224, 148, ${m.a})`);
+                            mg.addColorStop(1, "rgba(253, 224, 148, 0)");
+                            bCtx.fillStyle = mg;
+                            bCtx.beginPath();
+                            bCtx.arc(px, py, m.r * 5, 0, Math.PI * 2);
+                            bCtx.fill();
                         }
                     }
-                    requestAnimationFrame(tick);
+                    requestAnimationFrame(drawBeams);
                 };
-                requestAnimationFrame(tick);
+                requestAnimationFrame(drawBeams);
             }
 
-            // 2. Hero Kinetic Vertical Word Cycler
+            // =========================================================================
+            // 2. Hero Kinetic Vertical Serif Word Cycler
+            // =========================================================================
             const cycler = document.querySelector<HTMLElement>("[data-word-cycler]");
             if (cycler) {
                 const items = [...cycler.querySelectorAll<HTMLElement>(".cs-word-slot__item")];
@@ -389,17 +447,125 @@ const ministryLinks = [
                 }
             }
 
-            // 3. Live Second-by-Second Countdown to Sunday 9:00 AM (Saskatoon / America/Regina CST = UTC-6 year-round)
+            // =========================================================================
+            // 3. Scroll Progress + Header Morph + Hero Aperture + Parallax + Scrub Words
+            // =========================================================================
+            const header = document.querySelector<HTMLElement>("[data-site-header]");
+            const heroAperture = document.querySelector<HTMLElement>("#hero-aperture");
+            const parallaxEls = [...document.querySelectorAll<HTMLElement>("[data-parallax]")];
+            const manifestoBox = document.querySelector<HTMLElement>("[data-scroll-words]");
+            const scrubWords = manifestoBox ? [...manifestoBox.querySelectorAll<HTMLElement>(".cs-scrub-word")] : [];
+            let rafId = 0;
+
+            const onScrollFrame = () => {
+                rafId = 0;
+                const y = window.scrollY;
+                const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+                document.documentElement.style.setProperty("--scroll", String(Math.min(1, y / max)));
+                header?.classList.toggle("is-scrolled", y > 40);
+
+                if (heroAperture) {
+                    if (isPaused()) {
+                        heroAperture.style.setProperty("--hero-scale", "1");
+                        heroAperture.style.setProperty("--hero-radius", "0px");
+                    } else {
+                        const hp = Math.max(0, Math.min(1, y / Math.max(1, window.innerHeight * 0.9)));
+                        heroAperture.style.setProperty("--hero-scale", (1 - hp * 0.048).toFixed(4));
+                        heroAperture.style.setProperty("--hero-radius", `${(hp * 26).toFixed(1)}px`);
+                    }
+                }
+
+                const vh = window.innerHeight;
+                if (!isPaused()) {
+                    for (const el of parallaxEls) {
+                        const speed = Number(el.dataset.parallax ?? 0);
+                        const rect = el.getBoundingClientRect();
+                        if (rect.bottom < -120 || rect.top > vh + 120) continue;
+                        const pct = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
+                        const px = Math.max(-46, Math.min(46, pct * speed * 140));
+                        el.style.setProperty("--py", `${px.toFixed(1)}px`);
+                    }
+                }
+
+                if (manifestoBox && scrubWords.length > 0) {
+                    const rect = manifestoBox.getBoundingClientRect();
+                    const progress = isPaused()
+                        ? 1
+                        : Math.max(0.24, Math.min(1, (vh * 0.9 - rect.top) / (vh * 0.6)));
+                    const litCount = Math.ceil(progress * scrubWords.length);
+                    scrubWords.forEach((word, i) => {
+                        if (i < litCount) word.classList.add("is-lit");
+                    });
+                }
+            };
+
+            const scheduleScroll = () => {
+                if (!rafId) rafId = requestAnimationFrame(onScrollFrame);
+            };
+            window.addEventListener("scroll", scheduleScroll, { passive: true });
+            window.addEventListener("resize", scheduleScroll, { passive: true });
+            onScrollFrame();
+
+            // =========================================================================
+            // 4. Live Sunday Morning Time-Machine Scrubber
+            // =========================================================================
+            const sundayTile = document.querySelector<HTMLElement>("#sunday-tile");
+            const scrubber = document.querySelector<HTMLElement>("[data-sunday-scrubber]");
+            if (sundayTile && scrubber) {
+                const MOMENTS: Record<string, { tag: string; h3: string; p: string }> = {
+                    arrive: {
+                        tag: "8:50 AM · Arrival & Welcome",
+                        h3: "Walk in as a guest.<br /><em>Leave feeling known.</em>",
+                        p: "Park free right outside Millar Avenue, meet warm greeters at the entrance, and settle in at your own pace.",
+                    },
+                    worship: {
+                        tag: "9:00 AM · Worship & Word",
+                        h3: "Vibrant praise.<br /><em>Grounded scripture.</em>",
+                        p: "Lift your voice in joyful worship, pray together, and hear practical biblical teaching that equips you for Monday.",
+                    },
+                    fellowship: {
+                        tag: "11:00 AM · Coffee & Community",
+                        h3: "Stay after service.<br /><em>Find real friendship.</em>",
+                        p: "Meet Pastors Reuben & Toyin, connect with Saskatoon families, and discover a ministry circle that fits your season.",
+                    },
+                };
+                const sTag = sundayTile.querySelector<HTMLElement>("[data-sunday-tag]");
+                const sH3 = sundayTile.querySelector<HTMLElement>("[data-sunday-h3]");
+                const sP = sundayTile.querySelector<HTMLElement>("[data-sunday-p]");
+                const btns = [...scrubber.querySelectorAll<HTMLButtonElement>("[data-moment-btn]")];
+
+                btns.forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const key = btn.dataset.momentBtn ?? "arrive";
+                        const m = MOMENTS[key];
+                        if (!m) return;
+                        sundayTile.dataset.moment = key;
+                        btns.forEach((b) => {
+                            const active = b === btn;
+                            b.classList.toggle("is-active", active);
+                            b.setAttribute("aria-selected", String(active));
+                        });
+                        if (sTag) sTag.textContent = m.tag;
+                        if (sH3) sH3.innerHTML = m.h3;
+                        if (sP) sP.textContent = m.p;
+                    });
+                });
+            }
+
+            // =========================================================================
+            // 5. Split-Flap Saskatoon Countdown + Live Orbital Week Progress Arc
+            // =========================================================================
             const clockRoot = document.querySelector<HTMLElement>("[data-live-clock]");
             if (clockRoot) {
                 const daysEl = clockRoot.querySelector<HTMLElement>("[data-clock-days]");
                 const hoursEl = clockRoot.querySelector<HTMLElement>("[data-clock-hours]");
                 const minsEl = clockRoot.querySelector<HTMLElement>("[data-clock-mins]");
                 const secsEl = clockRoot.querySelector<HTMLElement>("[data-clock-secs]");
+                const weekArc = document.querySelector<SVGCircleElement>("[data-week-arc]");
+                const weekPct = document.querySelector<HTMLElement>("[data-week-pct]");
 
                 const updateClock = () => {
                     const nowUtc = Date.now();
-                    // Saskatchewan observes CST (UTC-6) year-round
                     const cstMs = nowUtc - 6 * 3600 * 1000;
                     const cst = new Date(cstMs);
                     const day = cst.getUTCDay();
@@ -424,57 +590,509 @@ const ministryLinks = [
                     if (hoursEl) hoursEl.textContent = String(h).padStart(2, "0");
                     if (minsEl) minsEl.textContent = String(m).padStart(2, "0");
                     if (secsEl) secsEl.textContent = String(s).padStart(2, "0");
+
+                    const weekSecs = 7 * 86400;
+                    const elapsedPct = Math.max(0.05, Math.min(1, 1 - diff / weekSecs));
+                    if (weekArc) weekArc.style.strokeDashoffset = (94.2 * (1 - elapsedPct)).toFixed(1);
+                    if (weekPct) weekPct.textContent = `${Math.round(elapsedPct * 100)}%`;
                 };
                 updateClock();
                 window.setInterval(updateClock, 1000);
             }
 
-            // 4. Scroll Progress + Header Morph + Parallax + Scroll-Scrubbed Manifesto Words
-            const header = document.querySelector<HTMLElement>("[data-site-header]");
-            const parallaxEls = [...document.querySelectorAll<HTMLElement>("[data-parallax]")];
-            const manifestoBox = document.querySelector<HTMLElement>("[data-scroll-words]");
-            const scrubWords = manifestoBox ? [...manifestoBox.querySelectorAll<HTMLElement>(".cs-scrub-word")] : [];
-            let rafId = 0;
+            // =========================================================================
+            // 6. Universal Sliding-Pill Segmented Track Engine
+            // =========================================================================
+            const initSlidingTrack = (track: HTMLElement, onSelect: (btn: HTMLButtonElement) => void) => {
+                const slider = track.querySelector<HTMLElement>(".cs-seg-slider");
+                const btns = [...track.querySelectorAll<HTMLButtonElement>(".cs-seg-btn")];
+                if (!slider || btns.length === 0) return;
 
-            const onScrollFrame = () => {
-                rafId = 0;
-                const y = window.scrollY;
-                const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-                document.documentElement.style.setProperty("--scroll", String(Math.min(1, y / max)));
-                header?.classList.toggle("is-scrolled", y > 40);
+                const placeSlider = (activeBtn: HTMLButtonElement) => {
+                    slider.style.width = `${activeBtn.offsetWidth}px`;
+                    slider.style.transform = `translate3d(${activeBtn.offsetLeft}px, 0, 0)`;
+                };
 
-                const vh = window.innerHeight;
-                if (!isPaused()) {
-                    for (const el of parallaxEls) {
-                        const speed = Number(el.dataset.parallax ?? 0);
-                        const rect = el.getBoundingClientRect();
-                        if (rect.bottom < -120 || rect.top > vh + 120) continue;
-                        const pct = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
-                        const px = Math.max(-50, Math.min(50, pct * speed * 145));
-                        el.style.setProperty("--py", `${px.toFixed(1)}px`);
-                    }
-                }
+                const syncActive = () => {
+                    const current = btns.find((b) => b.classList.contains("is-active")) ?? btns[0];
+                    if (current) placeSlider(current);
+                };
 
-                if (manifestoBox && scrubWords.length > 0) {
-                    const rect = manifestoBox.getBoundingClientRect();
-                    const progress = isPaused()
-                        ? 1
-                        : Math.max(0.22, Math.min(1, (vh * 0.9 - rect.top) / (vh * 0.6)));
-                    const litCount = Math.ceil(progress * scrubWords.length);
-                    scrubWords.forEach((word, i) => {
-                        if (i < litCount) word.classList.add("is-lit");
+                btns.forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        btns.forEach((b) => {
+                            const active = b === btn;
+                            b.classList.toggle("is-active", active);
+                            b.setAttribute("aria-selected", String(active));
+                        });
+                        placeSlider(btn);
+                        onSelect(btn);
                     });
+                });
+
+                syncActive();
+                window.addEventListener("resize", syncActive, { passive: true });
+                if ("fonts" in document) {
+                    document.fonts.ready.then(syncActive);
                 }
             };
 
-            const scheduleScroll = () => {
-                if (!rafId) rafId = requestAnimationFrame(onScrollFrame);
-            };
-            window.addEventListener("scroll", scheduleScroll, { passive: true });
-            window.addEventListener("resize", scheduleScroll, { passive: true });
-            onScrollFrame();
+            // 6a. First Visit Quick-Tabs
+            const visitTabsRoot = document.querySelector<HTMLElement>("[data-visit-tabs]");
+            const visitTrack = visitTabsRoot?.querySelector<HTMLElement>("[data-seg-track]");
+            if (visitTabsRoot && visitTrack) {
+                const panels = [...visitTabsRoot.querySelectorAll<HTMLElement>("[data-visit-panel]")];
+                initSlidingTrack(visitTrack, (btn) => {
+                    const id = btn.dataset.visitTab;
+                    panels.forEach((p) => {
+                        const show = p.dataset.visitPanel === id;
+                        p.hidden = !show;
+                        p.classList.toggle("is-active", show);
+                    });
+                });
+            }
 
-            // 5. Choreographed WAAPI Scroll Entrances + Stat Counters + SVG Signature Draw
+            // 6b. Pastors Welcome / Purpose·Power·Praise Toggle
+            const pastorTabsRoot = document.querySelector<HTMLElement>("[data-pastor-tabs]");
+            const pastorTrack = pastorTabsRoot?.querySelector<HTMLElement>("[data-seg-track]");
+            if (pastorTabsRoot && pastorTrack) {
+                const panels = [...pastorTabsRoot.querySelectorAll<HTMLElement>("[data-pastor-panel]")];
+                initSlidingTrack(pastorTrack, (btn) => {
+                    const id = btn.dataset.pastorTab;
+                    panels.forEach((p) => {
+                        p.hidden = p.dataset.pastorPanel !== id;
+                    });
+                });
+            }
+
+            // 6c. Sermon Series Filter
+            const seriesFilter = document.querySelector<HTMLElement>("[data-series-filter]");
+            const sermonGrid = document.querySelector<HTMLElement>("[data-sermon-grid]");
+            if (seriesFilter && sermonGrid) {
+                const cards = [...sermonGrid.querySelectorAll<HTMLElement>(".cs-sermon-card")];
+                initSlidingTrack(seriesFilter, (btn) => {
+                    const seriesName = btn.dataset.seriesBtn ?? "All";
+                    cards.forEach((card) => {
+                        card.hidden = !(seriesName === "All" || card.dataset.series === seriesName);
+                    });
+                });
+            }
+
+            // 6d. Gatherings Category Filter
+            const eventFilter = document.querySelector<HTMLElement>("[data-event-filter]");
+            const eventList = document.querySelector<HTMLElement>("[data-event-list]");
+            if (eventFilter && eventList) {
+                const rows = [...eventList.querySelectorAll<HTMLElement>(".cs-timeline-row")];
+                initSlidingTrack(eventFilter, (btn) => {
+                    const cat = btn.dataset.eventCat ?? "All";
+                    rows.forEach((row) => {
+                        row.hidden = !(cat === "All" || row.dataset.cat === cat);
+                    });
+                });
+            }
+
+            // =========================================================================
+            // 7. Interactive Tap-to-Pray Water-Ripple Canvas
+            // =========================================================================
+            const prayerTile = document.querySelector<HTMLElement>("[data-prayer-tile]");
+            const prayCanvas = prayerTile?.querySelector<HTMLCanvasElement>("[data-prayer-canvas]");
+            const prayCountEl = prayerTile?.querySelector<HTMLElement>("[data-pray-count]");
+            const tapPrayBtn = prayerTile?.querySelector<HTMLButtonElement>("[data-tap-pray]");
+            if (prayerTile && prayCanvas) {
+                const pCtx = prayCanvas.getContext("2d");
+                let pw = 0;
+                let ph = 0;
+                let prayCount = 14;
+                const ripples: Array<{ x: number; y: number; r: number; maxR: number; a: number }> = [];
+
+                const resizePray = () => {
+                    const r = prayCanvas.getBoundingClientRect();
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    pw = r.width;
+                    ph = r.height;
+                    prayCanvas.width = Math.max(1, Math.floor(pw * dpr));
+                    prayCanvas.height = Math.max(1, Math.floor(ph * dpr));
+                    pCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+                };
+                resizePray();
+                window.addEventListener("resize", resizePray, { passive: true });
+
+                const spawnRipple = (x: number, y: number) => {
+                    ripples.push({ x, y, r: 6, maxR: Math.max(pw, ph) * 0.58, a: 0.72 });
+                    ripples.push({ x, y, r: 2, maxR: Math.max(pw, ph) * 0.36, a: 0.45 });
+                };
+
+                tapPrayBtn?.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    prayCount += 1;
+                    if (prayCountEl) prayCountEl.textContent = `${prayCount} praying today`;
+                    spawnRipple(pw * 0.5, ph * 0.52);
+                });
+
+                prayerTile.addEventListener("click", (e) => {
+                    const target = e.target as HTMLElement | null;
+                    if (target?.closest("a, button")) return;
+                    const rect = prayCanvas.getBoundingClientRect();
+                    spawnRipple(e.clientX - rect.left, e.clientY - rect.top);
+                });
+
+                const drawRipples = () => {
+                    if (pCtx && pw > 0 && ph > 0) {
+                        pCtx.clearRect(0, 0, pw, ph);
+                        for (let i = ripples.length - 1; i >= 0; i--) {
+                            const rp = ripples[i];
+                            rp.r += 3.2;
+                            rp.a *= 0.962;
+                            if (rp.a < 0.015 || rp.r > rp.maxR) {
+                                ripples.splice(i, 1);
+                                continue;
+                            }
+                            pCtx.strokeStyle = `rgba(247, 195, 92, ${rp.a.toFixed(3)})`;
+                            pCtx.lineWidth = 2;
+                            pCtx.beginPath();
+                            pCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+                            pCtx.stroke();
+                        }
+                    }
+                    requestAnimationFrame(drawRipples);
+                };
+                requestAnimationFrame(drawRipples);
+            }
+
+            // =========================================================================
+            // 8. 60fps Live Harmonic Audio Waveform Canvas (Featured Sermon)
+            // =========================================================================
+            const waveCanvas = document.querySelector<HTMLCanvasElement>("[data-wave-canvas]");
+            if (waveCanvas) {
+                const wCtx = waveCanvas.getContext("2d");
+                let ww = 0;
+                let wh = 0;
+                let waveVisible = true;
+                const resizeWave = () => {
+                    const r = waveCanvas.getBoundingClientRect();
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    ww = r.width;
+                    wh = r.height;
+                    waveCanvas.width = Math.max(1, Math.floor(ww * dpr));
+                    waveCanvas.height = Math.max(1, Math.floor(wh * dpr));
+                    wCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+                };
+                if ("IntersectionObserver" in window) {
+                    new IntersectionObserver((entries) => {
+                        waveVisible = entries[0]?.isIntersecting ?? true;
+                    }).observe(waveCanvas);
+                }
+                resizeWave();
+                window.addEventListener("resize", resizeWave, { passive: true });
+
+                let wt = 0;
+                const drawWave = () => {
+                    if (wCtx && waveVisible && ww > 0 && wh > 0) {
+                        if (!isPaused()) wt += 0.032;
+                        wCtx.clearRect(0, 0, ww, wh);
+                        const layers = [
+                            { amp: 11, freq: 0.013, speed: 1, color: "rgba(247, 195, 92, 0.78)", width: 1.8 },
+                            { amp: 7, freq: 0.02, speed: -1.25, color: "rgba(255, 255, 255, 0.32)", width: 1.2 },
+                        ];
+                        for (const layer of layers) {
+                            wCtx.beginPath();
+                            for (let x = 0; x <= ww; x += 6) {
+                                const env = Math.sin((x / ww) * Math.PI);
+                                const y =
+                                    wh * 0.56 +
+                                    Math.sin(x * layer.freq + wt * layer.speed) * layer.amp * env +
+                                    Math.cos(x * layer.freq * 1.9 - wt * 0.7) * (layer.amp * 0.35) * env;
+                                if (x === 0) wCtx.moveTo(x, y);
+                                else wCtx.lineTo(x, y);
+                            }
+                            wCtx.strokeStyle = layer.color;
+                            wCtx.lineWidth = layer.width;
+                            wCtx.stroke();
+                        }
+                    }
+                    requestAnimationFrame(drawWave);
+                };
+                requestAnimationFrame(drawWave);
+            }
+
+            // =========================================================================
+            // 9. Ambient-Mood Expanding Ministry Flex-Accordion
+            // =========================================================================
+            const ministriesSection = document.querySelector<HTMLElement>("#ministries");
+            const accordion = document.querySelector<HTMLElement>("[data-ministry-accordion]");
+            if (accordion) {
+                const panels = [...accordion.querySelectorAll<HTMLElement>("[data-acc-panel]")];
+                const activate = (target: HTMLElement) => {
+                    panels.forEach((p) => p.classList.toggle("is-expanded", p === target));
+                    if (ministriesSection && target.dataset.mood) {
+                        ministriesSection.dataset.mood = target.dataset.mood;
+                    }
+                };
+                panels.forEach((panel) => {
+                    panel.addEventListener("mouseenter", () => activate(panel));
+                    panel.addEventListener("focus", () => activate(panel));
+                    panel.addEventListener("click", () => activate(panel));
+                });
+            }
+
+            // =========================================================================
+            // 10. Real .ics Calendar Invite Generator (Events + Sunday Concierge)
+            // =========================================================================
+            const pad2 = (n: number) => String(n).padStart(2, "0");
+            const downloadICS = ({
+                title,
+                dateStr,
+                startTime,
+                location,
+                description,
+            }: {
+                title: string;
+                dateStr: string;
+                startTime: string;
+                location: string;
+                description: string;
+            }) => {
+                const [y, mo, d] = dateStr.split("-").map(Number);
+                const [hh, mm] = startTime.split(":").map(Number);
+                const startStamp = `${y}${pad2(mo)}${pad2(d)}T${pad2(hh)}${pad2(mm)}00`;
+                const endHour = (hh + 2) % 24;
+                const endStamp = `${y}${pad2(mo)}${pad2(d)}T${pad2(endHour)}${pad2(mm)}00`;
+                const ics = [
+                    "BEGIN:VCALENDAR",
+                    "VERSION:2.0",
+                    "PRODID:-//RCCG Cornerstone Assembly//Saskatoon//EN",
+                    "BEGIN:VEVENT",
+                    `DTSTART;TZID=America/Regina:${startStamp}`,
+                    `DTEND;TZID=America/Regina:${endStamp}`,
+                    `SUMMARY:${title} — RCCG Cornerstone Assembly`,
+                    `LOCATION:${location}`,
+                    `DESCRIPTION:${description.replace(/\n/g, "\\n")}`,
+                    "END:VEVENT",
+                    "END:VCALENDAR",
+                ].join("\r\n");
+
+                const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.ics`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            };
+
+            document.querySelectorAll<HTMLButtonElement>("[data-ics-title]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    downloadICS({
+                        title: btn.dataset.icsTitle ?? "Cornerstone Gathering",
+                        dateStr: btn.dataset.icsDate ?? "2026-08-09",
+                        startTime: btn.dataset.icsStart ?? "09:00",
+                        location: btn.dataset.icsLocation ?? "70-3904 Millar Avenue, Saskatoon, SK S7P 0B1",
+                        description: btn.dataset.icsDesc ?? "Join RCCG Cornerstone Assembly in Saskatoon.",
+                    });
+                });
+            });
+
+            // =========================================================================
+            // 11. Interactive 3-Step Sunday Visit Concierge Modal
+            // =========================================================================
+            const visitModal = document.querySelector<HTMLDialogElement>("#visit-modal");
+            if (visitModal) {
+                const itinTitle = visitModal.querySelector<HTMLElement>("[data-itin-title]");
+                const itinList = visitModal.querySelector<HTMLUListElement>("[data-itin-list]");
+                const choices = [...visitModal.querySelectorAll<HTMLButtonElement>("[data-party]")];
+
+                const ITINERARIES: Record<string, { title: string; items: string[] }> = {
+                    solo: {
+                        title: "Your personalized 9:00 AM Sunday plan",
+                        items: [
+                            "8:50 AM — Free parking right outside 70-3904 Millar Ave; warm welcome at the front doors.",
+                            "9:00 AM — Sit wherever feels comfortable for vibrant worship and practical Scripture teaching.",
+                            "11:00 AM — Stay a few minutes for coffee and say hello to Pastors Reuben & Toyin.",
+                        ],
+                    },
+                    couple: {
+                        title: "Your Sunday morning together at 9:00 AM",
+                        items: [
+                            "8:50 AM — Easy arrival off Circle Drive North with reserved guest-friendly seating.",
+                            "9:00 AM — Experience joyful worship, prayer, and an encouraging biblical message together.",
+                            "11:00 AM — Connect with other young adults, couples, and Saskatoon neighbors after service.",
+                        ],
+                    },
+                    family: {
+                        title: "Your family’s 9:00 AM Sunday plan",
+                        items: [
+                            "8:45 AM — Arrive 15 minutes early for quick, warm check-in at Cornerstone Kids & Youth.",
+                            "9:00 AM — Parents enjoy worship & teaching in the Main Auditorium while kids enjoy Bible discovery.",
+                            "11:00 AM — Reunite after service and meet other Saskatoon families over conversation.",
+                        ],
+                    },
+                };
+
+                const renderParty = (party: string) => {
+                    const plan = ITINERARIES[party] ?? ITINERARIES.solo;
+                    if (itinTitle) itinTitle.textContent = plan.title;
+                    if (itinList) {
+                        itinList.innerHTML = plan.items.map((line) => `<li>${line}</li>`).join("");
+                    }
+                    choices.forEach((c) => {
+                        const active = c.dataset.party === party;
+                        c.classList.toggle("is-active", active);
+                        c.setAttribute("aria-checked", String(active));
+                    });
+                };
+
+                renderParty("solo");
+                choices.forEach((c) => c.addEventListener("click", () => renderParty(c.dataset.party ?? "solo")));
+
+                document.querySelectorAll<HTMLElement>("[data-open-visit]").forEach((trigger) => {
+                    trigger.addEventListener("click", () => visitModal.showModal());
+                });
+
+                visitModal.querySelector("[data-visit-close]")?.addEventListener("click", () => visitModal.close());
+                visitModal.addEventListener("click", (e) => {
+                    if (e.target === visitModal) visitModal.close();
+                });
+
+                visitModal.querySelector("[data-visit-ics]")?.addEventListener("click", () => {
+                    const cstMs = Date.now() - 6 * 3600 * 1000;
+                    const cst = new Date(cstMs);
+                    const daysToSun = (7 - cst.getUTCDay()) % 7 || 7;
+                    const nextSun = new Date(Date.UTC(cst.getUTCFullYear(), cst.getUTCMonth(), cst.getUTCDate() + daysToSun));
+                    const dateStr = `${nextSun.getUTCFullYear()}-${pad2(nextSun.getUTCMonth() + 1)}-${pad2(nextSun.getUTCDate())}`;
+                    downloadICS({
+                        title: "First Sunday at Cornerstone Assembly",
+                        dateStr,
+                        startTime: "09:00",
+                        location: "70-3904 Millar Avenue, Saskatoon, SK S7P 0B1",
+                        description: "We cannot wait to welcome you this Sunday at 9:00 AM!",
+                    });
+                });
+            }
+
+            // =========================================================================
+            // 12. In-Page Sermon Cinema Theater Lightbox Modal
+            // =========================================================================
+            const sermonModal = document.querySelector<HTMLDialogElement>("#sermon-modal");
+            const modalIframe = sermonModal?.querySelector<HTMLIFrameElement>("[data-modal-iframe]");
+            const modalTitle = sermonModal?.querySelector<HTMLElement>("[data-modal-title]");
+            const modalMeta = sermonModal?.querySelector<HTMLElement>("[data-modal-meta]");
+            const modalLink = sermonModal?.querySelector<HTMLAnchorElement>("[data-modal-link]");
+            const modalPoints = sermonModal?.querySelector<HTMLUListElement>("[data-modal-points]");
+
+            if (sermonModal && modalIframe) {
+                document.querySelectorAll<HTMLButtonElement>("[data-open-sermon]").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const yt = btn.dataset.youtubeId;
+                        if (!yt) return;
+                        if (modalTitle) modalTitle.textContent = btn.dataset.sermonTitle ?? "Sunday Message";
+                        if (modalMeta) modalMeta.textContent = btn.dataset.sermonMeta ?? "";
+                        if (modalLink && btn.dataset.sermonHref) modalLink.href = btn.dataset.sermonHref;
+                        if (modalPoints) {
+                            let pts: string[] = [];
+                            try {
+                                pts = JSON.parse(btn.dataset.sermonPoints ?? "[]");
+                            } catch {
+                                pts = [];
+                            }
+                            modalPoints.innerHTML =
+                                pts.length > 0
+                                    ? pts.map((p) => `<li>${p}</li>`).join("")
+                                    : "<li>Watch the full message and reflect on God’s word this week.</li>";
+                        }
+                        modalIframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?autoplay=1&rel=0`;
+                        sermonModal.showModal();
+                    });
+                });
+                const closeModal = () => {
+                    modalIframe.src = "";
+                    sermonModal.close();
+                };
+                sermonModal.querySelector("[data-modal-close]")?.addEventListener("click", closeModal);
+                sermonModal.addEventListener("close", () => {
+                    modalIframe.src = "";
+                });
+                sermonModal.addEventListener("click", (e) => {
+                    if (e.target === sermonModal) closeModal();
+                });
+            }
+
+            // =========================================================================
+            // 13. Interactive 3D-Parallax Cathedral Light-Tunnel Canvas (Footer Finale)
+            // =========================================================================
+            const tunnelCanvas = document.querySelector<HTMLCanvasElement>("[data-tunnel-canvas]");
+            if (tunnelCanvas) {
+                const tCtx = tunnelCanvas.getContext("2d");
+                let tw = 0;
+                let th = 0;
+                let tunnelVisible = false;
+                let txTarget = 0;
+                let tyTarget = 0;
+                let txSmooth = 0;
+                let tySmooth = 0;
+
+                const resizeTunnel = () => {
+                    const r = tunnelCanvas.getBoundingClientRect();
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    tw = r.width;
+                    th = r.height;
+                    tunnelCanvas.width = Math.max(1, Math.floor(tw * dpr));
+                    tunnelCanvas.height = Math.max(1, Math.floor(th * dpr));
+                    tCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+                };
+
+                if ("IntersectionObserver" in window) {
+                    new IntersectionObserver((entries) => {
+                        tunnelVisible = entries[0]?.isIntersecting ?? false;
+                    }).observe(tunnelCanvas);
+                }
+                resizeTunnel();
+                window.addEventListener("resize", resizeTunnel, { passive: true });
+
+                const finaleStage = document.querySelector<HTMLElement>("#finale-stage");
+                finaleStage?.addEventListener(
+                    "pointermove",
+                    (e) => {
+                        const r = finaleStage.getBoundingClientRect();
+                        txTarget = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 44;
+                        tyTarget = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 28;
+                    },
+                    { passive: true },
+                );
+
+                let tt = 0;
+                const drawTunnel = () => {
+                    if (tCtx && tunnelVisible && tw > 0 && th > 0) {
+                        if (!isPaused()) tt += 0.004;
+                        txSmooth += (txTarget - txSmooth) * 0.06;
+                        tySmooth += (tyTarget - tySmooth) * 0.06;
+                        tCtx.clearRect(0, 0, tw, th);
+
+                        const ringCount = 11;
+                        for (let i = 0; i < ringCount; i++) {
+                            const phase = (i / ringCount + tt) % 1;
+                            const rad = 40 + Math.pow(phase, 1.75) * Math.max(tw, th) * 0.65;
+                            const depth = 1 - phase;
+                            const cx = tw * 0.5 + txSmooth * depth;
+                            const cy = th * 0.5 + tySmooth * depth;
+                            const alpha = Math.sin(phase * Math.PI) * 0.24;
+
+                            tCtx.strokeStyle = `rgba(247, 195, 92, ${alpha.toFixed(3)})`;
+                            tCtx.lineWidth = 1.1;
+                            tCtx.beginPath();
+                            tCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+                            tCtx.stroke();
+                        }
+                    }
+                    requestAnimationFrame(drawTunnel);
+                };
+                requestAnimationFrame(drawTunnel);
+            }
+
+            // =========================================================================
+            // 14. Choreographed WAAPI Scroll Entrances + Odometers + SVG Signature
+            // =========================================================================
             if ("IntersectionObserver" in window) {
                 const animObserver = new IntersectionObserver(
                     (entries) => {
@@ -485,7 +1103,7 @@ const ministryLinks = [
                                 const delay = Number(el.dataset.delay ?? 0);
                                 el.animate(
                                     [
-                                        { opacity: 0.2, transform: "translate3d(0, 32px, 0) scale(0.98)" },
+                                        { opacity: 0.2, transform: "translate3d(0, 30px, 0) scale(0.985)" },
                                         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
                                     ],
                                     { duration: 820, delay, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "backwards" },
@@ -530,7 +1148,7 @@ const ministryLinks = [
                                 const len = path.getTotalLength();
                                 path.style.strokeDasharray = `${len}`;
                                 path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], {
-                                    duration: 1400,
+                                    duration: 1450,
                                     easing: "cubic-bezier(0.16, 1, 0.3, 1)",
                                     fill: "backwards",
                                 });
@@ -543,118 +1161,9 @@ const ministryLinks = [
                 document.querySelectorAll<SVGElement>("[data-swoosh]").forEach((svg) => swooshObserver.observe(svg));
             }
 
-            // 6. Interactive First Visit Quick-Tabs
-            const visitTabsRoot = document.querySelector<HTMLElement>("[data-visit-tabs]");
-            if (visitTabsRoot) {
-                const btns = [...visitTabsRoot.querySelectorAll<HTMLButtonElement>("[data-visit-tab]")];
-                const panels = [...visitTabsRoot.querySelectorAll<HTMLElement>("[data-visit-panel]")];
-                btns.forEach((btn) => {
-                    btn.addEventListener("click", () => {
-                        const id = btn.dataset.visitTab;
-                        btns.forEach((b) => {
-                            const active = b === btn;
-                            b.classList.toggle("is-active", active);
-                            b.setAttribute("aria-selected", String(active));
-                        });
-                        panels.forEach((p) => {
-                            const show = p.dataset.visitPanel === id;
-                            p.hidden = !show;
-                            p.classList.toggle("is-active", show);
-                        });
-                    });
-                });
-            }
-
-            // 7. Interactive Sermon Series Filter
-            const seriesFilter = document.querySelector<HTMLElement>("[data-series-filter]");
-            const sermonGrid = document.querySelector<HTMLElement>("[data-sermon-grid]");
-            if (seriesFilter && sermonGrid) {
-                const btns = [...seriesFilter.querySelectorAll<HTMLButtonElement>("[data-series-btn]")];
-                const cards = [...sermonGrid.querySelectorAll<HTMLElement>(".cs-sermon-card")];
-                btns.forEach((btn) => {
-                    btn.addEventListener("click", () => {
-                        const seriesName = btn.dataset.seriesBtn ?? "All";
-                        btns.forEach((b) => {
-                            const active = b === btn;
-                            b.classList.toggle("is-active", active);
-                            b.setAttribute("aria-selected", String(active));
-                        });
-                        cards.forEach((card) => {
-                            const match = seriesName === "All" || card.dataset.series === seriesName;
-                            card.hidden = !match;
-                        });
-                    });
-                });
-            }
-
-            // 8. Expanding Ministry Flex-Accordion
-            const accordion = document.querySelector<HTMLElement>("[data-ministry-accordion]");
-            if (accordion) {
-                const panels = [...accordion.querySelectorAll<HTMLElement>("[data-acc-panel]")];
-                const activate = (target: HTMLElement) => {
-                    panels.forEach((p) => p.classList.toggle("is-expanded", p === target));
-                };
-                panels.forEach((panel) => {
-                    panel.addEventListener("mouseenter", () => activate(panel));
-                    panel.addEventListener("focus", () => activate(panel));
-                    panel.addEventListener("click", () => activate(panel));
-                });
-            }
-
-            // 9. Interactive Event Category Filter
-            const eventFilter = document.querySelector<HTMLElement>("[data-event-filter]");
-            const eventList = document.querySelector<HTMLElement>("[data-event-list]");
-            if (eventFilter && eventList) {
-                const btns = [...eventFilter.querySelectorAll<HTMLButtonElement>("[data-event-cat]")];
-                const rows = [...eventList.querySelectorAll<HTMLElement>(".cs-timeline-row")];
-                btns.forEach((btn) => {
-                    btn.addEventListener("click", () => {
-                        const cat = btn.dataset.eventCat ?? "All";
-                        btns.forEach((b) => {
-                            const active = b === btn;
-                            b.classList.toggle("is-active", active);
-                            b.setAttribute("aria-selected", String(active));
-                        });
-                        rows.forEach((row) => {
-                            row.hidden = !(cat === "All" || row.dataset.cat === cat);
-                        });
-                    });
-                });
-            }
-
-            // 10. In-Page Sermon Cinema Lightbox Modal
-            const sermonModal = document.querySelector<HTMLDialogElement>("#sermon-modal");
-            const modalIframe = sermonModal?.querySelector<HTMLIFrameElement>("[data-modal-iframe]");
-            const modalTitle = sermonModal?.querySelector<HTMLElement>("[data-modal-title]");
-            const modalMeta = sermonModal?.querySelector<HTMLElement>("[data-modal-meta]");
-            const modalLink = sermonModal?.querySelector<HTMLAnchorElement>("[data-modal-link]");
-
-            if (sermonModal && modalIframe) {
-                document.querySelectorAll<HTMLButtonElement>("[data-open-sermon]").forEach((btn) => {
-                    btn.addEventListener("click", () => {
-                        const yt = btn.dataset.youtubeId;
-                        if (!yt) return;
-                        if (modalTitle) modalTitle.textContent = btn.dataset.sermonTitle ?? "Sunday Message";
-                        if (modalMeta) modalMeta.textContent = btn.dataset.sermonMeta ?? "";
-                        if (modalLink && btn.dataset.sermonHref) modalLink.href = btn.dataset.sermonHref;
-                        modalIframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?autoplay=1&rel=0`;
-                        sermonModal.showModal();
-                    });
-                });
-                const closeModal = () => {
-                    modalIframe.src = "";
-                    sermonModal.close();
-                };
-                sermonModal.querySelector("[data-modal-close]")?.addEventListener("click", closeModal);
-                sermonModal.addEventListener("close", () => {
-                    modalIframe.src = "";
-                });
-                sermonModal.addEventListener("click", (e) => {
-                    if (e.target === sermonModal) closeModal();
-                });
-            }
-
-            // 11. Magnetic Buttons, 3D Tilt & Cursor Spotlights
+            // =========================================================================
+            // 15. Magnetic Buttons, 3D Tilt, Specular Portrait Sheen & Spotlights
+            // =========================================================================
             if (finePointer.matches) {
                 document.querySelectorAll<HTMLElement>("[data-magnetic]").forEach((el) => {
                     el.addEventListener("mousemove", (e) => {
@@ -679,6 +1188,10 @@ const ministryLinks = [
                         const py = (e.clientY - r.top) / r.height;
                         el.style.setProperty("--rx", `${((0.5 - py) * 6).toFixed(2)}deg`);
                         el.style.setProperty("--ry", `${((px - 0.5) * 7).toFixed(2)}deg`);
+                        if (el.hasAttribute("data-sheen")) {
+                            el.style.setProperty("--gx", `${(px * 100).toFixed(1)}%`);
+                            el.style.setProperty("--gy", `${(py * 100).toFixed(1)}%`);
+                        }
                     });
                     el.addEventListener("mouseleave", () => {
                         el.style.setProperty("--rx", "0deg");
@@ -696,7 +1209,9 @@ const ministryLinks = [
                 });
             }
 
-            // 12. Accessible Mobile Drawer
+            // =========================================================================
+            // 16. Accessible Mobile Drawer
+            // =========================================================================
             const drawer = document.querySelector<HTMLDialogElement>("#mobile-nav");
             const openBtn = document.querySelector<HTMLButtonElement>("[data-nav-open]");
             if (drawer && openBtn) {

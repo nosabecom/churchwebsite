@@ -10,9 +10,9 @@ import ArrowIcon from "../arrow-icon.astro";
     <div class="cs-pastors__glow cs-pastors__glow--right" aria-hidden="true"></div>
 
     <div class="cs-shell cs-pastors__grid">
-        <figure class="cs-portrait cs-portrait--reuben" data-animate data-tilt data-parallax="-0.04">
+        <figure class="cs-portrait cs-portrait--reuben" data-animate data-tilt data-sheen data-parallax="-0.04">
             <div class="cs-portrait__stage">
-                <div class="cs-portrait__halo" aria-hidden="true"></div>
+                <div class="cs-portrait__sheen" aria-hidden="true"></div>
                 <Image
                     class="cs-portrait__img cs-portrait__img--cutout"
                     src={ReubenAdeleye}
@@ -27,18 +27,43 @@ import ArrowIcon from "../arrow-icon.astro";
             </figcaption>
         </figure>
 
-        <div class="cs-pastors__center" data-animate data-delay="80">
+        <div class="cs-pastors__center" data-animate data-delay="80" data-pastor-tabs>
+            <div class="cs-seg-track cs-seg-track--dark" role="tablist" aria-label="Read pastoral note or church pillars" data-seg-track>
+                <span class="cs-seg-slider" aria-hidden="true"></span>
+                <button type="button" role="tab" class="cs-seg-btn is-active" aria-selected="true" data-pastor-tab="welcome">A personal welcome</button>
+                <button type="button" role="tab" class="cs-seg-btn" aria-selected="false" data-pastor-tab="pillars">Purpose, Power, Praise</button>
+            </div>
+
             <h2 id="pastors-heading" class="cs-pastors__title">
                 You are already <em>loved</em> before you ever step inside.
             </h2>
 
-            <p class="cs-pastors__lead">
-                “Whether you are exploring faith for the very first time, returning after a long season away, or looking for a church family in Saskatoon where your gifts can flourish, we would be honored to meet you this Sunday.”
-            </p>
+            <div class="cs-pastors__panel" data-pastor-panel="welcome">
+                <p class="cs-pastors__lead">
+                    “Whether you are exploring faith for the very first time, returning after a long season away, or looking for a church family in Saskatoon where your gifts can flourish, we would be honored to meet you this Sunday.”
+                </p>
 
-            <p class="cs-pastors__body">
-                At RCCG Cornerstone Assembly, we are passionate about raising people of purpose, power, and praise, rooted in the word of God and overflowing with genuine hospitality.
-            </p>
+                <p class="cs-pastors__body">
+                    At RCCG Cornerstone Assembly, we are passionate about raising people of purpose, power, and praise, rooted in the word of God and overflowing with genuine hospitality.
+                </p>
+            </div>
+
+            <div class="cs-pastors__panel" data-pastor-panel="pillars" hidden>
+                <div class="cs-pillars-grid">
+                    <div class="cs-pillar-box">
+                        <strong>Purpose</strong>
+                        <p>Discovering God’s calling for your family, vocation, and gifts across Saskatoon.</p>
+                    </div>
+                    <div class="cs-pillar-box">
+                        <strong>Power</strong>
+                        <p>Walking daily in the strength of Scripture, fervent prayer, and the Holy Spirit.</p>
+                    </div>
+                    <div class="cs-pillar-box">
+                        <strong>Praise</strong>
+                        <p>Gathering with unhurried joy, gratitude, and authentic worship every week.</p>
+                    </div>
+                </div>
+            </div>
 
             <div class="cs-signature" aria-hidden="true">
                 <svg viewBox="0 0 260 44" fill="none" data-swoosh>
@@ -53,10 +78,10 @@ import ArrowIcon from "../arrow-icon.astro";
             </div>
 
             <div class="cs-pastors__actions">
-                <a class="cs-btn cs-btn--amber" href="/new-to-church" data-magnetic>
+                <button type="button" class="cs-btn cs-btn--amber" data-open-visit data-magnetic>
                     <span>Meet us this Sunday</span>
                     <span class="cs-btn__arrow"><ArrowIcon /></span>
-                </a>
+                </button>
                 <a class="cs-btn cs-btn--glass" href="/contact" data-magnetic>
                     <span>Say hello</span>
                     <span class="cs-btn__arrow"><ArrowIcon /></span>
@@ -64,9 +89,9 @@ import ArrowIcon from "../arrow-icon.astro";
             </div>
         </div>
 
-        <figure class="cs-portrait cs-portrait--toyin" data-animate data-delay="140" data-tilt data-parallax="0.05">
+        <figure class="cs-portrait cs-portrait--toyin" data-animate data-delay="140" data-tilt data-sheen data-parallax="0.05">
             <div class="cs-portrait__stage">
-                <div class="cs-portrait__halo cs-portrait__halo--sapphire" aria-hidden="true"></div>
+                <div class="cs-portrait__sheen" aria-hidden="true"></div>
                 <Image
                     class="cs-portrait__img"
                     src={ToyinAdeleye}

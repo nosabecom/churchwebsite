@@ -8,6 +8,7 @@ import ArrowIcon from "../arrow-icon.astro";
 
 const circles = [
     {
+        idx: "01",
         slug: "women",
         href: "/ministries/women",
         eyebrow: "Cornerstone Excellent Women",
@@ -19,6 +20,7 @@ const circles = [
         tone: "pine",
     },
     {
+        idx: "02",
         slug: "men",
         href: "/ministries/men",
         eyebrow: "Men of Purpose",
@@ -30,6 +32,7 @@ const circles = [
         tone: "sapphire",
     },
     {
+        idx: "03",
         slug: "youths-teenagers",
         href: "/ministries/youths-teenagers",
         eyebrow: "Next Generation",
@@ -41,6 +44,7 @@ const circles = [
         tone: "umber",
     },
     {
+        idx: "04",
         slug: "children",
         href: "/ministries/children",
         eyebrow: "Cornerstone Kids",
@@ -54,14 +58,14 @@ const circles = [
 ];
 ---
 
-<section class="cs-ministries" id="ministries" aria-labelledby="ministries-heading">
+<section class="cs-ministries" id="ministries" data-mood="pine" aria-labelledby="ministries-heading">
     <div class="cs-shell">
         <header class="cs-ministries__header" data-animate>
             <h2 id="ministries-heading" class="cs-section-h2">
                 A vibrant community for <em>every generation.</em>
             </h2>
             <p class="cs-ministries__sub">
-                Hover or tap any ministry to explore where you and your family belong.
+                Hover or tap any ministry to feel its heartbeat and find where you belong.
             </p>
         </header>
 
@@ -70,6 +74,7 @@ const circles = [
                 <article
                     class={`cs-acc-panel cs-acc-panel--${circle.tone} ${idx === 0 ? "is-expanded" : ""}`}
                     data-acc-panel
+                    data-mood={circle.tone}
                     tabindex="0"
                 >
                     <Image
@@ -82,6 +87,7 @@ const circles = [
                     <div class="cs-acc-panel__wash" aria-hidden="true"></div>
 
                     <div class="cs-acc-panel__top">
+                        <span class="cs-acc-panel__idx">{circle.idx}</span>
                         <span class="cs-acc-panel__eyebrow">{circle.eyebrow}</span>
                     </div>
 

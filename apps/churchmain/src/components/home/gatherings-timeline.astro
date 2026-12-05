@@ -30,7 +30,8 @@ const issueDate = latestNewsletter
                     Come be part of <em>what’s next.</em>
                 </h2>
 
-                <div class="cs-seg-track" role="tablist" aria-label="Filter upcoming gatherings" data-event-filter>
+                <div class="cs-seg-track" role="tablist" aria-label="Filter upcoming gatherings" data-event-filter data-seg-track>
+                    <span class="cs-seg-slider" aria-hidden="true"></span>
                     <button type="button" role="tab" class="cs-seg-btn is-active" aria-selected="true" data-event-cat="All">All</button>
                     <button type="button" role="tab" class="cs-seg-btn" aria-selected="false" data-event-cat="Worship">Worship</button>
                     <button type="button" role="tab" class="cs-seg-btn" aria-selected="false" data-event-cat="Program">Program</button>
@@ -39,9 +40,8 @@ const issueDate = latestNewsletter
 
             <div class="cs-timeline" data-event-list>
                 {upcoming.map((event, idx) => (
-                    <a
+                    <article
                         class="cs-timeline-row"
-                        href={`/events?view=month&month=${event.date.slice(0, 7)}&event=${event.id}#${event.id}`}
                         data-cat={event.category}
                         data-animate
                         data-delay={idx * 65}
@@ -56,19 +56,33 @@ const issueDate = latestNewsletter
                             <p class="cs-timeline-tags">
                                 {event.category} · {formatEventDate(event.date, { weekday: "long" })}
                             </p>
-                            <h3>{event.title}</h3>
+                            <h3>
+                                <a href={`/events?view=month&month=${event.date.slice(0, 7)}&event=${event.id}#${event.id}`}>
+                                    {event.title}
+                                </a>
+                            </h3>
                             <p class="cs-timeline-desc">{event.description}</p>
                         </div>
 
-                        <div class="cs-timeline-time">
-                            <strong>{formatEventTime(event.startTime)}</strong>
-                            <span>{event.location}</span>
+                        <div class="cs-timeline-right">
+                            <div class="cs-timeline-time">
+                                <strong>{formatEventTime(event.startTime)}</strong>
+                                <span>{event.location}</span>
+                            </div>
+                            <button
+                                type="button"
+                                class="cs-ics-btn"
+                                data-ics-title={event.title}
+                                data-ics-date={event.date}
+                                data-ics-start={event.startTime}
+                                data-ics-location={`${event.location}, 70-3904 Millar Avenue, Saskatoon, SK`}
+                                data-ics-desc={event.description}
+                                aria-label={`Download calendar invite for ${event.title}`}
+                            >
+                                + Calendar
+                            </button>
                         </div>
-
-                        <span class="cs-timeline-go" aria-hidden="true">
-                            <ArrowIcon />
-                        </span>
-                    </a>
+                    </article>
                 ))}
             </div>
 
