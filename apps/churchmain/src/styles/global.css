@@ -32,7 +32,7 @@ html {
 
 .newsletter-prose h2 {
     margin-top: 3rem;
-    color: rgb(9 11 16);
+    color: #0e1d18;
     font-family: "Bricolage Grotesque", ui-sans-serif, sans-serif;
     font-size: clamp(1.75rem, 4vw, 2.5rem);
     line-height: 1.12;
@@ -40,7 +40,7 @@ html {
 
 .newsletter-prose h3 {
     margin-top: 2.25rem;
-    color: rgb(9 11 16);
+    color: #0e1d18;
     font-family: "Bricolage Grotesque", ui-sans-serif, sans-serif;
     font-size: 1.5rem;
     line-height: 1.25;
@@ -61,14 +61,14 @@ html {
 
 .newsletter-prose blockquote {
     padding: 1.25rem 1.5rem;
-    color: rgb(15 23 42);
-    background: rgb(248 250 252);
-    border-left: 0.25rem solid #ff9f1c;
+    color: #0e1d18;
+    background: #f4f6f3;
+    border-left: 0.25rem solid #d98c24;
     border-radius: 0 1rem 1rem 0;
 }
 
 .newsletter-prose a {
-    color: #2563eb;
+    color: #16376b;
     text-decoration: underline;
     text-underline-offset: 0.2em;
 }
@@ -80,12 +80,12 @@ html {
 }
 
 .churchmain-slideshow {
-    --slideshow-control-bg: rgb(9 11 16 / 65%);
-    --slideshow-control-bg-hover: rgb(9 11 16 / 90%);
+    --slideshow-control-bg: rgb(10 21 18 / 65%);
+    --slideshow-control-bg-hover: rgb(10 21 18 / 90%);
 }
 
 .churchmain-quote {
-    --quote-bg: rgb(9 11 16 / 85%);
+    --quote-bg: rgb(10 21 18 / 85%);
     --quote-color: white;
     --quote-padding: 1rem 1.25rem;
 }
@@ -99,11 +99,11 @@ html {
 }
 
 @utility form-input {
-    @apply w-full rounded-lg border-2 border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none user-invalid:border-red-600 user-valid:border-green-600;
+    @apply w-full rounded-lg border-2 border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-emerald-900 focus:outline-none user-invalid:border-red-600 user-valid:border-green-600;
 }
 
 @utility form-submit {
-    @apply w-full rounded-full bg-slate-950 px-6 py-3 text-base font-bold text-white hover:cursor-pointer hover:bg-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600;
+    @apply w-full rounded-full bg-emerald-950 px-6 py-3 text-base font-bold text-white hover:cursor-pointer hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-900;
 }
 
 @utility context-menu {
@@ -149,30 +149,35 @@ html {
 }
 
 /* ==========================================================================
-   2. Living Light Design Tokens — Ground-Up Rebuild
+   2. Unified Design Tokens — Kinetic Living Light + Gemini Discipline
    ========================================================================== */
 
 :root {
-    --obsidian: #090b10;
-    --obsidian-card: #111520;
-    --obsidian-elevated: #171d2c;
+    /* Cohesive Deep Pine-Obsidian & Architectural Stone Palette */
+    --sanctuary: #0a1714;
+    --sanctuary-card: #10231e;
+    --sanctuary-elevated: #17312a;
+    --stone: #f4f6f3;
+    --stone-soft: #eaece8;
     --white: #ffffff;
-    --daylight: #f6f6f3;
-    --ink: #0c1018;
-    --ink-muted: #525b6b;
-    --amber: #ff9f1c;
-    --amber-glow: #ffb84d;
-    --cobalt: #2563eb;
-    --cobalt-bright: #3b82f6;
-    --crimson: #e63946;
-    --border-light: rgb(12 16 24 / 10%);
-    --border-dark: rgb(255 255 255 / 12%);
+    --ink: #0f1f1a;
+    --ink-muted: #4a5c55;
+    --amber: #e29b2d;
+    --amber-glow: #f5be58;
+    --sapphire: #16376b;
+    --sapphire-deep: #0f2448;
+    --border-light: rgb(15 31 26 / 11%);
+    --border-dark: rgb(255 255 255 / 13%);
+
+    /* Disciplined Typography & Radii */
     --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
     --font-serif: "Instrument Serif", Georgia, serif;
     --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-    --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
-    --ease-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
-    --gutter: clamp(1.25rem, 4.2vw, 4rem);
+    --radius-card: 1.5rem;
+    --radius-inner: 0.95rem;
+    --ease-expo: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.22, 1.15, 0.36, 1);
+    --gutter: clamp(1.25rem, 4.2vw, 4.25rem);
     --scroll: 0;
 }
 
@@ -180,8 +185,9 @@ body.cs-body {
     min-width: 20rem;
     min-height: 100dvh;
     color: var(--ink);
-    background: var(--white);
+    background: var(--stone);
     font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
 }
@@ -191,7 +197,7 @@ body.nav-open {
 }
 
 ::selection {
-    color: var(--obsidian);
+    color: var(--sanctuary);
     background: var(--amber-glow);
 }
 
@@ -201,7 +207,7 @@ button {
 }
 
 :focus-visible {
-    outline: 3px solid var(--cobalt-bright);
+    outline: 3px solid var(--sapphire);
     outline-offset: 4px;
 }
 
@@ -221,12 +227,12 @@ button {
 }
 
 .cs-body--inner .cs-main {
-    padding-top: 5.5rem;
+    padding-top: 5.25rem;
 }
 
 .cs-shell,
 .page-shell {
-    width: min(100%, 88rem);
+    width: min(100%, 86rem);
     margin-inline: auto;
     padding-inline: var(--gutter);
 }
@@ -237,7 +243,7 @@ button {
     height: 1.05em;
     flex-shrink: 0;
     vertical-align: -0.18em;
-    transition: transform 0.35s var(--ease-expo);
+    transition: transform 220ms var(--ease-expo);
 }
 
 /* Top Scroll Progress */
@@ -247,8 +253,8 @@ button {
     top: 0;
     left: 0;
     width: 100%;
-    height: 3px;
-    background: linear-gradient(90deg, var(--cobalt-bright), var(--amber), var(--crimson));
+    height: 2.5px;
+    background: linear-gradient(90deg, var(--amber), var(--amber-glow));
     transform-origin: left center;
     transform: scaleX(var(--scroll));
     pointer-events: none;
@@ -262,7 +268,7 @@ button {
     padding: 0.7rem 1.2rem;
     border-radius: 999px;
     color: var(--white);
-    background: var(--obsidian);
+    background: var(--sanctuary);
     font-weight: 700;
     text-decoration: none;
     transform: translateY(-220%);
@@ -273,7 +279,7 @@ button {
 }
 
 /* ==========================================================================
-   3. Edge-to-Edge Adaptive Header
+   3. Edge-to-Edge Borderless Adaptive Header
    ========================================================================== */
 
 .cs-header {
@@ -281,28 +287,26 @@ button {
     z-index: 70;
     inset: 0 0 auto;
     transition:
-        background-color 0.35s ease,
-        border-color 0.35s ease,
-        box-shadow 0.35s ease,
-        backdrop-filter 0.35s ease;
+        background-color 220ms var(--ease-expo),
+        border-color 220ms var(--ease-expo),
+        color 220ms var(--ease-expo);
 }
 
 .cs-header--overlay {
     color: var(--white);
-    background: linear-gradient(180deg, rgb(9 11 16 / 72%) 0%, rgb(9 11 16 / 0%) 100%);
+    background: linear-gradient(180deg, rgb(10 23 20 / 64%) 0%, rgb(10 23 20 / 0%) 100%);
     border-bottom: 1px solid transparent;
 }
 
 .cs-header--overlay.is-scrolled {
-    background: rgb(9 11 16 / 84%);
+    background: rgb(10 23 20 / 88%);
     border-bottom-color: var(--border-dark);
-    backdrop-filter: blur(20px) saturate(1.4);
-    box-shadow: 0 12px 32px rgb(0 0 0 / 22%);
+    backdrop-filter: blur(18px) saturate(1.3);
 }
 
 .cs-header--solid {
     color: var(--ink);
-    background: rgb(255 255 255 / 92%);
+    background: rgb(244 246 243 / 94%);
     border-bottom: 1px solid var(--border-light);
     backdrop-filter: blur(18px);
 }
@@ -312,13 +316,13 @@ button {
     align-items: center;
     justify-content: space-between;
     gap: 1.5rem;
-    height: 5rem;
+    height: 4.9rem;
 }
 
 .cs-brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.7rem;
+    gap: 0.72rem;
     color: inherit;
     text-decoration: none;
     flex-shrink: 0;
@@ -326,41 +330,39 @@ button {
 
 .cs-brand__mark,
 .cs-brand__mark img {
-    width: 2.45rem;
-    height: 2.45rem;
+    width: 2.35rem;
+    height: 2.35rem;
     object-fit: contain;
-    transition: transform 0.4s var(--ease-spring);
+    transition: transform 320ms var(--ease-spring);
 }
 
 .cs-brand:hover .cs-brand__mark img {
-    transform: scale(1.08) rotate(-5deg);
+    transform: scale(1.06) rotate(-4deg);
 }
 
 .cs-brand__text {
     display: grid;
-    gap: 0.1rem;
-    line-height: 1;
+    gap: 0.08rem;
+    line-height: 1.05;
 }
 
 .cs-brand__text strong {
     font-family: var(--font-display);
-    font-size: 1.32rem;
+    font-size: 1.38rem;
     font-weight: 800;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.03em;
 }
 
 .cs-brand__text small {
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: 0.74rem;
+    font-weight: 600;
     opacity: 0.72;
 }
 
 .cs-nav__links {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.3rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -369,14 +371,14 @@ button {
 .cs-nav__links a {
     display: inline-flex;
     align-items: center;
-    padding: 0.5rem 0.95rem;
+    padding: 0.45rem 0.9rem;
     border-radius: 999px;
     color: inherit;
     font-size: 0.88rem;
     font-weight: 600;
     text-decoration: none;
-    opacity: 0.86;
-    transition: opacity 0.2s ease, background-color 0.2s ease;
+    opacity: 0.88;
+    transition: opacity 180ms var(--ease-expo), background-color 180ms var(--ease-expo);
 }
 
 .cs-header--overlay .cs-nav__links a:hover,
@@ -388,13 +390,13 @@ button {
 .cs-header--solid .cs-nav__links a:hover,
 .cs-header--solid .cs-nav__links a[aria-current="page"] {
     opacity: 1;
-    background: var(--daylight);
+    background: var(--stone-soft);
 }
 
 .cs-nav__right {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.6rem;
 }
 
 .cs-motion-btn {
@@ -402,20 +404,19 @@ button {
     align-items: center;
     gap: 0.45rem;
     min-height: 2.35rem;
-    padding: 0.4rem 0.8rem;
+    padding: 0.38rem 0.8rem;
     border-radius: 999px;
-    border: 1px solid currentColor;
-    border-color: rgb(255 255 255 / 22%);
+    border: 1px solid rgb(255 255 255 / 22%);
     background: rgb(255 255 255 / 7%);
     color: inherit;
-    font-size: 0.74rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    transition: background-color 180ms var(--ease-expo), border-color 180ms var(--ease-expo);
 }
 
 .cs-header--solid .cs-motion-btn {
     border-color: var(--border-light);
-    background: var(--daylight);
+    background: var(--stone-soft);
 }
 
 .cs-motion-btn[hidden] {
@@ -426,36 +427,33 @@ button {
     width: 0.45rem;
     height: 0.45rem;
     border-radius: 50%;
-    background: var(--amber);
+    background: var(--amber-glow);
 }
 
 body.motion-paused .cs-motion-btn__dot {
-    background: #94a3b8;
+    background: #8b9a94;
 }
 
 .cs-nav__give {
     --mx-mag: 0px;
     --my-mag: 0px;
-    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    min-height: 2.6rem;
-    padding: 0.5rem 1.15rem;
+    gap: 0.45rem;
+    min-height: 2.55rem;
+    padding: 0.48rem 1.15rem;
     border-radius: 999px;
-    color: var(--obsidian);
-    background: linear-gradient(135deg, var(--amber-glow), var(--amber));
-    font-size: 0.86rem;
-    font-weight: 800;
+    color: var(--sanctuary);
+    background: var(--amber-glow);
+    font-size: 0.88rem;
+    font-weight: 700;
     text-decoration: none;
-    overflow: hidden;
-    box-shadow: 0 8px 22px rgb(255 159 28 / 32%);
     transform: translate3d(var(--mx-mag), var(--my-mag), 0);
-    transition: transform 0.35s var(--ease-spring), box-shadow 0.25s ease;
+    transition: transform 240ms var(--ease-spring), background-color 180ms var(--ease-expo);
 }
 
 .cs-nav__give:hover {
-    box-shadow: 0 12px 28px rgb(255 159 28 / 48%);
+    background: #fbcf75;
 }
 
 .cs-nav__give:hover .arrow-icon {
@@ -476,7 +474,7 @@ body.motion-paused .cs-motion-btn__dot {
 
 .cs-header--solid .cs-burger {
     border-color: var(--border-light);
-    background: var(--daylight);
+    background: var(--stone-soft);
 }
 
 .cs-burger[hidden] {
@@ -518,17 +516,17 @@ body.motion-paused .cs-motion-btn__dot {
     padding: 0;
     border: 0;
     color: var(--white);
-    background: var(--obsidian);
+    background: var(--sanctuary);
     overflow-y: auto;
 }
 
 .cs-drawer::backdrop {
-    background: rgb(9 11 16 / 75%);
+    background: rgb(10 23 20 / 76%);
     backdrop-filter: blur(8px);
 }
 
 .cs-drawer[open] {
-    animation: cs-drawer-in 0.4s var(--ease-expo) both;
+    animation: cs-drawer-in 360ms var(--ease-expo) both;
 }
 
 .cs-drawer__wrap {
@@ -548,10 +546,8 @@ body.motion-paused .cs-motion-btn__dot {
 
 .cs-drawer__top h2 {
     margin: 0;
-    font-size: 0.74rem;
+    font-size: 0.875rem;
     font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
     color: var(--amber-glow);
 }
 
@@ -587,7 +583,7 @@ body.motion-paused .cs-motion-btn__dot {
     font-size: 1.85rem;
     font-weight: 700;
     text-decoration: none;
-    transition: color 0.2s ease, padding-left 0.25s var(--ease-expo);
+    transition: color 180ms var(--ease-expo), padding-left 220ms var(--ease-expo);
 }
 
 .cs-drawer li a:hover {
@@ -597,7 +593,7 @@ body.motion-paused .cs-motion-btn__dot {
 
 .cs-drawer li small {
     font-family: var(--font-sans);
-    font-size: 0.78rem;
+    font-size: 0.8125rem;
     color: rgb(255 255 255 / 45%);
 }
 
@@ -623,14 +619,14 @@ body.motion-paused .cs-motion-btn__dot {
     margin: auto;
     padding: 0;
     border: 1px solid var(--border-dark);
-    border-radius: 1.75rem;
+    border-radius: var(--radius-card);
     color: var(--white);
-    background: var(--obsidian-card);
-    box-shadow: 0 36px 90px rgb(0 0 0 / 65%);
+    background: var(--sanctuary-card);
+    box-shadow: 0 36px 90px rgb(0 0 0 / 60%);
 }
 
 .cs-sermon-modal::backdrop {
-    background: rgb(5 7 12 / 84%);
+    background: rgb(6 14 12 / 84%);
     backdrop-filter: blur(12px);
 }
 
@@ -650,10 +646,8 @@ body.motion-paused .cs-motion-btn__dot {
 .cs-sermon-modal__meta {
     margin: 0 0 0.25rem;
     color: var(--amber-glow);
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: 0.84rem;
+    font-weight: 600;
 }
 
 .cs-sermon-modal__top h2 {
@@ -666,7 +660,7 @@ body.motion-paused .cs-motion-btn__dot {
 .cs-sermon-modal__frame {
     position: relative;
     aspect-ratio: 16 / 9;
-    border-radius: 1.1rem;
+    border-radius: var(--radius-inner);
     background: #000;
     overflow: hidden;
 }
@@ -683,7 +677,7 @@ body.motion-paused .cs-motion-btn__dot {
 }
 
 /* ==========================================================================
-   4. Shared Buttons, Badges & Typography Primitives
+   4. Shared Controls, Connected Segmented Tracks & Typography
    ========================================================================== */
 
 .cs-btn,
@@ -692,11 +686,11 @@ body.motion-paused .cs-motion-btn__dot {
     --my-mag: 0px;
     position: relative;
     display: inline-flex;
-    min-height: 3.35rem;
+    min-height: 3.25rem;
     align-items: center;
     justify-content: center;
-    gap: 0.8rem;
-    padding: 0.85rem 1.55rem;
+    gap: 0.72rem;
+    padding: 0.8rem 1.5rem;
     border: 1px solid transparent;
     border-radius: 999px;
     font-size: 0.94rem;
@@ -705,19 +699,19 @@ body.motion-paused .cs-motion-btn__dot {
     overflow: hidden;
     transform: translate3d(var(--mx-mag), var(--my-mag), 0);
     transition:
-        transform 0.35s var(--ease-spring),
-        background-color 0.25s ease,
-        border-color 0.25s ease,
-        box-shadow 0.3s ease;
+        transform 240ms var(--ease-spring),
+        background-color 180ms var(--ease-expo),
+        border-color 180ms var(--ease-expo),
+        box-shadow 220ms var(--ease-expo);
 }
 
 .cs-btn::before {
     position: absolute;
     inset: 0;
-    background: linear-gradient(115deg, transparent 22%, rgb(255 255 255 / 35%) 50%, transparent 78%);
+    background: linear-gradient(115deg, transparent 24%, rgb(255 255 255 / 32%) 50%, transparent 76%);
     content: "";
     transform: translateX(-130%);
-    transition: transform 0.7s var(--ease-expo);
+    transition: transform 620ms var(--ease-expo);
     pointer-events: none;
 }
 
@@ -727,7 +721,7 @@ body.motion-paused .cs-motion-btn__dot {
 
 .cs-btn__arrow {
     display: inline-flex;
-    transition: transform 0.35s var(--ease-expo);
+    transition: transform 220ms var(--ease-expo);
 }
 
 .cs-btn:hover .cs-btn__arrow,
@@ -736,120 +730,110 @@ body.motion-paused .cs-motion-btn__dot {
 }
 
 .cs-btn--amber {
-    color: var(--obsidian);
-    background: linear-gradient(135deg, var(--amber-glow), var(--amber));
-    box-shadow: 0 14px 36px rgb(255 159 28 / 34%);
+    color: var(--sanctuary);
+    background: var(--amber-glow);
+    box-shadow: 0 12px 30px rgb(226 155 45 / 26%);
 }
 
 .cs-btn--amber:hover {
-    box-shadow: 0 18px 44px rgb(255 159 28 / 50%);
+    background: #fbcf75;
+    box-shadow: 0 16px 36px rgb(226 155 45 / 38%);
 }
 
 .cs-btn--glass {
     color: var(--white);
-    border-color: rgb(255 255 255 / 24%);
+    border-color: rgb(255 255 255 / 26%);
     background: rgb(255 255 255 / 9%);
-    backdrop-filter: blur(14px);
+    backdrop-filter: blur(12px);
 }
 
 .cs-btn--glass:hover {
-    border-color: rgb(255 184 77 / 70%);
+    border-color: rgb(245 190 88 / 70%);
     background: rgb(255 255 255 / 16%);
 }
 
 .cs-btn--dark,
 .button--ink {
     color: var(--white);
-    background: var(--obsidian);
-    box-shadow: 0 14px 30px rgb(9 11 16 / 20%);
+    background: var(--sanctuary);
+    box-shadow: 0 12px 26px rgb(10 23 20 / 18%);
 }
 
 .cs-btn--dark:hover,
 .button--ink:hover {
-    background: var(--cobalt);
+    background: var(--sanctuary-elevated);
 }
 
 .button--outline {
     color: var(--ink);
-    border-color: rgb(12 16 24 / 24%);
+    border-color: rgb(15 31 26 / 24%);
     background: transparent;
 }
 
 .button--outline:hover {
     color: var(--white);
-    background: var(--obsidian);
+    background: var(--sanctuary);
 }
 
-.cs-live-pill {
+/* Connected Segmented Track (Gemini Design Skill signature control) */
+.cs-seg-track {
     display: inline-flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 0.5rem 1.05rem;
-    border: 1px solid rgb(255 255 255 / 18%);
-    border-radius: 999px;
-    background: rgb(9 11 16 / 54%);
-    backdrop-filter: blur(14px);
-    color: var(--white);
-    font-size: 0.76rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.cs-live-pill__dot {
-    width: 0.55rem;
-    height: 0.55rem;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: var(--amber);
-    box-shadow: 0 0 0 0 rgb(255 159 28 / 75%);
-    animation: cs-beacon 2s ease-out infinite;
-}
-
-.cs-kicker-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    margin-bottom: 1.2rem;
-    padding: 0.42rem 0.9rem;
+    flex-wrap: wrap;
+    padding: 0.25rem;
     border: 1px solid var(--border-light);
     border-radius: 999px;
-    background: var(--daylight);
-    color: var(--ink);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    background: rgb(15 31 26 / 5%);
+    gap: 0.15rem;
 }
 
-.cs-kicker-badge__dot {
-    width: 0.48rem;
-    height: 0.48rem;
-    border-radius: 50%;
-    background: var(--cobalt);
-}
-
-.cs-kicker-badge--dark {
+.cs-seg-track--dark {
     border-color: var(--border-dark);
-    background: rgb(255 255 255 / 7%);
-    color: var(--amber-glow);
+    background: rgb(255 255 255 / 6%);
 }
 
-.cs-kicker-badge--dark .cs-kicker-badge__dot {
-    background: var(--amber);
+.cs-seg-btn {
+    padding: 0.5rem 1rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+    transition: background-color 180ms var(--ease-expo), color 180ms var(--ease-expo);
 }
 
+.cs-seg-btn:hover {
+    color: var(--ink);
+}
+
+.cs-seg-btn.is-active {
+    color: var(--white);
+    background: var(--sanctuary);
+}
+
+.cs-seg-track--dark .cs-seg-btn {
+    color: rgb(255 255 255 / 72%);
+}
+
+.cs-seg-track--dark .cs-seg-btn:hover {
+    color: var(--white);
+}
+
+.cs-seg-track--dark .cs-seg-btn.is-active {
+    color: var(--sanctuary);
+    background: var(--amber-glow);
+}
+
+/* Clean Sentence-Case Metadata (Zero ALL-CAPS clutter) */
 .cs-micro-tag {
     display: block;
-    color: var(--cobalt);
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
 }
 
 .cs-micro-tag--light {
-    color: rgb(255 255 255 / 74%);
+    color: rgb(255 255 255 / 78%);
 }
 
 .cs-micro-tag--amber {
@@ -859,10 +843,10 @@ body.motion-paused .cs-motion-btn__dot {
 .cs-section-h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(2.4rem, 5vw, 4.4rem);
+    font-size: clamp(2.35rem, 4.6vw, 3.9rem);
     font-weight: 800;
-    line-height: 1.02;
-    letter-spacing: -0.04em;
+    line-height: 1.04;
+    letter-spacing: -0.038em;
     color: var(--ink);
 }
 
@@ -871,7 +855,7 @@ body.motion-paused .cs-motion-btn__dot {
     font-style: italic;
     font-weight: 400;
     letter-spacing: -0.01em;
-    color: var(--cobalt);
+    color: var(--sapphire);
 }
 
 .cs-section-h2--light {
@@ -885,13 +869,13 @@ body.motion-paused .cs-motion-btn__dot {
 .cs-pill-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
-    padding: 0.68rem 1.2rem;
+    gap: 0.5rem;
+    padding: 0.65rem 1.2rem;
     border-radius: 999px;
-    font-size: 0.86rem;
+    font-size: 0.875rem;
     font-weight: 700;
     text-decoration: none;
-    transition: transform 0.3s var(--ease-spring), background-color 0.2s ease;
+    transition: transform 220ms var(--ease-spring), background-color 180ms var(--ease-expo);
 }
 
 .cs-pill-link:hover {
@@ -903,7 +887,7 @@ body.motion-paused .cs-motion-btn__dot {
 }
 
 .cs-pill-link--white {
-    color: var(--obsidian);
+    color: var(--sanctuary);
     background: var(--white);
 }
 
@@ -912,7 +896,7 @@ body.motion-paused .cs-motion-btn__dot {
 }
 
 .cs-pill-link--amber {
-    color: var(--obsidian);
+    color: var(--sanctuary);
     background: var(--amber-glow);
 }
 
@@ -920,19 +904,19 @@ body.motion-paused .cs-motion-btn__dot {
     display: inline-flex;
     width: fit-content;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
     color: var(--ink);
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     font-weight: 700;
     text-decoration: none;
-    border-bottom: 1.5px solid rgb(12 16 24 / 22%);
-    padding-bottom: 0.15rem;
-    transition: color 0.2s ease, border-color 0.2s ease;
+    border-bottom: 1.5px solid rgb(15 31 26 / 24%);
+    padding-bottom: 0.12rem;
+    transition: color 180ms var(--ease-expo), border-color 180ms var(--ease-expo);
 }
 
 .cs-inline-arrow:hover {
-    color: var(--cobalt);
-    border-bottom-color: var(--cobalt);
+    color: var(--sapphire);
+    border-bottom-color: var(--sapphire);
 }
 
 .cs-inline-arrow:hover .arrow-icon {
@@ -940,21 +924,22 @@ body.motion-paused .cs-motion-btn__dot {
 }
 
 /* ==========================================================================
-   5. ACT I — Full-Bleed 100svh Cinematic Hero
+   5. ACT I — Full-Bleed y=0 Kinetic Hero (Editorial Clarity + Living Motion)
    ========================================================================== */
 
 .cs-hero {
     position: relative;
     display: flex;
+    align-items: flex-end;
     min-height: 100svh;
     color: var(--white);
-    background: var(--obsidian);
+    background: var(--sanctuary);
     overflow: hidden;
 }
 
 .cs-hero__media {
     position: absolute;
-    inset: -7% 0;
+    inset: -6% 0;
     transform: translate3d(0, var(--py, 0px), 0);
     will-change: transform;
 }
@@ -964,8 +949,8 @@ body.motion-paused .cs-motion-btn__dot {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 56% 36%;
-    filter: saturate(1.1) contrast(1.06) brightness(0.84);
+    object-position: 54% 34%;
+    filter: saturate(1.06) contrast(1.03);
     animation: cs-ken-burns 24s ease-in-out infinite alternate;
 }
 
@@ -981,8 +966,7 @@ body.motion-paused .cs-motion-btn__dot {
     position: absolute;
     inset: 0;
     background:
-        radial-gradient(ellipse at 50% 44%, rgb(9 11 16 / 34%) 0%, rgb(9 11 16 / 84%) 100%),
-        linear-gradient(180deg, rgb(9 11 16 / 62%) 0%, transparent 32%, transparent 62%, rgb(9 11 16 / 96%) 100%);
+        linear-gradient(180deg, rgb(10 23 20 / 50%) 0%, rgb(10 23 20 / 10%) 32%, rgb(10 23 20 / 74%) 68%, rgb(10 23 20 / 95%) 100%);
     pointer-events: none;
 }
 
@@ -995,57 +979,46 @@ body.motion-paused .cs-motion-btn__dot {
 }
 
 .cs-hero__beam--amber {
-    top: -12%;
-    left: 10%;
-    width: 38rem;
-    height: 38rem;
-    background: radial-gradient(circle, rgb(255 159 28 / 28%), transparent 68%);
-    animation: cs-beam-drift 15s ease-in-out infinite alternate;
+    top: -10%;
+    left: 6%;
+    width: 34rem;
+    height: 34rem;
+    background: radial-gradient(circle, rgb(245 190 88 / 24%), transparent 70%);
+    animation: cs-beam-drift 16s ease-in-out infinite alternate;
 }
 
-.cs-hero__beam--blue {
+.cs-hero__beam--pine {
     right: -6%;
-    bottom: 6%;
-    width: 36rem;
-    height: 36rem;
-    background: radial-gradient(circle, rgb(37 99 235 / 32%), transparent 68%);
-    animation: cs-beam-drift 19s ease-in-out infinite alternate-reverse;
+    bottom: 8%;
+    width: 34rem;
+    height: 34rem;
+    background: radial-gradient(circle, rgb(34 114 92 / 26%), transparent 70%);
+    animation: cs-beam-drift 20s ease-in-out infinite alternate-reverse;
 }
 
 .cs-hero__content {
     position: relative;
     z-index: 3;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 100svh;
-    padding-top: 6.75rem;
-    padding-bottom: clamp(1.75rem, 3.5vh, 2.75rem);
+    width: 100%;
+    padding-top: 8.5rem;
+    padding-bottom: clamp(2.5rem, 5.5vh, 4.25rem);
 }
 
-.cs-hero__top {
-    display: flex;
-    justify-content: center;
-}
-
-.cs-hero__center {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding-block: clamp(2rem, 5vh, 4rem);
+.cs-hero__main {
+    display: grid;
+    gap: clamp(1.75rem, 3.2vh, 2.75rem);
 }
 
 .cs-hero__title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(3.3rem, 9.4vw, 8.8rem);
+    font-size: clamp(3.6rem, 8.6vw, 8.2rem);
     font-weight: 800;
     line-height: 0.92;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.048em;
     color: var(--white);
-    text-shadow: 0 18px 50px rgb(0 0 0 / 42%);
-    animation: cs-hero-rise 0.95s var(--ease-expo) both;
+    text-shadow: 0 12px 44px rgb(0 0 0 / 32%);
+    animation: cs-hero-rise 820ms var(--ease-expo) both;
 }
 
 .cs-hero__line {
@@ -1055,7 +1028,6 @@ body.motion-paused .cs-motion-btn__dot {
 .cs-hero__line--dynamic {
     display: inline-flex;
     align-items: baseline;
-    justify-content: center;
     flex-wrap: wrap;
     gap: 0.22em;
 }
@@ -1063,7 +1035,7 @@ body.motion-paused .cs-motion-btn__dot {
 .cs-word-slot {
     position: relative;
     display: inline-grid;
-    min-width: 4.9ch;
+    min-width: 4.8ch;
     text-align: left;
     vertical-align: bottom;
     overflow: hidden;
@@ -1076,11 +1048,11 @@ body.motion-paused .cs-motion-btn__dot {
     font-family: var(--font-serif);
     font-style: italic;
     font-weight: 400;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
     color: var(--amber-glow);
     opacity: 0;
     transform: translateY(105%);
-    transition: transform 0.65s var(--ease-expo), opacity 0.45s ease;
+    transition: transform 620ms var(--ease-expo), opacity 420ms ease;
 }
 
 .cs-word-slot__item.is-active {
@@ -1093,82 +1065,50 @@ body.motion-paused .cs-motion-btn__dot {
     transform: translateY(-105%);
 }
 
+.cs-hero__footer-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 2rem;
+    animation: cs-hero-rise 920ms 100ms var(--ease-expo) both;
+}
+
+.cs-hero__lead-block {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 36rem;
+}
+
 .cs-hero__subtitle {
-    max-width: 39rem;
-    margin: 1.65rem auto 2.25rem;
-    color: rgb(255 255 255 / 88%);
-    font-size: clamp(1.04rem, 1.55vw, 1.26rem);
+    margin: 0;
+    color: rgb(255 255 255 / 90%);
+    font-size: 1.0625rem;
     line-height: 1.65;
-    animation: cs-hero-rise 1.05s 0.12s var(--ease-expo) both;
 }
 
 .cs-hero__actions {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.9rem 1.1rem;
-    animation: cs-hero-rise 1.1s 0.22s var(--ease-expo) both;
+    gap: 0.85rem 1rem;
 }
 
 .cs-play-pulse {
     display: inline-grid;
-    width: 1.85rem;
-    height: 1.85rem;
+    width: 1.75rem;
+    height: 1.75rem;
     place-items: center;
     border-radius: 50%;
-    color: var(--obsidian);
+    color: var(--sanctuary);
     background: var(--amber-glow);
-    box-shadow: 0 0 0 0 rgb(255 184 77 / 65%);
+    box-shadow: 0 0 0 0 rgb(245 190 88 / 60%);
     animation: cs-beacon 2.4s ease-out infinite;
 }
 
 .cs-play-pulse svg {
-    width: 0.72rem;
-    height: 0.72rem;
+    width: 0.7rem;
+    height: 0.7rem;
     margin-left: 1px;
-}
-
-.cs-hero__bottom {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 1.25rem;
-}
-
-.cs-scroll-cue {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    color: rgb(255 255 255 / 76%);
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-decoration: none;
-    transition: color 0.2s ease;
-}
-
-.cs-scroll-cue:hover {
-    color: var(--amber-glow);
-}
-
-.cs-scroll-cue__mouse {
-    position: relative;
-    display: inline-flex;
-    width: 1.35rem;
-    height: 2.15rem;
-    justify-content: center;
-    padding-top: 0.35rem;
-    border: 1.5px solid rgb(255 255 255 / 45%);
-    border-radius: 999px;
-}
-
-.cs-scroll-cue__mouse i {
-    width: 3px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--amber-glow);
-    animation: cs-wheel 1.8s ease-in-out infinite;
 }
 
 .cs-hero__glass-card {
@@ -1177,13 +1117,13 @@ body.motion-paused .cs-motion-btn__dot {
     display: flex;
     align-items: center;
     gap: 1.25rem;
-    padding: 0.95rem 1.05rem 0.95rem 1.35rem;
+    padding: 1rem 1.1rem 1rem 1.35rem;
     border: 1px solid rgb(255 255 255 / 18%);
-    border-radius: 1.25rem;
-    background: rgb(17 21 32 / 72%);
-    backdrop-filter: blur(18px);
+    border-radius: 1.15rem;
+    background: rgb(16 35 30 / 74%);
+    backdrop-filter: blur(16px);
     transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
-    transition: transform 0.35s var(--ease-expo);
+    transition: transform 280ms var(--ease-expo);
 }
 
 .cs-hero__glass-meta {
@@ -1198,24 +1138,24 @@ body.motion-paused .cs-motion-btn__dot {
 }
 
 .cs-hero__glass-meta > span:last-child {
-    color: rgb(255 255 255 / 70%);
-    font-size: 0.78rem;
+    color: rgb(255 255 255 / 74%);
+    font-size: 0.84rem;
 }
 
 .cs-hero__map-btn {
     --mx-mag: 0px;
     --my-mag: 0px;
     display: grid;
-    width: 2.85rem;
-    height: 2.85rem;
+    width: 2.75rem;
+    height: 2.75rem;
     flex-shrink: 0;
     place-items: center;
     border-radius: 50%;
-    color: var(--obsidian);
+    color: var(--sanctuary);
     background: var(--white);
     text-decoration: none;
     transform: translate3d(var(--mx-mag), var(--my-mag), 0);
-    transition: transform 0.35s var(--ease-spring), background-color 0.2s ease;
+    transition: transform 240ms var(--ease-spring), background-color 180ms var(--ease-expo);
 }
 
 .cs-hero__map-btn:hover {
@@ -1223,31 +1163,31 @@ body.motion-paused .cs-motion-btn__dot {
 }
 
 /* ==========================================================================
-   6. ACT II — Daylight Manifesto + Living 6-Tile Interactive Bento
+   6. ACT II — Daylight Manifesto + 6-Tile Polished Living Bento
    ========================================================================== */
 
 .cs-story {
-    padding-block: clamp(5.5rem, 10vw, 9rem);
-    background: var(--white);
+    padding-block: clamp(5rem, 9vw, 8.5rem);
+    background: var(--stone);
 }
 
 .cs-manifesto {
-    max-width: 68rem;
-    margin-bottom: clamp(3.5rem, 6vw, 5.5rem);
+    max-width: 64rem;
+    margin-bottom: clamp(3rem, 5.5vw, 5rem);
 }
 
 .cs-manifesto__text {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(2.15rem, 4.4vw, 3.9rem);
+    font-size: clamp(2rem, 4.1vw, 3.6rem);
     font-weight: 700;
     line-height: 1.14;
     letter-spacing: -0.035em;
 }
 
 .cs-scrub-word {
-    color: rgb(12 16 24 / 24%);
-    transition: color 0.45s ease;
+    color: rgb(15 31 26 / 26%);
+    transition: color 400ms var(--ease-expo);
 }
 
 .cs-scrub-word.is-lit,
@@ -1255,7 +1195,6 @@ body.motion-paused .cs-scrub-word {
     color: var(--ink);
 }
 
-/* 6-Tile Asymmetric Bento Grid */
 .cs-bento {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -1271,39 +1210,39 @@ body.motion-paused .cs-scrub-word {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 1.85rem;
-    border-radius: 1.75rem;
+    padding: 2rem;
+    border-radius: var(--radius-card);
     border: 1px solid var(--border-light);
     overflow: hidden;
     transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry));
-    transition: transform 0.4s var(--ease-expo), box-shadow 0.4s ease;
+    transition: transform 320ms var(--ease-expo), box-shadow 320ms var(--ease-expo);
 }
 
 .cs-tile::before {
     position: absolute;
     inset: 0;
-    background: radial-gradient(380px circle at var(--sx) var(--sy), rgb(59 130 246 / 14%), transparent 68%);
+    background: radial-gradient(360px circle at var(--sx) var(--sy), rgb(22 55 107 / 10%), transparent 68%);
     content: "";
     opacity: 0;
-    transition: opacity 0.35s ease;
+    transition: opacity 280ms var(--ease-expo);
     pointer-events: none;
 }
 
 .cs-tile:hover {
-    box-shadow: 0 24px 56px rgb(12 16 24 / 10%);
+    box-shadow: 0 22px 50px rgb(10 23 20 / 9%);
 }
 
 .cs-tile:hover::before {
     opacity: 1;
 }
 
-/* Tile 1: Atmosphere Photo */
+/* Tile 1: Clean Uncluttered Atmosphere Photo */
 .cs-tile--atmosphere {
     grid-column: span 7;
-    min-height: 26rem;
+    min-height: 25rem;
     color: var(--white);
     border-color: transparent;
-    background: var(--obsidian);
+    background: var(--sanctuary);
 }
 
 .cs-tile--atmosphere img,
@@ -1313,44 +1252,23 @@ body.motion-paused .cs-scrub-word {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.8s var(--ease-expo);
+    transition: transform 680ms var(--ease-expo);
 }
 
 .cs-tile--atmosphere:hover img,
 .cs-tile--prayer:hover img {
-    transform: scale(1.06);
+    transform: scale(1.04);
 }
 
 .cs-tile__scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgb(9 11 16 / 18%) 0%, rgb(9 11 16 / 84%) 100%);
+    background: linear-gradient(180deg, rgb(10 23 20 / 8%) 0%, rgb(10 23 20 / 82%) 100%);
     pointer-events: none;
 }
 
 .cs-tile__scrim--deep {
-    background: linear-gradient(180deg, rgb(9 11 16 / 38%) 0%, rgb(9 11 16 / 90%) 100%);
-}
-
-.cs-float-chips {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55rem;
-}
-
-.cs-chip {
-    display: inline-flex;
-    padding: 0.45rem 0.9rem;
-    border: 1px solid rgb(255 255 255 / 26%);
-    border-radius: 999px;
-    background: rgb(9 11 16 / 52%);
-    backdrop-filter: blur(12px);
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: var(--white);
-    animation: cs-chip-bob 4.6s var(--cd, 0s) ease-in-out infinite;
+    background: linear-gradient(180deg, rgb(10 23 20 / 34%) 0%, rgb(10 23 20 / 88%) 100%);
 }
 
 .cs-tile__content {
@@ -1360,11 +1278,11 @@ body.motion-paused .cs-scrub-word {
 }
 
 .cs-tile--atmosphere h3 {
-    margin: 0.5rem 0 0;
+    margin: 0.45rem 0 0;
     font-family: var(--font-display);
-    font-size: clamp(1.9rem, 3vw, 2.75rem);
+    font-size: clamp(1.85rem, 2.8vw, 2.55rem);
     font-weight: 800;
-    line-height: 1.04;
+    line-height: 1.06;
     letter-spacing: -0.03em;
 }
 
@@ -1375,17 +1293,17 @@ body.motion-paused .cs-scrub-word {
     color: var(--amber-glow);
 }
 
-/* Tile 2: Electric Royal Cobalt Live Clock */
+/* Tile 2: Deep Royal Sapphire Live Countdown */
 .cs-tile--countdown {
     grid-column: span 5;
-    min-height: 26rem;
+    min-height: 25rem;
     color: var(--white);
     border-color: transparent;
-    background: linear-gradient(145deg, #1d4ed8 0%, #1e3a8a 55%, #0f172a 100%);
+    background: linear-gradient(155deg, #1b4382 0%, #132d58 58%, #0d1f3e 100%);
 }
 
 .cs-tile--countdown::before {
-    background: radial-gradient(380px circle at var(--sx) var(--sy), rgb(255 184 77 / 24%), transparent 68%);
+    background: radial-gradient(360px circle at var(--sx) var(--sy), rgb(245 190 88 / 22%), transparent 68%);
 }
 
 .cs-tile__head {
@@ -1398,13 +1316,19 @@ body.motion-paused .cs-scrub-word {
     gap: 0.75rem;
 }
 
+.cs-tile__head--stack {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+}
+
 .cs-pulse-beacon {
-    width: 0.7rem;
-    height: 0.7rem;
+    width: 0.65rem;
+    height: 0.65rem;
     border-radius: 50%;
     background: var(--amber-glow);
-    box-shadow: 0 0 0 0 rgb(255 184 77 / 75%);
-    animation: cs-beacon 2s ease-out infinite;
+    box-shadow: 0 0 0 0 rgb(245 190 88 / 75%);
+    animation: cs-beacon 2.2s ease-out infinite;
 }
 
 .cs-clock {
@@ -1413,20 +1337,19 @@ body.motion-paused .cs-scrub-word {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.4rem;
-    padding: 1.25rem 1.1rem;
-    border: 1px solid rgb(255 255 255 / 16%);
-    border-radius: 1.25rem;
-    background: rgb(9 11 16 / 28%);
-    backdrop-filter: blur(12px);
+    gap: 0.35rem;
+    padding: 1.2rem 1rem;
+    border: 1px solid rgb(255 255 255 / 15%);
+    border-radius: var(--radius-inner);
+    background: rgb(9 18 36 / 32%);
 }
 
 .cs-clock i {
     font-style: normal;
-    font-size: 1.7rem;
+    font-size: 1.55rem;
     font-weight: 700;
     color: var(--amber-glow);
-    opacity: 0.7;
+    opacity: 0.72;
 }
 
 .cs-clock__unit {
@@ -1437,19 +1360,16 @@ body.motion-paused .cs-scrub-word {
 .cs-clock__unit strong {
     display: block;
     font-family: var(--font-display);
-    font-size: clamp(2rem, 3.2vw, 2.95rem);
+    font-size: clamp(1.95rem, 3vw, 2.75rem);
     font-weight: 800;
     line-height: 1;
-    font-variant-numeric: tabular-nums;
 }
 
 .cs-clock__unit span {
     display: block;
-    margin-top: 0.35rem;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    margin-top: 0.3rem;
+    font-size: 0.78rem;
+    font-weight: 600;
     color: rgb(255 255 255 / 72%);
 }
 
@@ -1460,48 +1380,21 @@ body.motion-paused .cs-scrub-word {
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 0.9rem;
+    gap: 0.85rem;
 }
 
 .cs-tile__foot p {
     margin: 0;
     font-size: 0.92rem;
-    color: rgb(255 255 255 / 86%);
+    color: rgb(255 255 255 / 88%);
 }
 
-/* Tile 3: Warm Sunburst Interactive First-Visit Tabs */
+/* Tile 3: Warm Sunlit Connected First-Visit Segmented Guide */
 .cs-tile--firstvisit {
     grid-column: span 5;
     min-height: 22rem;
-    background: linear-gradient(150deg, #fff5e0 0%, #fde6b4 100%);
-    border-color: rgb(255 159 28 / 28%);
-}
-
-.cs-tab-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-}
-
-.cs-tab-btn {
-    padding: 0.42rem 0.85rem;
-    border: 1px solid rgb(12 16 24 / 15%);
-    border-radius: 999px;
-    background: rgb(255 255 255 / 55%);
-    color: var(--ink);
-    font-size: 0.76rem;
-    font-weight: 700;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-
-.cs-tab-btn:hover {
     background: var(--white);
-}
-
-.cs-tab-btn.is-active {
-    color: var(--white);
-    border-color: var(--obsidian);
-    background: var(--obsidian);
+    border-color: var(--border-light);
 }
 
 .cs-tab-panels {
@@ -1511,18 +1404,18 @@ body.motion-paused .cs-scrub-word {
 }
 
 .cs-tab-panel h3 {
-    margin: 0 0 0.65rem;
+    margin: 0 0 0.6rem;
     font-family: var(--font-display);
-    font-size: 1.65rem;
+    font-size: 1.55rem;
     font-weight: 800;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.025em;
     color: var(--ink);
 }
 
 .cs-tab-panel p {
     margin: 0;
-    color: rgb(12 16 24 / 78%);
-    font-size: 0.96rem;
+    color: var(--ink-muted);
+    font-size: 0.98rem;
     line-height: 1.66;
 }
 
@@ -1532,31 +1425,31 @@ body.motion-paused .cs-scrub-word {
     min-height: 22rem;
     color: var(--white);
     border-color: transparent;
-    background: var(--obsidian);
+    background: var(--sanctuary);
 }
 
 .cs-tile--prayer img {
-    object-position: 50% 25%;
+    object-position: 50% 24%;
 }
 
 .cs-heartbeat {
     position: relative;
     z-index: 2;
-    width: 11rem;
-    height: 2.5rem;
+    width: 10.5rem;
+    height: 2.35rem;
     color: var(--amber-glow);
 }
 
 .cs-heartbeat path {
     stroke-dasharray: 290;
     stroke-dashoffset: 290;
-    animation: cs-ekg 3.4s linear infinite;
+    animation: cs-ekg 3.6s linear infinite;
 }
 
 .cs-tile--prayer h3 {
-    margin: 0.45rem 0 1.25rem;
+    margin: 0.4rem 0 1.2rem;
     font-family: var(--font-display);
-    font-size: clamp(1.65rem, 2.6vw, 2.35rem);
+    font-size: clamp(1.65rem, 2.5vw, 2.25rem);
     font-weight: 800;
     line-height: 1.08;
 }
@@ -1564,23 +1457,29 @@ body.motion-paused .cs-scrub-word {
 /* Tile 5: Location Radar Card */
 .cs-tile--location {
     grid-column: span 6;
-    background: var(--daylight);
-    gap: 0.75rem;
+    background: var(--white);
+    gap: 1rem;
+}
+
+.cs-location-top {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
 }
 
 .cs-map-radar {
     position: relative;
     display: grid;
-    width: 3.6rem;
-    height: 3.6rem;
-    margin-bottom: 0.4rem;
+    width: 3.5rem;
+    height: 3.5rem;
+    flex-shrink: 0;
     place-items: center;
 }
 
 .cs-radar-ring {
     position: absolute;
     inset: 0;
-    border: 1.5px solid rgb(37 99 235 / 45%);
+    border: 1.5px solid rgb(22 55 107 / 40%);
     border-radius: 50%;
     animation: cs-radar 2.8s ease-out infinite;
 }
@@ -1592,32 +1491,31 @@ body.motion-paused .cs-scrub-word {
 .cs-radar-pin {
     position: relative;
     display: grid;
-    width: 2.3rem;
-    height: 2.3rem;
+    width: 2.25rem;
+    height: 2.25rem;
     place-items: center;
     border-radius: 50%;
     color: var(--white);
-    background: var(--cobalt);
-    box-shadow: 0 8px 20px rgb(37 99 235 / 35%);
+    background: var(--sapphire);
 }
 
 .cs-radar-pin svg {
-    width: 1.15rem;
-    height: 1.15rem;
+    width: 1.1rem;
+    height: 1.1rem;
 }
 
 .cs-tile--location h3 {
-    margin: 0;
+    margin: 0.15rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.65rem;
+    font-size: 1.5rem;
     font-weight: 800;
     letter-spacing: -0.025em;
 }
 
 .cs-tile--location p {
-    margin: 0 0 0.75rem;
+    margin: 0;
     color: var(--ink-muted);
-    font-size: 0.94rem;
+    font-size: 0.96rem;
     line-height: 1.6;
 }
 
@@ -1635,46 +1533,45 @@ body.motion-paused .cs-scrub-word {
 }
 
 .cs-stat {
-    padding: 1rem 0.75rem;
-    border-radius: 1.1rem;
-    background: var(--daylight);
+    padding: 1rem 0.65rem;
+    border-radius: var(--radius-inner);
+    background: var(--stone);
     text-align: center;
 }
 
 .cs-stat strong {
     display: block;
     font-family: var(--font-display);
-    font-size: 2.3rem;
+    font-size: 2.2rem;
     font-weight: 800;
     line-height: 1;
-    color: var(--cobalt);
+    color: var(--sanctuary);
 }
 
 .cs-stat span {
     display: block;
     margin-top: 0.4rem;
     color: var(--ink-muted);
-    font-size: 0.72rem;
-    font-weight: 700;
+    font-size: 0.8rem;
+    font-weight: 600;
     line-height: 1.3;
 }
 
 .cs-stats-note {
     margin: 0;
     color: var(--ink-muted);
-    font-size: 0.9rem;
-    font-weight: 500;
+    font-size: 0.92rem;
 }
 
 /* ==========================================================================
-   7. ACT III — Meet Our Pastors Full-Width Studio Spread
+   7. ACT III — Meet Our Pastors Deep-Pine Studio Spread
    ========================================================================== */
 
 .cs-pastors {
     position: relative;
-    padding-block: clamp(5.5rem, 10vw, 9rem);
+    padding-block: clamp(5.5rem, 9.5vw, 8.5rem);
     color: var(--white);
-    background: var(--obsidian);
+    background: var(--sanctuary);
     overflow: hidden;
 }
 
@@ -1690,7 +1587,7 @@ body.motion-paused .cs-scrub-word {
     left: -8rem;
     width: 30rem;
     height: 30rem;
-    background: rgb(255 159 28 / 16%);
+    background: rgb(245 190 88 / 14%);
 }
 
 .cs-pastors__glow--right {
@@ -1698,14 +1595,14 @@ body.motion-paused .cs-scrub-word {
     bottom: -6rem;
     width: 32rem;
     height: 32rem;
-    background: rgb(37 99 235 / 20%);
+    background: rgb(22 55 107 / 24%);
 }
 
 .cs-pastors__grid {
     position: relative;
     z-index: 2;
     display: grid;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.3fr) minmax(0, 0.85fr);
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.36fr) minmax(0, 0.82fr);
     align-items: center;
     gap: clamp(2rem, 4vw, 3.75rem);
 }
@@ -1721,25 +1618,25 @@ body.motion-paused .cs-scrub-word {
 .cs-portrait__stage {
     position: relative;
     aspect-ratio: 0.82;
-    border-radius: 1.75rem;
+    border-radius: var(--radius-card);
     border: 1px solid var(--border-dark);
-    background: radial-gradient(circle at 50% 25%, #f5f2ec 0%, #ded8cd 65%, #c7c0b3 100%);
+    background: radial-gradient(circle at 50% 24%, #f4f6f3 0%, #e1e5e0 66%, #cbd2cc 100%);
     overflow: hidden;
-    box-shadow: 0 28px 64px rgb(0 0 0 / 48%);
+    box-shadow: 0 26px 56px rgb(0 0 0 / 42%);
     transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
-    transition: transform 0.4s var(--ease-expo);
+    transition: transform 320ms var(--ease-expo);
 }
 
 .cs-portrait__halo {
     position: absolute;
     inset: auto -10% -20%;
     height: 55%;
-    background: radial-gradient(circle, rgb(255 159 28 / 28%), transparent 70%);
+    background: radial-gradient(circle, rgb(245 190 88 / 22%), transparent 70%);
     pointer-events: none;
 }
 
-.cs-portrait__halo--blue {
-    background: radial-gradient(circle, rgb(37 99 235 / 24%), transparent 70%);
+.cs-portrait__halo--sapphire {
+    background: radial-gradient(circle, rgb(22 55 107 / 22%), transparent 70%);
 }
 
 .cs-portrait__img {
@@ -1748,7 +1645,7 @@ body.motion-paused .cs-scrub-word {
     height: 100%;
     object-fit: cover;
     object-position: 50% 18%;
-    transition: transform 0.7s var(--ease-expo);
+    transition: transform 620ms var(--ease-expo);
 }
 
 .cs-portrait__img--cutout {
@@ -1758,22 +1655,22 @@ body.motion-paused .cs-scrub-word {
 }
 
 .cs-portrait:hover .cs-portrait__img {
-    transform: scale(1.06);
+    transform: scale(1.04);
 }
 
 .cs-portrait:hover .cs-portrait__img--cutout {
-    transform: translateY(6%) scale(1.17);
+    transform: translateY(6%) scale(1.16);
 }
 
 .cs-portrait figcaption {
-    margin-top: 1rem;
+    margin-top: 0.95rem;
     display: grid;
-    gap: 0.15rem;
+    gap: 0.1rem;
 }
 
 .cs-portrait figcaption strong {
     font-family: var(--font-display);
-    font-size: 1.35rem;
+    font-size: 1.3rem;
     font-weight: 700;
 }
 
@@ -1787,7 +1684,7 @@ body.motion-paused .cs-scrub-word {
 .cs-pastors__title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(2.1rem, 3.8vw, 3.4rem);
+    font-size: clamp(2.1rem, 3.7vw, 3.35rem);
     font-weight: 800;
     line-height: 1.06;
     letter-spacing: -0.035em;
@@ -1803,7 +1700,7 @@ body.motion-paused .cs-scrub-word {
 .cs-pastors__lead {
     margin: 1.5rem 0 1rem;
     font-family: var(--font-serif);
-    font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+    font-size: clamp(1.25rem, 1.8vw, 1.52rem);
     font-style: italic;
     line-height: 1.48;
     color: rgb(255 255 255 / 92%);
@@ -1812,8 +1709,8 @@ body.motion-paused .cs-scrub-word {
 .cs-pastors__body {
     max-width: 32rem;
     margin: 0;
-    color: rgb(255 255 255 / 70%);
-    font-size: 0.96rem;
+    color: rgb(255 255 255 / 72%);
+    font-size: 0.98rem;
     line-height: 1.7;
 }
 
@@ -1821,20 +1718,19 @@ body.motion-paused .cs-scrub-word {
     display: grid;
     justify-items: center;
     gap: 0.35rem;
-    margin: 1.75rem 0 2rem;
+    margin: 1.65rem 0 1.9rem;
     color: var(--amber-glow);
 }
 
 .cs-signature svg {
-    width: 12.5rem;
+    width: 12rem;
     height: auto;
 }
 
 .cs-signature span {
-    color: rgb(255 255 255 / 72%);
-    font-size: 0.8rem;
+    color: rgb(255 255 255 / 74%);
+    font-size: 0.84rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
 }
 
 .cs-pastors__actions {
@@ -1845,13 +1741,13 @@ body.motion-paused .cs-scrub-word {
 }
 
 /* ==========================================================================
-   8. ACT IV — Messages Cinema Stage & Series Filter
+   8. ACT IV — Messages Cinema Stage & Connected Segmented Series Filter
    ========================================================================== */
 
 .cs-cinema {
     padding-block: clamp(5rem, 9vw, 8.5rem);
     color: var(--white);
-    background: linear-gradient(180deg, var(--obsidian) 0%, #0e1320 100%);
+    background: linear-gradient(180deg, var(--sanctuary) 0%, #0d201b 100%);
     border-top: 1px solid var(--border-dark);
 }
 
@@ -1862,50 +1758,6 @@ body.motion-paused .cs-scrub-word {
     flex-wrap: wrap;
     gap: 1.5rem 2.5rem;
     margin-bottom: 2.75rem;
-}
-
-.cs-filter-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-}
-
-.cs-filter-pill {
-    padding: 0.55rem 1.05rem;
-    border: 1px solid var(--border-dark);
-    border-radius: 999px;
-    background: rgb(255 255 255 / 5%);
-    color: rgb(255 255 255 / 80%);
-    font-size: 0.82rem;
-    font-weight: 600;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-}
-
-.cs-filter-pill:hover {
-    color: var(--white);
-    background: rgb(255 255 255 / 12%);
-}
-
-.cs-filter-pill.is-active {
-    color: var(--obsidian);
-    border-color: var(--amber-glow);
-    background: var(--amber-glow);
-}
-
-.cs-filter-row--light .cs-filter-pill {
-    border-color: var(--border-light);
-    background: var(--daylight);
-    color: var(--ink-muted);
-}
-
-.cs-filter-row--light .cs-filter-pill:hover {
-    color: var(--ink);
-}
-
-.cs-filter-row--light .cs-filter-pill.is-active {
-    color: var(--white);
-    border-color: var(--obsidian);
-    background: var(--obsidian);
 }
 
 .cs-sermon-grid {
@@ -1921,10 +1773,10 @@ body.motion-paused .cs-scrub-word {
     display: flex;
     flex-direction: column;
     border: 1px solid var(--border-dark);
-    border-radius: 1.5rem;
-    background: var(--obsidian-card);
+    border-radius: var(--radius-card);
+    background: var(--sanctuary-card);
     overflow: hidden;
-    transition: transform 0.4s var(--ease-expo), border-color 0.3s ease, box-shadow 0.4s ease;
+    transition: transform 280ms var(--ease-expo), border-color 220ms var(--ease-expo), box-shadow 300ms var(--ease-expo);
 }
 
 .cs-sermon-card[hidden] {
@@ -1941,17 +1793,17 @@ body.motion-paused .cs-scrub-word {
 .cs-sermon-card::before {
     position: absolute;
     inset: 0;
-    background: radial-gradient(360px circle at var(--sx) var(--sy), rgb(255 184 77 / 14%), transparent 68%);
+    background: radial-gradient(360px circle at var(--sx) var(--sy), rgb(245 190 88 / 12%), transparent 68%);
     content: "";
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transition: opacity 240ms var(--ease-expo);
     pointer-events: none;
 }
 
 .cs-sermon-card:hover {
-    transform: translateY(-6px);
-    border-color: rgb(255 184 77 / 42%);
-    box-shadow: 0 26px 56px rgb(0 0 0 / 45%);
+    transform: translateY(-4px);
+    border-color: rgb(245 190 88 / 40%);
+    box-shadow: 0 24px 50px rgb(0 0 0 / 38%);
 }
 
 .cs-sermon-card:hover::before {
@@ -1961,7 +1813,7 @@ body.motion-paused .cs-scrub-word {
 .cs-sermon-card__visual {
     position: relative;
     aspect-ratio: 16 / 9;
-    background: linear-gradient(135deg, #1e3a8a, #090b10 70%, #7c2d12);
+    background: var(--sanctuary-elevated);
     overflow: hidden;
 }
 
@@ -1970,63 +1822,33 @@ body.motion-paused .cs-scrub-word {
     min-height: 22rem;
 }
 
-.cs-sermon-card--featured .cs-sermon-card__body {
-    padding: clamp(1.75rem, 3vw, 2.5rem);
-    justify-content: center;
-}
-
-.cs-sermon-card--featured h3 {
-    font-size: clamp(1.85rem, 3vw, 2.5rem);
-}
-
-.cs-sermon-card--featured .cs-sermon-card__quote {
-    font-size: clamp(1.22rem, 1.8vw, 1.55rem);
-}
-
 .cs-sermon-card__visual img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.7s var(--ease-expo);
+    transition: transform 620ms var(--ease-expo);
 }
 
 .cs-sermon-card:hover .cs-sermon-card__visual img {
-    transform: scale(1.06);
+    transform: scale(1.04);
 }
 
 .cs-sermon-card__overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgb(9 11 16 / 28%) 0%, rgb(9 11 16 / 72%) 100%);
-}
-
-.cs-sermon-card__badge {
-    position: absolute;
-    top: 1rem;
-    left: 1rem;
-    padding: 0.35rem 0.75rem;
-    border-radius: 999px;
-    background: rgb(9 11 16 / 68%);
-    border: 1px solid rgb(255 255 255 / 18%);
-    backdrop-filter: blur(8px);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--amber-glow);
+    background: linear-gradient(180deg, rgb(10 23 20 / 24%) 0%, rgb(10 23 20 / 68%) 100%);
 }
 
 .cs-sermon-card__dur {
     position: absolute;
     top: 1rem;
     right: 1rem;
-    padding: 0.32rem 0.65rem;
+    padding: 0.3rem 0.65rem;
     border-radius: 0.5rem;
-    background: rgb(9 11 16 / 75%);
-    font-size: 0.74rem;
+    background: rgb(10 23 20 / 78%);
+    font-size: 0.8125rem;
     font-weight: 700;
-    font-variant-numeric: tabular-nums;
 }
 
 .cs-sermon-play {
@@ -2036,34 +1858,27 @@ body.motion-paused .cs-scrub-word {
     top: 50%;
     left: 50%;
     display: grid;
-    width: 4.1rem;
-    height: 4.1rem;
+    width: 4rem;
+    height: 4rem;
     place-items: center;
     border: 0;
     border-radius: 50%;
-    color: var(--obsidian);
-    background: linear-gradient(135deg, var(--amber-glow), var(--amber));
-    box-shadow: 0 14px 36px rgb(0 0 0 / 48%);
+    color: var(--sanctuary);
+    background: var(--amber-glow);
+    box-shadow: 0 14px 32px rgb(0 0 0 / 44%);
     transform: translate(-50%, -50%) translate3d(var(--mx-mag), var(--my-mag), 0);
-    transition: transform 0.35s var(--ease-spring);
+    transition: transform 240ms var(--ease-spring), background-color 180ms var(--ease-expo);
 }
 
 .cs-sermon-play:hover {
-    transform: translate(-50%, -50%) scale(1.1);
+    background: #fbcf75;
+    transform: translate(-50%, -50%) scale(1.08);
 }
 
 .cs-sermon-play svg {
-    width: 1.35rem;
-    height: 1.35rem;
+    width: 1.3rem;
+    height: 1.3rem;
     margin-left: 2px;
-}
-
-.cs-sermon-play__ring {
-    position: absolute;
-    inset: -6px;
-    border: 1.5px solid rgb(255 184 77 / 55%);
-    border-radius: 50%;
-    animation: cs-radar 2.5s ease-out infinite;
 }
 
 .cs-sermon-card__body {
@@ -2074,21 +1889,28 @@ body.motion-paused .cs-scrub-word {
     padding: 1.45rem 1.55rem 1.55rem;
 }
 
+.cs-sermon-card--featured .cs-sermon-card__body {
+    padding: clamp(1.75rem, 3vw, 2.5rem);
+    justify-content: center;
+}
+
 .cs-sermon-card__scripture {
     margin: 0 0 0.45rem;
     color: var(--amber-glow);
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.84rem;
+    font-weight: 600;
 }
 
 .cs-sermon-card h3 {
     margin: 0 0 0.65rem;
     font-family: var(--font-display);
-    font-size: 1.48rem;
+    font-size: 1.45rem;
     font-weight: 800;
     line-height: 1.12;
+}
+
+.cs-sermon-card--featured h3 {
+    font-size: clamp(1.85rem, 2.8vw, 2.4rem);
 }
 
 .cs-sermon-card h3 a {
@@ -2102,11 +1924,15 @@ body.motion-paused .cs-scrub-word {
 
 .cs-sermon-card__quote {
     margin: 0 0 1.25rem;
-    color: rgb(255 255 255 / 72%);
+    color: rgb(255 255 255 / 76%);
     font-family: var(--font-serif);
-    font-size: 1.1rem;
+    font-size: 1.12rem;
     font-style: italic;
-    line-height: 1.45;
+    line-height: 1.46;
+}
+
+.cs-sermon-card--featured .cs-sermon-card__quote {
+    font-size: clamp(1.24rem, 1.75vw, 1.52rem);
 }
 
 .cs-sermon-card__foot {
@@ -2117,8 +1943,8 @@ body.motion-paused .cs-scrub-word {
     margin-top: auto;
     padding-top: 1rem;
     border-top: 1px solid var(--border-dark);
-    font-size: 0.8rem;
-    color: rgb(255 255 255 / 66%);
+    font-size: 0.84rem;
+    color: rgb(255 255 255 / 68%);
 }
 
 .cs-sermon-link {
@@ -2126,7 +1952,7 @@ body.motion-paused .cs-scrub-word {
     align-items: center;
     gap: 0.35rem;
     color: var(--white);
-    font-weight: 700;
+    font-weight: 600;
     text-decoration: none;
 }
 
@@ -2141,11 +1967,11 @@ body.motion-paused .cs-scrub-word {
 }
 
 /* ==========================================================================
-   9. ACT V — Expanding Flex-Accordion Ministries + Serving Teams Ribbon
+   9. ACT V — Harmonized Expanding Ministry Flex-Accordion + Serving Ribbon
    ========================================================================== */
 
 .cs-ministries {
-    padding-top: clamp(5.5rem, 10vw, 9rem);
+    padding-top: clamp(5rem, 9vw, 8.5rem);
     background: var(--white);
 }
 
@@ -2168,8 +1994,8 @@ body.motion-paused .cs-scrub-word {
 
 .cs-accordion {
     display: flex;
-    gap: 0.9rem;
-    min-height: 31rem;
+    gap: 0.95rem;
+    min-height: 30rem;
 }
 
 .cs-acc-panel {
@@ -2179,17 +2005,17 @@ body.motion-paused .cs-scrub-word {
     flex-direction: column;
     justify-content: space-between;
     padding: 1.75rem;
-    border-radius: 1.75rem;
+    border-radius: var(--radius-card);
     color: var(--white);
-    background: var(--obsidian);
+    background: var(--sanctuary);
     overflow: hidden;
     cursor: pointer;
-    transition: flex-grow 0.65s var(--ease-expo), box-shadow 0.4s ease;
+    transition: flex-grow 580ms var(--ease-expo), box-shadow 360ms var(--ease-expo);
 }
 
 .cs-acc-panel.is-expanded {
-    flex-grow: 2.65;
-    box-shadow: 0 28px 60px rgb(9 11 16 / 22%);
+    flex-grow: 2.55;
+    box-shadow: 0 24px 52px rgb(10 23 20 / 20%);
 }
 
 .cs-acc-panel__bg {
@@ -2198,79 +2024,55 @@ body.motion-paused .cs-scrub-word {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 28%;
-    transition: transform 0.8s var(--ease-expo);
+    object-position: 50% 26%;
+    transition: transform 700ms var(--ease-expo);
 }
 
-.cs-acc-panel--cobalt .cs-acc-panel__bg {
+.cs-acc-panel--sapphire .cs-acc-panel__bg {
     object-position: 32% 28%;
 }
 
-.cs-acc-panel--crimson .cs-acc-panel__bg {
-    object-position: 82% 48%;
-}
-
-.cs-acc-panel .cs-pill-link {
-    white-space: nowrap;
+.cs-acc-panel--burgundy .cs-acc-panel__bg {
+    object-position: 82% 46%;
 }
 
 .cs-acc-panel.is-expanded .cs-acc-panel__bg {
-    transform: scale(1.06);
+    transform: scale(1.05);
 }
 
 .cs-acc-panel__wash {
     position: absolute;
     inset: 0;
-    transition: opacity 0.45s ease;
 }
 
-.cs-acc-panel--violet .cs-acc-panel__wash {
-    background: linear-gradient(180deg, rgb(76 29 149 / 34%) 0%, rgb(15 10 32 / 92%) 100%);
+.cs-acc-panel--pine .cs-acc-panel__wash {
+    background: linear-gradient(180deg, rgb(14 48 39 / 28%) 0%, rgb(10 23 20 / 92%) 100%);
 }
 
-.cs-acc-panel--cobalt .cs-acc-panel__wash {
-    background: linear-gradient(180deg, rgb(30 64 175 / 38%) 0%, rgb(9 17 38 / 92%) 100%);
+.cs-acc-panel--sapphire .cs-acc-panel__wash {
+    background: linear-gradient(180deg, rgb(22 55 107 / 32%) 0%, rgb(11 24 48 / 92%) 100%);
 }
 
-.cs-acc-panel--amber .cs-acc-panel__wash {
-    background: linear-gradient(180deg, rgb(180 83 9 / 32%) 0%, rgb(24 14 8 / 92%) 100%);
+.cs-acc-panel--umber .cs-acc-panel__wash {
+    background: linear-gradient(180deg, rgb(128 74 22 / 26%) 0%, rgb(24 16 10 / 92%) 100%);
 }
 
-.cs-acc-panel--crimson .cs-acc-panel__wash {
-    background: linear-gradient(180deg, rgb(159 18 57 / 34%) 0%, rgb(22 10 16 / 92%) 100%);
+.cs-acc-panel--burgundy .cs-acc-panel__wash {
+    background: linear-gradient(180deg, rgb(108 32 50 / 30%) 0%, rgb(24 11 16 / 92%) 100%);
 }
 
 .cs-acc-panel__top {
     position: relative;
     z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-}
-
-.cs-acc-panel__num {
-    display: inline-grid;
-    width: 2.4rem;
-    height: 2.4rem;
-    place-items: center;
-    border: 1px solid rgb(255 255 255 / 32%);
-    border-radius: 50%;
-    background: rgb(9 11 16 / 40%);
-    backdrop-filter: blur(8px);
-    font-size: 0.78rem;
-    font-weight: 800;
 }
 
 .cs-acc-panel__eyebrow {
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 0.84rem;
+    font-weight: 600;
     color: var(--amber-glow);
     opacity: 0;
-    transform: translateY(-6px);
-    transition: opacity 0.35s ease, transform 0.35s var(--ease-expo);
+    transform: translateY(-4px);
+    transition: opacity 280ms var(--ease-expo), transform 280ms var(--ease-expo);
 }
 
 .cs-acc-panel.is-expanded .cs-acc-panel__eyebrow {
@@ -2287,21 +2089,21 @@ body.motion-paused .cs-scrub-word {
 .cs-acc-panel__bottom h3 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(1.65rem, 2.5vw, 2.5rem);
+    font-size: clamp(1.6rem, 2.4vw, 2.4rem);
     font-weight: 800;
-    line-height: 1.04;
+    line-height: 1.05;
     letter-spacing: -0.03em;
 }
 
 .cs-acc-panel__bottom p {
-    margin: 0.75rem 0 1.25rem;
-    color: rgb(255 255 255 / 86%);
-    font-size: 0.94rem;
+    margin: 0.7rem 0 1.2rem;
+    color: rgb(255 255 255 / 88%);
+    font-size: 0.95rem;
     line-height: 1.62;
     max-height: 0;
     opacity: 0;
     overflow: hidden;
-    transition: max-height 0.55s var(--ease-expo), opacity 0.35s ease, margin 0.4s ease;
+    transition: max-height 480ms var(--ease-expo), opacity 280ms var(--ease-expo), margin 360ms var(--ease-expo);
 }
 
 .cs-acc-panel.is-expanded .cs-acc-panel__bottom p {
@@ -2313,18 +2115,22 @@ body.motion-paused .cs-scrub-word {
     margin-block: 0;
 }
 
+.cs-acc-panel .cs-pill-link {
+    white-space: nowrap;
+}
+
 .cs-acc-panel:not(.is-expanded) .cs-pill-link {
-    margin-top: 0.9rem;
-    padding: 0.5rem 0.9rem;
-    font-size: 0.76rem;
+    margin-top: 0.85rem;
+    padding: 0.5rem 0.95rem;
+    font-size: 0.8125rem;
 }
 
 /* Serving Teams Scrolling Ribbon */
 .cs-teams-band {
-    margin-top: clamp(3.5rem, 6vw, 5rem);
-    padding-block: 2.5rem 3.5rem;
+    margin-top: clamp(3.5rem, 6vw, 4.75rem);
+    padding-block: 2.5rem 3.25rem;
     border-top: 1px solid var(--border-light);
-    background: var(--daylight);
+    background: var(--stone);
 }
 
 .cs-teams-band__head {
@@ -2355,23 +2161,23 @@ body.motion-paused .cs-scrub-word {
 .cs-team-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.65rem;
-    padding: 0.8rem 1.35rem;
+    gap: 0.6rem;
+    padding: 0.78rem 1.3rem;
     border: 1px solid var(--border-light);
     border-radius: 999px;
     background: var(--white);
     color: var(--ink);
     font-family: var(--font-display);
-    font-size: 1rem;
+    font-size: 0.98rem;
     font-weight: 700;
     text-decoration: none;
-    transition: background-color 0.25s ease, color 0.25s ease, transform 0.3s var(--ease-spring);
+    transition: background-color 200ms var(--ease-expo), color 200ms var(--ease-expo), transform 240ms var(--ease-spring);
 }
 
 .cs-team-chip:hover {
     color: var(--white);
-    background: var(--obsidian);
-    transform: translateY(-3px);
+    background: var(--sanctuary);
+    transform: translateY(-2px);
 }
 
 .cs-team-chip__spark {
@@ -2379,11 +2185,11 @@ body.motion-paused .cs-scrub-word {
 }
 
 /* ==========================================================================
-   10. ACT VI — Interactive Gatherings Timeline + Digital Chronicle Dispatch
+   10. ACT VI — Filterable Gatherings Timeline + Deep-Pine Chronicle Dispatch
    ========================================================================== */
 
 .cs-gatherings {
-    padding-block: clamp(5.5rem, 9vw, 8.5rem);
+    padding-block: clamp(5rem, 9vw, 8.5rem);
     background: var(--white);
 }
 
@@ -2413,16 +2219,16 @@ body.motion-paused .cs-scrub-word {
     --sy: 50%;
     position: relative;
     display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr) auto 2.75rem;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto 2.7rem;
     align-items: center;
     gap: 1.35rem;
     padding: 1.35rem 1rem;
     border-bottom: 1px solid var(--border-light);
     color: var(--ink);
     text-decoration: none;
-    border-radius: 1rem;
+    border-radius: var(--radius-inner);
     overflow: hidden;
-    transition: background-color 0.25s ease, transform 0.3s var(--ease-expo);
+    transition: background-color 200ms var(--ease-expo), transform 240ms var(--ease-expo);
 }
 
 .cs-timeline-row[hidden] {
@@ -2432,16 +2238,16 @@ body.motion-paused .cs-scrub-word {
 .cs-timeline-row::before {
     position: absolute;
     inset: 0;
-    background: radial-gradient(320px circle at var(--sx) var(--sy), rgb(37 99 235 / 8%), transparent 68%);
+    background: radial-gradient(320px circle at var(--sx) var(--sy), rgb(22 55 107 / 8%), transparent 68%);
     content: "";
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transition: opacity 220ms var(--ease-expo);
     pointer-events: none;
 }
 
 .cs-timeline-row:hover {
-    background: var(--daylight);
-    transform: translateX(6px);
+    background: var(--stone);
+    transform: translateX(4px);
 }
 
 .cs-timeline-row:hover::before {
@@ -2451,24 +2257,22 @@ body.motion-paused .cs-scrub-word {
 .cs-timeline-date {
     display: grid;
     place-content: center;
-    height: 4.5rem;
-    border-radius: 1.1rem;
-    background: var(--daylight);
+    height: 4.4rem;
+    border-radius: var(--radius-inner);
+    background: var(--stone);
     text-align: center;
-    transition: background-color 0.25s ease, color 0.25s ease;
+    transition: background-color 200ms var(--ease-expo), color 200ms var(--ease-expo);
 }
 
 .cs-timeline-row:hover .cs-timeline-date {
     color: var(--white);
-    background: var(--obsidian);
+    background: var(--sanctuary);
 }
 
 .cs-timeline-date span {
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--cobalt);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--sapphire);
 }
 
 .cs-timeline-row:hover .cs-timeline-date span {
@@ -2477,51 +2281,30 @@ body.motion-paused .cs-scrub-word {
 
 .cs-timeline-date strong {
     font-family: var(--font-display);
-    font-size: 1.65rem;
+    font-size: 1.6rem;
     font-weight: 800;
     line-height: 1.05;
 }
 
 .cs-timeline-tags {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    margin-bottom: 0.3rem;
+    margin: 0 0 0.25rem;
     color: var(--ink-muted);
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.cs-timeline-tags i {
-    font-style: normal;
-    opacity: 0.4;
-}
-
-.cs-cat-dot {
-    width: 0.48rem;
-    height: 0.48rem;
-    border-radius: 50%;
-    background: var(--amber);
-}
-
-.cs-cat-dot--program {
-    background: var(--cobalt);
+    font-size: 0.84rem;
+    font-weight: 600;
 }
 
 .cs-timeline-info h3 {
     margin: 0 0 0.25rem;
     font-family: var(--font-display);
-    font-size: 1.38rem;
+    font-size: 1.35rem;
     font-weight: 800;
     letter-spacing: -0.02em;
 }
 
-.cs-timeline-info p {
+.cs-timeline-desc {
     margin: 0;
     color: var(--ink-muted);
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     line-height: 1.5;
 }
 
@@ -2538,23 +2321,23 @@ body.motion-paused .cs-scrub-word {
 .cs-timeline-time span {
     display: block;
     color: var(--ink-muted);
-    font-size: 0.78rem;
+    font-size: 0.82rem;
 }
 
 .cs-timeline-go {
     display: grid;
-    width: 2.6rem;
-    height: 2.6rem;
+    width: 2.55rem;
+    height: 2.55rem;
     place-items: center;
     border: 1px solid var(--border-light);
     border-radius: 50%;
     background: var(--white);
-    transition: background-color 0.25s ease, color 0.25s ease, transform 0.35s var(--ease-spring);
+    transition: background-color 200ms var(--ease-expo), color 200ms var(--ease-expo), transform 240ms var(--ease-spring);
 }
 
 .cs-timeline-row:hover .cs-timeline-go {
-    color: var(--obsidian);
-    border-color: var(--amber);
+    color: var(--sanctuary);
+    border-color: var(--amber-glow);
     background: var(--amber-glow);
     transform: translate(3px, -3px);
 }
@@ -2563,7 +2346,7 @@ body.motion-paused .cs-scrub-word {
     margin-top: 2rem;
 }
 
-/* Chronicle Digital Dispatch Card */
+/* Deep-Pine Chronicle Digital Dispatch Card */
 .cs-dispatch {
     --rx: 0deg;
     --ry: 0deg;
@@ -2571,15 +2354,15 @@ body.motion-paused .cs-scrub-word {
     display: flex;
     flex-direction: column;
     gap: 1.35rem;
-    padding: clamp(2rem, 3.5vw, 2.75rem);
-    border-radius: 2rem;
+    padding: clamp(2rem, 3.5vw, 2.65rem);
+    border-radius: var(--radius-card);
     color: var(--white);
-    background: linear-gradient(155deg, #171d2c 0%, #090b10 100%);
+    background: linear-gradient(155deg, var(--sanctuary-elevated) 0%, var(--sanctuary) 100%);
     border: 1px solid var(--border-dark);
-    box-shadow: 0 28px 64px rgb(9 11 16 / 20%);
+    box-shadow: 0 24px 56px rgb(10 23 20 / 16%);
     overflow: hidden;
     transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry));
-    transition: transform 0.4s var(--ease-expo);
+    transition: transform 320ms var(--ease-expo);
 }
 
 .cs-dispatch__shine {
@@ -2589,7 +2372,7 @@ body.motion-paused .cs-scrub-word {
     width: 18rem;
     height: 18rem;
     border-radius: 50%;
-    background: radial-gradient(circle, rgb(255 159 28 / 28%), transparent 70%);
+    background: radial-gradient(circle, rgb(245 190 88 / 22%), transparent 70%);
     filter: blur(36px);
     pointer-events: none;
 }
@@ -2598,7 +2381,7 @@ body.motion-paused .cs-scrub-word {
     position: relative;
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(1.85rem, 2.8vw, 2.55rem);
+    font-size: clamp(1.8rem, 2.6vw, 2.4rem);
     font-weight: 800;
     line-height: 1.06;
     letter-spacing: -0.03em;
@@ -2614,8 +2397,8 @@ body.motion-paused .cs-scrub-word {
 .cs-dispatch > p {
     position: relative;
     margin: 0;
-    color: rgb(255 255 255 / 76%);
-    font-size: 0.95rem;
+    color: rgb(255 255 255 / 78%);
+    font-size: 0.96rem;
     line-height: 1.65;
 }
 
@@ -2623,22 +2406,20 @@ body.motion-paused .cs-scrub-word {
     position: relative;
     padding: 1.35rem;
     border: 1px solid rgb(255 255 255 / 14%);
-    border-radius: 1.25rem;
+    border-radius: var(--radius-inner);
     background: rgb(255 255 255 / 5%);
 }
 
 .cs-dispatch__edition {
     display: block;
     color: var(--amber-glow);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 0.8125rem;
+    font-weight: 600;
 }
 
 .cs-dispatch__preview strong {
     display: block;
-    margin: 0.4rem 0 0.9rem;
+    margin: 0.35rem 0 0.85rem;
     font-family: var(--font-serif);
     font-size: 1.55rem;
     font-style: italic;
@@ -2669,7 +2450,7 @@ body.motion-paused .cs-scrub-word {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.9rem;
+    gap: 0.85rem;
 }
 
 .cs-dispatch__actions .cs-btn {
@@ -2681,8 +2462,8 @@ body.motion-paused .cs-scrub-word {
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    color: rgb(255 255 255 / 78%);
-    font-size: 0.86rem;
+    color: rgb(255 255 255 / 80%);
+    font-size: 0.875rem;
     font-weight: 600;
     text-decoration: none;
 }
@@ -2697,13 +2478,13 @@ body.motion-paused .cs-scrub-word {
 
 .cs-footer {
     color: var(--white);
-    background: var(--obsidian);
+    background: var(--sanctuary);
     overflow: hidden;
 }
 
 .cs-finale {
     position: relative;
-    padding-block: clamp(5.5rem, 11vw, 9.5rem);
+    padding-block: clamp(5.5rem, 10vw, 9rem);
     border-bottom: 1px solid var(--border-dark);
     overflow: hidden;
 }
@@ -2721,16 +2502,16 @@ body.motion-paused .cs-scrub-word {
     width: 34rem;
     height: 34rem;
     border-radius: 50%;
-    border: 1px solid rgb(255 184 77 / 20%);
-    animation: cs-ring-pulse 7s ease-out infinite;
+    border: 1px solid rgb(245 190 88 / 18%);
+    animation: cs-ring-pulse 7.5s ease-out infinite;
 }
 
 .cs-finale__rings span:nth-child(2) {
-    animation-delay: 2.3s;
+    animation-delay: 2.5s;
 }
 
 .cs-finale__rings span:nth-child(3) {
-    animation-delay: 4.6s;
+    animation-delay: 5s;
 }
 
 .cs-finale__inner {
@@ -2743,9 +2524,9 @@ body.motion-paused .cs-scrub-word {
 }
 
 .cs-finale h2 {
-    margin: 1.4rem 0 1rem;
+    margin: 0 0 1rem;
     font-family: var(--font-display);
-    font-size: clamp(2.8rem, 6.8vw, 5.8rem);
+    font-size: clamp(2.8rem, 6.4vw, 5.4rem);
     font-weight: 800;
     line-height: 0.98;
     letter-spacing: -0.045em;
@@ -2760,9 +2541,9 @@ body.motion-paused .cs-scrub-word {
 
 .cs-finale p {
     max-width: 36rem;
-    margin: 0 0 2.25rem;
-    color: rgb(255 255 255 / 78%);
-    font-size: clamp(1rem, 1.4vw, 1.18rem);
+    margin: 0 0 2.15rem;
+    color: rgb(255 255 255 / 80%);
+    font-size: 1.0625rem;
     line-height: 1.65;
 }
 
@@ -2770,7 +2551,7 @@ body.motion-paused .cs-scrub-word {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.9rem;
+    gap: 0.85rem;
 }
 
 .cs-footer__cols {
@@ -2782,31 +2563,29 @@ body.motion-paused .cs-scrub-word {
 
 .cs-footer__mission {
     max-width: 22rem;
-    margin: 1.15rem 0 1.25rem;
-    color: rgb(255 255 255 / 66%);
+    margin: 1.1rem 0 1.2rem;
+    color: rgb(255 255 255 / 70%);
     font-size: 0.9rem;
     line-height: 1.65;
 }
 
 .cs-footer__addr {
-    color: rgb(255 255 255 / 86%);
+    color: rgb(255 255 255 / 88%);
     font-size: 0.9rem;
     font-style: normal;
     line-height: 1.6;
 }
 
 .cs-footer__label {
-    margin: 0 0 1.1rem;
+    margin: 0 0 1rem;
     color: var(--amber-glow);
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: 0.84rem;
+    font-weight: 700;
 }
 
 .cs-footer__info {
     margin: 0 0 0.5rem;
-    color: rgb(255 255 255 / 76%);
+    color: rgb(255 255 255 / 78%);
     font-size: 0.9rem;
     line-height: 1.55;
 }
@@ -2820,7 +2599,7 @@ body.motion-paused .cs-scrub-word {
     color: rgb(255 255 255 / 86%);
     font-size: 0.9rem;
     text-decoration: none;
-    transition: color 0.2s ease, transform 0.25s var(--ease-expo);
+    transition: color 180ms var(--ease-expo), transform 200ms var(--ease-expo);
 }
 
 .cs-footer__cols > div:not(.cs-footer__brand) a:hover {
@@ -2835,8 +2614,8 @@ body.motion-paused .cs-scrub-word {
     gap: 1rem;
     padding-block: 1.5rem 2.25rem;
     border-top: 1px solid var(--border-dark);
-    color: rgb(255 255 255 / 54%);
-    font-size: 0.82rem;
+    color: rgb(255 255 255 / 58%);
+    font-size: 0.84rem;
 }
 
 .cs-footer__bottom p {
@@ -2856,31 +2635,21 @@ body.motion-paused .cs-scrub-word {
     margin-bottom: 3rem;
 }
 
-.section-kicker {
-    display: inline-block;
-    margin: 0 0 1rem;
-    color: var(--cobalt);
-    font-size: 0.74rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-}
-
+.section-kicker,
 .detail-label {
     display: block;
-    color: var(--cobalt);
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    color: var(--sapphire);
+    font-size: 0.875rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
 }
 
 .give-page h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(2.6rem, 5.2vw, 4.6rem);
+    font-size: clamp(2.6rem, 5vw, 4.4rem);
     font-weight: 800;
-    line-height: 1.02;
+    line-height: 1.04;
     letter-spacing: -0.04em;
 }
 
@@ -2888,7 +2657,7 @@ body.motion-paused .cs-scrub-word {
     max-width: 36rem;
     margin-top: 1.25rem;
     color: var(--ink-muted);
-    font-size: 1.08rem;
+    font-size: 1.0625rem;
     line-height: 1.7;
 }
 
@@ -2901,19 +2670,19 @@ body.motion-paused .cs-scrub-word {
 .give-option {
     padding: clamp(1.75rem, 3.5vw, 2.75rem);
     border: 1px solid var(--border-light);
-    border-radius: 1.5rem;
+    border-radius: var(--radius-card);
     background: var(--white);
 }
 
 .give-option--transfer {
-    background: linear-gradient(150deg, #fff5e0, #fde6b4);
-    border-color: rgb(255 159 28 / 30%);
+    background: linear-gradient(150deg, #fff8ea, #f7e6c4);
+    border-color: rgb(226 155 45 / 30%);
 }
 
 .give-option h2 {
-    margin: 0.75rem 0 0.9rem;
+    margin: 0.5rem 0 0.85rem;
     font-family: var(--font-display);
-    font-size: 1.85rem;
+    font-size: 1.8rem;
     font-weight: 800;
 }
 
@@ -2939,7 +2708,7 @@ body.motion-paused .cs-scrub-word {
 .give-option__status {
     min-height: 1.5rem;
     margin: 0.75rem 0 0;
-    color: var(--cobalt);
+    color: var(--sapphire);
     font-weight: 700;
 }
 
@@ -2947,12 +2716,12 @@ body.motion-paused .cs-scrub-word {
     margin: 2rem 0 0;
     padding: 1.4rem 1.75rem;
     border: 1px solid var(--border-light);
-    border-radius: 1.1rem;
-    background: var(--daylight);
+    border-radius: var(--radius-inner);
+    background: var(--white);
 }
 
 .give-page__help a {
-    color: var(--cobalt);
+    color: var(--sapphire);
     font-weight: 700;
 }
 
@@ -2963,7 +2732,7 @@ body.motion-paused .cs-scrub-word {
 @keyframes cs-hero-rise {
     from {
         opacity: 0;
-        transform: translateY(26px);
+        transform: translateY(22px);
     }
     to {
         opacity: 1;
@@ -2976,7 +2745,7 @@ body.motion-paused .cs-scrub-word {
         transform: scale(1.02);
     }
     to {
-        transform: scale(1.11);
+        transform: scale(1.09);
     }
 }
 
@@ -2985,41 +2754,19 @@ body.motion-paused .cs-scrub-word {
         transform: translate3d(0, 0, 0) scale(1);
     }
     to {
-        transform: translate3d(2.5rem, -2rem, 0) scale(1.15);
+        transform: translate3d(2rem, -1.75rem, 0) scale(1.12);
     }
 }
 
 @keyframes cs-beacon {
     0% {
-        box-shadow: 0 0 0 0 rgb(255 159 28 / 75%);
+        box-shadow: 0 0 0 0 rgb(245 190 88 / 72%);
     }
     70% {
-        box-shadow: 0 0 0 0.6rem rgb(255 159 28 / 0%);
+        box-shadow: 0 0 0 0.55rem rgb(245 190 88 / 0%);
     }
     100% {
-        box-shadow: 0 0 0 0 rgb(255 159 28 / 0%);
-    }
-}
-
-@keyframes cs-wheel {
-    0%,
-    100% {
-        opacity: 0.4;
-        transform: translateY(0);
-    }
-    50% {
-        opacity: 1;
-        transform: translateY(8px);
-    }
-}
-
-@keyframes cs-chip-bob {
-    0%,
-    100% {
-        transform: translateY(0);
-    }
-    50% {
-        transform: translateY(-7px);
+        box-shadow: 0 0 0 0 rgb(245 190 88 / 0%);
     }
 }
 
@@ -3040,12 +2787,12 @@ body.motion-paused .cs-scrub-word {
 
 @keyframes cs-radar {
     0% {
-        opacity: 0.75;
+        opacity: 0.72;
         transform: scale(0.75);
     }
     100% {
         opacity: 0;
-        transform: scale(1.55);
+        transform: scale(1.52);
     }
 }
 
@@ -3057,12 +2804,12 @@ body.motion-paused .cs-scrub-word {
 
 @keyframes cs-ring-pulse {
     0% {
-        opacity: 0.55;
+        opacity: 0.5;
         transform: scale(0.55);
     }
     100% {
         opacity: 0;
-        transform: scale(2.1);
+        transform: scale(2.05);
     }
 }
 
@@ -3166,8 +2913,8 @@ body.motion-paused *::after {
 
     .cs-brand__mark,
     .cs-brand__mark img {
-        width: 2.1rem;
-        height: 2.1rem;
+        width: 2.05rem;
+        height: 2.05rem;
     }
 
     .cs-brand__text strong {
@@ -3175,20 +2922,7 @@ body.motion-paused *::after {
     }
 
     .cs-hero__title {
-        font-size: clamp(2.85rem, 13vw, 4.4rem);
-    }
-
-    .cs-word-slot {
-        min-width: 4.4ch;
-        text-align: center;
-    }
-
-    .cs-hero__bottom {
-        justify-content: center;
-    }
-
-    .cs-scroll-cue {
-        display: none;
+        font-size: clamp(2.9rem, 13vw, 4.5rem);
     }
 
     .cs-hero__glass-card {
@@ -3202,10 +2936,6 @@ body.motion-paused *::after {
 
     .cs-sermon-grid {
         grid-template-columns: 1fr;
-    }
-
-    .cs-sermon-card--featured {
-        grid-column: span 1;
     }
 
     .cs-timeline-row {
@@ -3230,12 +2960,6 @@ body.motion-paused *::after {
 @media (max-width: 30rem) {
     .cs-brand__mark {
         display: none;
-    }
-
-    .cs-live-pill {
-        font-size: 0.66rem;
-        padding: 0.45rem 0.85rem;
-        text-align: center;
     }
 
     .cs-hero__actions,

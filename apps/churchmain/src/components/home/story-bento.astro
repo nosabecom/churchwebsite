@@ -5,26 +5,26 @@ import Prayer from "../../assets/community/prayer.jpg";
 import ArrowIcon from "../arrow-icon.astro";
 
 const manifestoWords =
-    "We believe church should be the most welcoming room in Saskatoon — full of joyful praise, honest conversations, and real love that follows you into Monday.".split(" ");
+    "We believe church should be the most welcoming room in Saskatoon, full of joyful praise, honest conversations, and real love that follows you into Monday.".split(" ");
 
 const firstVisitTabs = [
     {
         id: "wear",
         label: "What to wear",
         heading: "Come completely as you are.",
-        body: "Jeans, sneakers, traditional attire, or Sunday best—you’ll see it all at Cornerstone. We care about your heart, never a dress code.",
+        body: "Jeans, sneakers, traditional attire, or Sunday best, you will see it all at Cornerstone. We care about your heart, never a dress code.",
     },
     {
         id: "kids",
-        label: "Kids & youth",
+        label: "Kids and youth",
         heading: "A Sunday your kids will love.",
         body: "From little ones to teenagers, every generation has a safe, joyful, Bible-centered space built to help faith come alive.",
     },
     {
         id: "arrive",
-        label: "Parking & arrival",
+        label: "Parking and arrival",
         heading: "Zero guesswork at the door.",
-        body: "Free parking sits right outside 70–3904 Millar Avenue. Our welcome team greets you at the door and helps you get settled in.",
+        body: "Free parking sits right outside 70-3904 Millar Avenue. Our welcome team greets you at the entrance and helps you get settled in.",
     },
 ];
 ---
@@ -32,10 +32,6 @@ const firstVisitTabs = [
 <section class="cs-story" id="story" aria-labelledby="story-heading">
     <div class="cs-shell">
         <div class="cs-manifesto" data-scroll-words>
-            <span class="cs-kicker-badge">
-                <span class="cs-kicker-badge__dot" aria-hidden="true"></span>
-                <span>People of Purpose · Power · Praise</span>
-            </span>
             <h2 id="story-heading" class="cs-manifesto__text">
                 {manifestoWords.map((word) => (
                     <span class="cs-scrub-word">{word} </span>
@@ -44,30 +40,25 @@ const firstVisitTabs = [
         </div>
 
         <div class="cs-bento" aria-label="Life at Cornerstone at a glance">
-            <!-- Tile 1: Living Atmosphere Photo -->
+            <!-- Tile 1: Clean Living Atmosphere Photo -->
             <article class="cs-tile cs-tile--atmosphere" data-animate data-tilt>
                 <Image
                     src={Fellowship}
                     alt="Cornerstone community members smiling and sharing fellowship around tables"
                     widths={[540, 900, 1280]}
-                    sizes="(min-width: 1024px) 54vw, 100vw"
+                    sizes="(min-width: 1024px) 56vw, 100vw"
                 />
                 <div class="cs-tile__scrim" aria-hidden="true"></div>
-                <div class="cs-float-chips" aria-hidden="true">
-                    <span class="cs-chip" style="--cd: 0s">Warm Greeters</span>
-                    <span class="cs-chip" style="--cd: 0.7s">Vibrant Worship</span>
-                    <span class="cs-chip" style="--cd: 1.4s">Real Family</span>
-                </div>
                 <div class="cs-tile__content">
-                    <span class="cs-micro-tag cs-micro-tag--light">Sunday Atmosphere</span>
+                    <span class="cs-micro-tag cs-micro-tag--light">Sunday atmosphere</span>
                     <h3>Walk in as a guest.<br /><em>Leave feeling known.</em></h3>
                 </div>
             </article>
 
-            <!-- Tile 2: Live Ticking Sunday Countdown -->
-            <article class="cs-tile cs-tile--countdown" data-animate data-delay="90" data-spotlight>
+            <!-- Tile 2: Deep Royal Sapphire Live Ticking Countdown -->
+            <article class="cs-tile cs-tile--countdown" data-animate data-delay="80" data-spotlight>
                 <div class="cs-tile__head">
-                    <span class="cs-micro-tag cs-micro-tag--light">Live Countdown · Saskatoon</span>
+                    <span class="cs-micro-tag cs-micro-tag--light">Next Sunday in Saskatoon</span>
                     <span class="cs-pulse-beacon" aria-hidden="true"></span>
                 </div>
                 <div class="cs-clock" data-live-clock aria-live="off">
@@ -100,16 +91,16 @@ const firstVisitTabs = [
                 </div>
             </article>
 
-            <!-- Tile 3: Interactive First Visit Quick-Tabs -->
-            <article class="cs-tile cs-tile--firstvisit" data-animate data-delay="140" data-visit-tabs>
-                <div class="cs-tile__head">
-                    <span class="cs-micro-tag">First Time Here?</span>
-                    <div class="cs-tab-bar" role="tablist" aria-label="First visit quick answers">
+            <!-- Tile 3: Connected Segmented First Visit Quick-Guide -->
+            <article class="cs-tile cs-tile--firstvisit" data-animate data-delay="120" data-visit-tabs>
+                <div class="cs-tile__head cs-tile__head--stack">
+                    <span class="cs-micro-tag">First time here?</span>
+                    <div class="cs-seg-track" role="tablist" aria-label="First visit quick answers">
                         {firstVisitTabs.map((tab, idx) => (
                             <button
                                 type="button"
                                 role="tab"
-                                class={`cs-tab-btn ${idx === 0 ? "is-active" : ""}`}
+                                class={`cs-seg-btn ${idx === 0 ? "is-active" : ""}`}
                                 aria-selected={idx === 0 ? "true" : "false"}
                                 data-visit-tab={tab.id}
                             >
@@ -138,12 +129,12 @@ const firstVisitTabs = [
             </article>
 
             <!-- Tile 4: Need Prayer Live Heartbeat Card -->
-            <article class="cs-tile cs-tile--prayer" data-animate data-delay="180" data-tilt>
+            <article class="cs-tile cs-tile--prayer" data-animate data-delay="160" data-tilt>
                 <Image
                     src={Prayer}
                     alt="Women holding hands together in heartfelt prayer"
                     widths={[480, 800]}
-                    sizes="(min-width: 1024px) 32vw, 100vw"
+                    sizes="(min-width: 1024px) 54vw, 100vw"
                 />
                 <div class="cs-tile__scrim cs-tile__scrim--deep" aria-hidden="true"></div>
                 <svg class="cs-heartbeat" viewBox="0 0 220 48" fill="none" aria-hidden="true">
@@ -156,7 +147,7 @@ const firstVisitTabs = [
                     />
                 </svg>
                 <div class="cs-tile__content">
-                    <span class="cs-micro-tag cs-micro-tag--light">Prayer &amp; Care</span>
+                    <span class="cs-micro-tag cs-micro-tag--light">Prayer and care</span>
                     <h3>You never have to carry it alone.</h3>
                     <a class="cs-pill-link cs-pill-link--amber" href="/contact">
                         <span>Send a prayer request</span>
@@ -166,17 +157,21 @@ const firstVisitTabs = [
             </article>
 
             <!-- Tile 5: Saskatoon Location Radar Pin -->
-            <article class="cs-tile cs-tile--location" data-animate data-delay="220" data-spotlight>
-                <div class="cs-map-radar" aria-hidden="true">
-                    <span class="cs-radar-ring"></span>
-                    <span class="cs-radar-ring cs-radar-ring--two"></span>
-                    <span class="cs-radar-pin">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
-                    </span>
+            <article class="cs-tile cs-tile--location" data-animate data-delay="200" data-spotlight>
+                <div class="cs-location-top">
+                    <div class="cs-map-radar" aria-hidden="true">
+                        <span class="cs-radar-ring"></span>
+                        <span class="cs-radar-ring cs-radar-ring--two"></span>
+                        <span class="cs-radar-pin">
+                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
+                        </span>
+                    </div>
+                    <div>
+                        <span class="cs-micro-tag">Our home in Saskatoon</span>
+                        <h3>70-3904 Millar Avenue</h3>
+                    </div>
                 </div>
-                <span class="cs-micro-tag">Our Home in Saskatoon</span>
-                <h3>70–3904 Millar Avenue</h3>
-                <p>Saskatoon, SK S7P 0B1 · Easy access &amp; free on-site parking.</p>
+                <p>Saskatoon, SK S7P 0B1. Easy access from Circle Drive with free on-site parking.</p>
                 <a
                     class="cs-inline-arrow"
                     href="https://www.google.com/maps/search/?api=1&query=70-3904+Millar+Avenue+Saskatoon+SK+S7P+0B1"
@@ -189,24 +184,24 @@ const firstVisitTabs = [
             </article>
 
             <!-- Tile 6: Animated Multi-Generation Counters -->
-            <article class="cs-tile cs-tile--stats" data-animate data-delay="260" data-spotlight>
-                <span class="cs-micro-tag">One Vibrant Family</span>
+            <article class="cs-tile cs-tile--stats" data-animate data-delay="240" data-spotlight>
+                <span class="cs-micro-tag">One church family</span>
                 <div class="cs-stats-grid">
                     <div class="cs-stat">
                         <strong data-count-to="3">3</strong>
-                        <span>Regular Gatherings</span>
+                        <span>Weekly gatherings</span>
                     </div>
                     <div class="cs-stat">
                         <strong data-count-to="4">4</strong>
-                        <span>Ministry Circles</span>
+                        <span>Ministry circles</span>
                     </div>
                     <div class="cs-stat">
                         <strong data-count-to="7">7</strong>
-                        <span>Serving Teams</span>
+                        <span>Serving teams</span>
                     </div>
                     <div class="cs-stat">
                         <strong data-count-to="1">1</strong>
-                        <span>Welcoming Home</span>
+                        <span>Welcoming home</span>
                     </div>
                 </div>
                 <p class="cs-stats-note">Every voice matters. Every generation belongs.</p>
