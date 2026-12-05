@@ -1,0 +1,57 @@
+name: Dependabot auto-merge
+
+on:
+  pull_request_target:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      github.repository == 'nosabecom/churchwebsite' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.base.ref == 'main'
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Enable auto-merge and approve minor/patch updates
+        if: >-
+          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+        run: |
+          set -euo pipefail
+
+          pr_state="$(gh pr view "$PR_URL" --json autoMergeRequest,reviewDecision,mergeStateStatus)"
+          auto_merge_enabled="$(jq -r '.autoMergeRequest != null' <<< "$pr_state")"
+          review_decision="$(jq -r '.reviewDecision // ""' <<< "$pr_state")"
+          merge_state="$(jq -r '.mergeStateStatus // ""' <<< "$pr_state")"
+
+          if [ "$merge_state" = "CLEAN" ]; then
+            gh pr merge --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
+            exit 0
+          fi
+
+          if [ "$auto_merge_enabled" != "true" ]; then
+            gh pr merge --auto --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
+          fi
+
+          if [ "$review_decision" != "APPROVED" ]; then
+            gh pr review --approve "$PR_URL" --body "Automatically approved Dependabot ${UPDATE_TYPE} update."
+          fi
