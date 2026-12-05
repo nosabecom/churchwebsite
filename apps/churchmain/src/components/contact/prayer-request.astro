@@ -1,105 +1,151 @@
 ---
+import ArrowIcon from "../arrow-icon.astro";
 // No backend is wired up yet, so the form posts to itself and does nothing.
 // The email address below is the working fallback in the meantime.
 ---
 
-<section class="px-4 py-16" aria-labelledby="contact-heading">
-    <div class="mx-auto max-w-3xl rounded-2xl bg-slate-50 p-8 text-slate-900 shadow-2xl shadow-sky-950/30 md:p-12">
-        <p class="mb-4 text-xs font-extrabold tracking-[0.16em] text-red-700 uppercase">
-            We would love to hear from you
-        </p>
-
-        <h1 class="text-3xl leading-tight font-bold text-balance text-sky-900 sm:text-4xl" id="contact-heading">
-            Contact Us
+<section class="cs-page-hero" aria-labelledby="contact-heading">
+    <div class="cs-shell cs-page-hero__inner">
+        <nav class="cs-breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">Contact</span>
+        </nav>
+        <h1 class="cs-page-h1" id="contact-heading">
+            We’re here <em>for you.</em>
         </h1>
-
-        <p class="mt-4 text-lg leading-relaxed text-slate-700">
-            Whether you have a question, need prayer or pastoral support, want to share a
-            praise report, or are taking a step of faith, our team is here for you. Send us
-            a message below or email:
-            <a
-                class="font-semibold break-all text-red-600 underline-offset-4 hover:underline focus-visible:underline"
-                href="mailto:connect@rccgcornerstoneassembly.com"
-            > connect@rccgcornerstoneassembly.com</a>.
+        <p class="cs-page-lead">
+            Whether you have a question, need prayer or pastoral support, want to share a praise report, or are taking a step of faith, our team would love to hear from you.
         </p>
+    </div>
+</section>
 
-        <hr class="my-8 border-slate-200" />
+<section class="cs-page-band" aria-label="Contact form and church information">
+    <div class="cs-shell cs-two-col">
+        <div class="cs-surface-card" data-animate data-spotlight>
+            <form class="grid gap-5" method="POST">
+                <fieldset class="border-0 p-0">
+                    <legend class="cs-label mb-3">How can we help?</legend>
+                    <div class="cs-radio-group">
+                        <label class="cs-radio-pill">
+                            <input type="radio" name="kind" value="General inquiry" checked />
+                            <span>General inquiry</span>
+                        </label>
+                        <label class="cs-radio-pill">
+                            <input type="radio" name="kind" value="Prayer request" />
+                            <span>Prayer request</span>
+                        </label>
+                    </div>
+                </fieldset>
 
-        <form class="flex flex-col gap-5" method="POST">
-            <fieldset class="border-0 p-0">
-                <legend class="form-label mb-2">How can we help?</legend>
-                <div class="flex flex-wrap gap-x-6 gap-y-2 text-slate-700">
-                    <label class="flex items-center gap-2">
-                        <input class="accent-red-600" type="radio" name="kind" value="General inquiry" checked />
-                        General inquiry
-                    </label>
-                    <label class="flex items-center gap-2">
-                        <input class="accent-red-600" type="radio" name="kind" value="Prayer request" />
-                        Prayer request
-                    </label>
-                </div>
-            </fieldset>
-
-            <div class="form-field">
-                <label class="form-label" for="contact-name">Your name <span class="font-normal">(optional)</span></label>
-                <input
-                    class="form-input"
-                    id="contact-name"
-                    name="fullname"
-                    type="text"
-                    autocomplete="name"
-                    placeholder="Leave blank if you prefer to remain anonymous"
-                />
-            </div>
-
-            <div class="grid gap-5 sm:grid-cols-2">
-                <div class="form-field">
-                    <label class="form-label" for="contact-email">Email <span class="font-normal">(optional)</span></label>
+                <div class="cs-field">
+                    <label class="cs-label" for="contact-name">Your name <span>(optional)</span></label>
                     <input
-                        class="form-input"
-                        id="contact-email"
-                        name="email"
-                        type="email"
-                        autocomplete="email"
-                        placeholder="you@example.com"
+                        class="cs-input"
+                        id="contact-name"
+                        name="fullname"
+                        type="text"
+                        autocomplete="name"
+                        placeholder="Leave blank if you prefer to remain anonymous"
                     />
                 </div>
-                <div class="form-field">
-                    <label class="form-label" for="contact-phone">Phone <span class="font-normal">(optional)</span></label>
-                    <input
-                        class="form-input"
-                        id="contact-phone"
-                        name="phone"
-                        type="tel"
-                        autocomplete="tel"
-                        placeholder="(306) 555-0123"
-                    />
+
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div class="cs-field">
+                        <label class="cs-label" for="contact-email">Email <span>(optional)</span></label>
+                        <input
+                            class="cs-input"
+                            id="contact-email"
+                            name="email"
+                            type="email"
+                            autocomplete="email"
+                            placeholder="you@example.com"
+                        />
+                    </div>
+                    <div class="cs-field">
+                        <label class="cs-label" for="contact-phone">Phone <span>(optional)</span></label>
+                        <input
+                            class="cs-input"
+                            id="contact-phone"
+                            name="phone"
+                            type="tel"
+                            autocomplete="tel"
+                            placeholder="(306) 555-0123"
+                        />
+                    </div>
                 </div>
+
+                <div class="cs-field">
+                    <label class="cs-label" for="contact-message">Your message</label>
+                    <textarea
+                        class="cs-input resize-y"
+                        id="contact-message"
+                        name="message"
+                        rows="6"
+                        required
+                        placeholder="Tell us how we can pray for or support you"></textarea>
+                </div>
+
+                <div class="grid gap-2.5">
+                    <label class="cs-check-row">
+                        <input type="checkbox" name="confidential" value="yes" />
+                        <span>Please keep my message confidential</span>
+                    </label>
+                    <label class="cs-check-row">
+                        <input type="checkbox" name="contactme" value="yes" />
+                        <span>I would like a pastor to follow up with me</span>
+                    </label>
+                </div>
+
+                <div class="pt-2">
+                    <button class="cs-btn cs-btn--dark w-full sm:w-auto" type="submit" data-magnetic>
+                        <span>Send message</span>
+                        <span class="cs-btn__arrow"><ArrowIcon /></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <aside class="grid gap-5" data-animate data-delay="90">
+            <div class="cs-surface-card cs-surface-card--dark" data-spotlight>
+                <span class="cs-micro-tag cs-micro-tag--amber">Direct email</span>
+                <h2 style="margin:0.45rem 0 0.7rem; font-family:var(--font-display); font-size:1.55rem; font-weight:800;">
+                    Email our team directly
+                </h2>
+                <p style="margin:0 0 1.2rem; color:rgb(255 255 255 / 78%); font-size:0.95rem; line-height:1.65;">
+                    Prefer to write from your own inbox? Reach our pastoral and welcome team anytime at:
+                </p>
+                <a
+                    class="cs-btn cs-btn--amber"
+                    href="mailto:connect@rccgcornerstoneassembly.com"
+                    data-magnetic
+                    style="max-width:100%;"
+                >
+                    <span style="overflow-wrap:anywhere;">connect@rccgcornerstoneassembly.com</span>
+                    <span class="cs-btn__arrow"><ArrowIcon /></span>
+                </a>
             </div>
 
-            <div class="form-field">
-                <label class="form-label" for="contact-message">Your message</label>
-                <textarea
-                    class="form-input resize-y"
-                    id="contact-message"
-                    name="message"
-                    rows="6"
-                    required
-                    placeholder="Tell us how we can help"></textarea>
+            <div class="cs-surface-card" data-spotlight>
+                <span class="cs-micro-tag">Visit in Saskatoon</span>
+                <h3 style="margin:0.4rem 0 0.65rem; font-family:var(--font-display); font-size:1.4rem; font-weight:800;">
+                    70–3904 Millar Avenue
+                </h3>
+                <p style="margin:0 0 1rem; color:var(--ink-muted); font-size:0.95rem; line-height:1.65;">
+                    Saskatoon, SK S7P 0B1<br />
+                    Sunday Worship · 9:00 AM<br />
+                    Wednesday Bible Study · 7:00 PM
+                </p>
+                <a
+                    class="cs-inline-arrow"
+                    href="https://www.google.com/maps/search/?api=1&query=70-3904+Millar+Avenue+Saskatoon+SK+S7P+0B1"
+                    target="_blank"
+                    rel="noreferrer"
+                >
+                    <span>Open in Google Maps</span>
+                    <ArrowIcon />
+                </a>
             </div>
-
-            <div class="flex flex-col gap-2 text-slate-700">
-                <label class="flex items-start gap-2">
-                    <input class="mt-1 accent-red-600" type="checkbox" name="confidential" value="yes" />
-                    Please keep my message confidential
-                </label>
-                <label class="flex items-start gap-2">
-                    <input class="mt-1 accent-red-600" type="checkbox" name="contactme" value="yes" />
-                    I would like a pastor to follow up with me
-                </label>
-            </div>
-
-            <button class="form-submit" type="submit">Send message</button>
-        </form>
+        </aside>
     </div>
 </section>
