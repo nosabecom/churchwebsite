@@ -179,18 +179,18 @@ export async function notifyReviewers(
   );
   if (actionable.length === 0) return;
 
-  const nightmailApiKey = env.nightmailApiKey ?? process.env.NIGHTMAIL_API_KEY;
+  const nightmailApiKey = env.nightmailApiKey?.trim() || process.env.NIGHTMAIL_API_KEY?.trim();
   const nightmailApiUrl = (
-    env.nightmailApiUrl ??
-    process.env.NIGHTMAIL_API_URL ??
+    env.nightmailApiUrl?.trim() ||
+    process.env.NIGHTMAIL_API_URL?.trim() ||
     "https://nightmail.dev"
   ).replace(/\/+$/, "");
-  const resendApiKey = env.resendApiKey ?? process.env.RESEND_API_KEY;
-  const emailFrom = env.emailFrom ?? process.env.SERMON_ALERT_EMAIL_FROM;
-  const emailToRaw = env.emailTo ?? process.env.SERMON_ALERT_EMAIL_TO;
+  const resendApiKey = env.resendApiKey?.trim() || process.env.RESEND_API_KEY?.trim();
+  const emailFrom = env.emailFrom?.trim() || process.env.SERMON_ALERT_EMAIL_FROM?.trim();
+  const emailToRaw = env.emailTo?.trim() || process.env.SERMON_ALERT_EMAIL_TO?.trim();
   const emailReplyToRaw =
-    env.emailReplyTo ??
-    process.env.SERMON_ALERT_REPLY_TO ??
+    env.emailReplyTo?.trim() ||
+    process.env.SERMON_ALERT_REPLY_TO?.trim() ||
     (emailFrom?.toLowerCase().includes("@rccgcornerstonesk.ca")
       ? "nosa@rccgcornerstonesk.ca"
       : undefined);
@@ -217,7 +217,7 @@ export async function notifyReviewers(
             headers: {
               Authorization: `Bearer ${nightmailApiKey}`,
               "Content-Type": "application/json",
-              "Idempotency-Key": `sermon-review-${summary.youtubeId}-${recipient}`,
+              "Idempotency-Key": `sermon-review-${summary.action}-${summary.youtubeId}-${summary.sermonStartSeconds}-${recipient}`,
             },
             body: JSON.stringify({
               from: emailFrom,
@@ -259,12 +259,12 @@ export async function notifyReviewers(
     }
   }
 
-  const waToken = env.whatsappAccessToken ?? process.env.WHATSAPP_ACCESS_TOKEN;
-  const waPhoneId = env.whatsappPhoneNumberId ?? process.env.WHATSAPP_PHONE_NUMBER_ID;
-  const waRecipientsRaw = env.whatsappRecipients ?? process.env.WHATSAPP_ALERT_RECIPIENTS;
-  const waTemplateName = (env.whatsappTemplateName ?? process.env.WHATSAPP_TEMPLATE_NAME)?.trim();
+  const waToken = env.whatsappAccessToken?.trim() || process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const waPhoneId = env.whatsappPhoneNumberId?.trim() || process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const waRecipientsRaw = env.whatsappRecipients?.trim() || process.env.WHATSAPP_ALERT_RECIPIENTS?.trim();
+  const waTemplateName = env.whatsappTemplateName?.trim() || process.env.WHATSAPP_TEMPLATE_NAME?.trim();
   const waTemplateLang =
-    (env.whatsappTemplateLang ?? process.env.WHATSAPP_TEMPLATE_LANG)?.trim() || "en_US";
+    env.whatsappTemplateLang?.trim() || process.env.WHATSAPP_TEMPLATE_LANG?.trim() || "en_US";
 
   if (waToken && waPhoneId && waRecipientsRaw) {
     const recipients = waRecipientsRaw

@@ -538,8 +538,10 @@ test("sends Nightmail review emails and updates speaker voice + cue memory clean
 
   await notifyReviewers([fakeSummary], {
     nightmailApiKey: "nm_test_key",
+    nightmailApiUrl: "",
     emailFrom: "Cornerstone Media <alerts@rccgcornerstonesk.ca>",
     emailTo: "media@rccgcornerstonesk.ca, pastor@rccgcornerstonesk.ca",
+    emailReplyTo: "",
     whatsappAccessToken: "wa_test_token",
     whatsappPhoneNumberId: "9988776655",
     whatsappRecipients: "+1 (306) 555-0199",

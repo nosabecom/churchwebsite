@@ -249,16 +249,23 @@ async function fetchPublicVideoMetadataFallback(
   // 3. Best-effort lightweight watch page metadata parse (duration + publishDate).
   try {
     const pageRes = await fetchImpl(url, {
-      headers: { "user-agent": "Mozilla/5.0 (compatible; churchwebsite-sermon-pipeline/0.1)" },
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
+        "accept-language": "en-US,en;q=0.9",
+      },
     });
     if (pageRes.ok) {
       const html = await pageRes.text();
       const lengthMatch = html.match(/"lengthSeconds":"(\d+)"/);
       const metaDurMatch = html.match(/itemprop="duration"\s+content="(PT[^"]+)"/i);
+      const approxMsMatch = html.match(/"approxDurationMs":"(\d+)"/);
       if (lengthMatch?.[1]) {
         durationSeconds = Math.max(0, Number(lengthMatch[1]));
       } else if (metaDurMatch?.[1]) {
         durationSeconds = parseIso8601DurationSeconds(metaDurMatch[1]);
+      } else if (approxMsMatch?.[1]) {
+        durationSeconds = Math.max(0, Math.round(Number(approxMsMatch[1]) / 1000));
       }
       const dateMatch = html.match(/"publishDate":"(\d{4}-\d{2}-\d{2})"/);
       if (dateMatch?.[1]) {

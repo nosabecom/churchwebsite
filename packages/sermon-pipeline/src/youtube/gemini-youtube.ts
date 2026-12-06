@@ -167,7 +167,8 @@ export async function segmentYouTubeVideoWithGemini(options: {
       `You are scanning a ${end - start}-second slice (${formatSeconds(start)} to ${formatSeconds(end)}) of a church service livestream from RCCG Cornerstone Assembly Saskatoon.`,
       `Video title: ${options.video.title}`,
       `Known Cornerstone People & Speakers:\n${directorySummary || "(empty)"}`,
-      "List the major service segments inside this slice (e.g., countdown_banner, opening_prayer, praise_worship, choir_ministration, announcements, offering, testimonies, sermon_intro, main_sermon, altar_call, benediction).",
+      "List the major service segments inside this slice (e.g., countdown_banner, sunday_school, opening_prayer, praise_worship, choir_ministration, announcements, offering, testimonies, sermon_intro, main_sermon, altar_call, benediction).",
+      "Distinguish early Sunday School teaching (usually in the first hour before Praise & Worship / Offering / Announcements) as 'sunday_school', and the main Sunday/service preaching (typically after worship/announcements and matching the video title theme) as 'main_sermon'.",
       "For each segment, report startSeconds and endSeconds RELATIVE to this slice (0 to slice length), any spoken or on-screen speaker/leader name, and a 1-sentence summary.",
       "If the video ended before this slice or ends partway through, stop at the actual end of the video (or return an empty sections list if past the end).",
       'Return ONLY JSON: {"sections": [{"startSeconds": 0, "endSeconds": 600, "kind": "praise_worship", "speakerName": null, "summary": "..."}]}',
@@ -194,28 +195,21 @@ export async function segmentYouTubeVideoWithGemini(options: {
     }
 
     const sections = scan.sections ?? [];
-    if (!knownDuration && start >= 3600 && sections.length === 0) {
+    if (!knownDuration && start >= 7200 && sections.length === 0) {
       break;
     }
 
-    let windowMaxEnd = start;
     for (const sec of sections) {
       const absStart = start + Math.max(0, Math.floor(sec.startSeconds ?? 0));
       const absEnd = Math.min(
         end,
         start + Math.max(Math.floor(sec.startSeconds ?? 0) + 15, Math.floor(sec.endSeconds ?? end - start)),
       );
-      if (absEnd > windowMaxEnd) windowMaxEnd = absEnd;
       if (absEnd > maxObservedEnd) maxObservedEnd = absEnd;
       const speakerTag = sec.speakerName ? ` | speaker: ${sec.speakerName}` : "";
       timelineEntries.push(
         `[${formatSeconds(absStart)}-${formatSeconds(absEnd)} (${absStart}s-${absEnd}s)] ${sec.kind ?? "segment"}${speakerTag}: ${(sec.summary ?? "").trim()}`,
       );
-    }
-
-    // If duration was unknown and the last reported section ended well before this window ended, we hit the end of the video.
-    if (!knownDuration && start >= 3600 && windowMaxEnd < end - 180) {
-      break;
     }
   }
 
@@ -246,6 +240,7 @@ export async function segmentYouTubeVideoWithGemini(options: {
                 timelineEntries.join("\n") || "(empty)",
                 "",
                 "Pick the exact MAIN SERMON window (sermonStartSeconds to sermonEndSeconds), the 2-3 minute introduction right before the sermon (introStartSeconds to introEndSeconds), the preacher's name if clearly evidenced, and any named contributors.",
+                "CRITICAL FOR RCCG SERVICES: Sunday livestreams frequently include an earlier Sunday School teaching in the first hour (before Praise & Worship, Choir Ministration, Announcements, and Offering) followed later by the Main Sermon (which typically matches the YouTube video title theme). NEVER choose Sunday School when a later Main Sermon exists—ALWAYS select the Main Sermon (matching the video title theme when present), spanning the full sermon through its closing prayer/altar call.",
                 "Return ONLY valid JSON:",
                 JSON.stringify(
                   {
