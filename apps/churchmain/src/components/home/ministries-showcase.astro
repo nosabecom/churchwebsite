@@ -1,8 +1,9 @@
 ---
 import { Image } from "astro:assets";
-import Prayer from "../../assets/community/prayer.jpg";
-import Fellowship from "../../assets/community/fellowship.jpg";
-import Gathering from "../../assets/community/cornerstone-gathering.jpg";
+import MinistryWomen from "../../assets/community/ministry-women.jpg";
+import MinistryMen from "../../assets/community/ministry-men.jpg";
+import MinistryYouth from "../../assets/community/ministry-youth.jpg";
+import MinistryFamily from "../../assets/community/ministry-family.jpg";
 import { serviceUnits } from "../../data/organizations";
 import ArrowIcon from "../arrow-icon.astro";
 
@@ -15,9 +16,10 @@ const circles = [
         title: "Women",
         ctaLabel: "Explore Women",
         description: "Deep sisterhood, fervent prayer, and our annual Woman Excel gathering empowering women to thrive in faith and purpose.",
-        image: Prayer,
-        alt: "Women joining hands in prayer at Cornerstone",
+        image: MinistryWomen,
+        alt: "Cornerstone Excellent Women smiling together at Woman Excel in Saskatoon",
         tone: "pine",
+        position: "50% 65%",
     },
     {
         idx: "02",
@@ -27,9 +29,10 @@ const circles = [
         title: "Men",
         ctaLabel: "Explore Men",
         description: "Authentic brotherhood, spiritual strength, and courageous leadership for men walking out their calling at home and work.",
-        image: Gathering,
-        alt: "Men and families smiling together at Cornerstone Assembly",
+        image: MinistryMen,
+        alt: "Men standing shoulder to shoulder in prayer at Cornerstone Assembly",
         tone: "sapphire",
+        position: "68% 22%",
     },
     {
         idx: "03",
@@ -39,9 +42,10 @@ const circles = [
         title: "Youth & Teens",
         ctaLabel: "Explore Youth",
         description: "Honest conversations, real friendships, creative energy, and bold faith for teenagers and young adults across Saskatoon.",
-        image: Fellowship,
-        alt: "Members smiling and laughing together around tables",
+        image: MinistryYouth,
+        alt: "Young musicians leading worship on keyboards and drums at Cornerstone Assembly",
         tone: "umber",
+        position: "48% 30%",
     },
     {
         idx: "04",
@@ -51,9 +55,10 @@ const circles = [
         title: "Children",
         ctaLabel: "Explore Children",
         description: "Joyful discovery, caring teachers, and foundational Bible stories crafted so children love coming to church every Sunday.",
-        image: Gathering,
-        alt: "Warm multi-generational congregation gathering at Cornerstone",
+        image: MinistryFamily,
+        alt: "Multi-generational congregation worshipping together at Cornerstone Assembly",
         tone: "burgundy",
+        position: "48% 18%",
     },
 ];
 ---
@@ -83,6 +88,7 @@ const circles = [
                         alt={circle.alt}
                         widths={[480, 900, 1280]}
                         sizes="(min-width: 1024px) 45vw, 100vw"
+                        style={`object-position:${circle.position};`}
                     />
                     <div class="cs-acc-panel__wash" aria-hidden="true"></div>
 
