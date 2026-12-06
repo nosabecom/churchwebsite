@@ -1139,9 +1139,15 @@ body.motion-paused .cs-motion-btn__dot {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 54% 34%;
-    filter: saturate(1.08) contrast(1.04);
+    object-position: 60% 34%;
+    filter: saturate(1.06) contrast(1.04);
     animation: cs-ken-burns 18s ease-in-out infinite alternate;
+}
+
+@media (max-width: 760px) {
+    .cs-hero__media img {
+        object-position: 76% 32%;
+    }
 }
 
 .cs-hero__clearing {
