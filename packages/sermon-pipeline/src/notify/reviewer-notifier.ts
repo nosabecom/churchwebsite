@@ -41,6 +41,30 @@ export function buildWhatsAppShareUrl(summary: PipelineDraftSummary): string {
   return `https://wa.me/?text=${encodeURIComponent(buildWhatsAppForwardText(summary))}`;
 }
 
+function sanitizeTemplateParam(value: string): string {
+  return value.replace(/[\r\n\t]+/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, 240);
+}
+
+/**
+ * Meta WhatsApp Utility Template body parameters:
+ * {{1}} Sermon title
+ * {{2}} Service type + date
+ * {{3}} Detected speaker + confidence
+ * {{4}} Sanity Studio review URL (or YouTube URL fallback)
+ */
+export function buildWhatsAppTemplateParameters(
+  summary: PipelineDraftSummary,
+): [string, string, string, string] {
+  return [
+    sanitizeTemplateParam(summary.title),
+    sanitizeTemplateParam(`${summary.serviceType} (${summary.publishedAt})`),
+    sanitizeTemplateParam(
+      `${summary.speakerDisplayName} (${Math.round(summary.speakerConfidence * 100)}%)`,
+    ),
+    sanitizeTemplateParam(summary.studioUrl ?? summary.youtubeUrl),
+  ];
+}
+
 export function formatMarkdownSummary(summaries: readonly PipelineDraftSummary[]): string {
   if (summaries.length === 0) {
     return "## Sermon Ingestion Run\n\nNo new completed service recordings found on YouTube.\n";
@@ -128,9 +152,12 @@ export interface NotificationEnv {
   resendApiKey?: string;
   emailFrom?: string;
   emailTo?: string;
+  emailReplyTo?: string;
   whatsappAccessToken?: string;
   whatsappPhoneNumberId?: string;
   whatsappRecipients?: string;
+  whatsappTemplateName?: string;
+  whatsappTemplateLang?: string;
   webhookUrl?: string;
   fetchImpl?: typeof fetch;
 }
@@ -161,9 +188,19 @@ export async function notifyReviewers(
   const resendApiKey = env.resendApiKey ?? process.env.RESEND_API_KEY;
   const emailFrom = env.emailFrom ?? process.env.SERMON_ALERT_EMAIL_FROM;
   const emailToRaw = env.emailTo ?? process.env.SERMON_ALERT_EMAIL_TO;
+  const emailReplyToRaw =
+    env.emailReplyTo ??
+    process.env.SERMON_ALERT_REPLY_TO ??
+    (emailFrom?.toLowerCase().includes("@rccgcornerstonesk.ca")
+      ? "nosa@rccgcornerstonesk.ca"
+      : undefined);
 
   if (emailFrom && emailToRaw) {
     const recipients = emailToRaw
+      .split(",")
+      .map((addr) => addr.trim())
+      .filter(Boolean);
+    const replyToAddresses = (emailReplyToRaw ?? "")
       .split(",")
       .map((addr) => addr.trim())
       .filter(Boolean);
@@ -185,6 +222,7 @@ export async function notifyReviewers(
             body: JSON.stringify({
               from: emailFrom,
               to: recipient,
+              ...(replyToAddresses.length > 0 ? { replyTo: replyToAddresses } : {}),
               subject,
               html,
               text,
@@ -207,6 +245,7 @@ export async function notifyReviewers(
           body: JSON.stringify({
             from: emailFrom,
             to: recipients,
+            ...(replyToAddresses.length > 0 ? { reply_to: replyToAddresses } : {}),
             subject: `[Sermon Review] ${summary.title} (${summary.publishedAt})`,
             html: buildReviewEmailHtml(summary),
             text: buildWhatsAppForwardText(summary),
@@ -223,6 +262,9 @@ export async function notifyReviewers(
   const waToken = env.whatsappAccessToken ?? process.env.WHATSAPP_ACCESS_TOKEN;
   const waPhoneId = env.whatsappPhoneNumberId ?? process.env.WHATSAPP_PHONE_NUMBER_ID;
   const waRecipientsRaw = env.whatsappRecipients ?? process.env.WHATSAPP_ALERT_RECIPIENTS;
+  const waTemplateName = (env.whatsappTemplateName ?? process.env.WHATSAPP_TEMPLATE_NAME)?.trim();
+  const waTemplateLang =
+    (env.whatsappTemplateLang ?? process.env.WHATSAPP_TEMPLATE_LANG)?.trim() || "en_US";
 
   if (waToken && waPhoneId && waRecipientsRaw) {
     const recipients = waRecipientsRaw
@@ -232,7 +274,31 @@ export async function notifyReviewers(
 
     for (const summary of actionable) {
       const bodyText = buildWhatsAppForwardText(summary);
+      const templateParams = buildWhatsAppTemplateParameters(summary);
       for (const recipient of recipients) {
+        const payload = waTemplateName
+          ? {
+              messaging_product: "whatsapp",
+              to: recipient,
+              type: "template",
+              template: {
+                name: waTemplateName,
+                language: { code: waTemplateLang },
+                components: [
+                  {
+                    type: "body",
+                    parameters: templateParams.map((text) => ({ type: "text", text })),
+                  },
+                ],
+              },
+            }
+          : {
+              messaging_product: "whatsapp",
+              to: recipient,
+              type: "text",
+              text: { preview_url: true, body: bodyText },
+            };
+
         const response = await fetchImpl(
           `https://graph.facebook.com/v21.0/${encodeURIComponent(waPhoneId)}/messages`,
           {
@@ -241,12 +307,7 @@ export async function notifyReviewers(
               Authorization: `Bearer ${waToken}`,
               "Content-Type": "application/json",
             },
-            body: JSON.stringify({
-              messaging_product: "whatsapp",
-              to: recipient,
-              type: "text",
-              text: { preview_url: true, body: bodyText },
-            }),
+            body: JSON.stringify(payload),
           },
         );
         if (!response.ok) {

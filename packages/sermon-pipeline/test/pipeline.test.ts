@@ -540,6 +540,11 @@ test("sends Nightmail review emails and updates speaker voice + cue memory clean
     nightmailApiKey: "nm_test_key",
     emailFrom: "Cornerstone Media <alerts@rccgcornerstonesk.ca>",
     emailTo: "media@rccgcornerstonesk.ca, pastor@rccgcornerstonesk.ca",
+    whatsappAccessToken: "wa_test_token",
+    whatsappPhoneNumberId: "9988776655",
+    whatsappRecipients: "+1 (306) 555-0199",
+    whatsappTemplateName: "sermon_review_ready",
+    whatsappTemplateLang: "en_US",
     fetchImpl: async (input, init) => {
       requests.push({
         url: String(input),
@@ -550,10 +555,29 @@ test("sends Nightmail review emails and updates speaker voice + cue memory clean
     },
   });
 
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 3);
   assert.equal(requests[0].url, "https://nightmail.dev/v1/emails/send");
-  assert.match(requests[0].body, /media@rccgcornerstonesk\.ca/);
+  const nightmailBody0 = JSON.parse(requests[0].body) as Record<string, unknown>;
+  assert.equal(nightmailBody0.to, "media@rccgcornerstonesk.ca");
+  assert.deepEqual(nightmailBody0.replyTo, ["nosa@rccgcornerstonesk.ca"]);
   assert.match(requests[1].body, /pastor@rccgcornerstonesk\.ca/);
+
+  assert.equal(requests[2].url, "https://graph.facebook.com/v21.0/9988776655/messages");
+  const waBody = JSON.parse(requests[2].body) as {
+    to: string;
+    type: string;
+    template: {
+      name: string;
+      language: { code: string };
+      components: Array<{ type: string; parameters: Array<{ text: string }> }>;
+    };
+  };
+  assert.equal(waBody.to, "13065550199");
+  assert.equal(waBody.type, "template");
+  assert.equal(waBody.template.name, "sermon_review_ready");
+  assert.equal(waBody.template.language.code, "en_US");
+  assert.equal(waBody.template.components[0].parameters[0].text, "Bring In The Sickle");
+  assert.equal(waBody.template.components[0].parameters[2].text, "Pastor Reuben Adeleye (92%)");
 
   // Speaker memory: rolling voice embedding stays L2-normalized and tracks sample count.
   const firstEnroll = mergeVoiceEmbedding(undefined, 0, [3, 4, 0, 0]);

@@ -47,13 +47,15 @@ Consistent with [`docs/sanity-foundation.md`](./sanity-foundation.md):
 - `SANITY_STUDIO_URL` (your deployed Sanity Studio URL so alerts deep-link straight to the draft)
 - `SERMON_INGEST_DATASET` (`production` once ready; defaults to `production` on scheduled runs)
 - `SERMON_ALERT_EMAIL_FROM` (e.g. `Cornerstone Media <alerts@rccgcornerstonesk.ca>`)
-- `SERMON_ALERT_EMAIL_TO` (comma-separated reviewer email addresses)
+- `SERMON_ALERT_REPLY_TO` (defaults to `nosa@rccgcornerstonesk.ca` so reviewer replies land in a real inbox)
+- `WHATSAPP_TEMPLATE_NAME` (optional approved Meta Utility Template name, e.g. `sermon_review_ready`, required for proactive alerts outside Meta's 24-hour session window — body variables: `{{1}}` Title, `{{2}}` Service & Date, `{{3}}` Speaker & Confidence, `{{4}}` Studio Review Link)
+- `WHATSAPP_TEMPLATE_LANG` (defaults to `en_US`)
 
 **Repository Secrets** (`Settings → Secrets and variables → Actions → Secrets`):
 - `SANITY_API_WRITE_TOKEN` (Sanity Editor/Write token—never expose to Astro/Vercel frontend builds)
 - `GEMINI_API_KEY` (Google AI Studio key linked to your Gemini developer credits — powers audio transcription, slicing, and editorial writing!)
 - Optional backup ASR/LLM: `GROQ_API_KEY` (free key from [console.groq.com](https://console.groq.com)) or `DEEPGRAM_API_KEY`
-- Optional email alerts: `NIGHTMAIL_API_KEY` (recommended: [nightmail.dev](https://nightmail.dev) `POST /v1/emails/send`, optional `NIGHTMAIL_API_URL` repo variable for self-hosted instances) or `RESEND_API_KEY` (free 3,000 emails/month from [resend.com](https://resend.com))
+- Optional email alerts: `NIGHTMAIL_API_KEY` (recommended: [nightmail.dev](https://nightmail.dev) `POST /v1/emails/send`, optional `NIGHTMAIL_API_URL` repo variable for self-hosted instances) or `RESEND_API_KEY` (free 3,000 emails/month from [resend.com](https://resend.com)), plus `SERMON_ALERT_EMAIL_TO` (comma-separated reviewer email addresses)
 - Optional: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALERT_RECIPIENTS` (Meta WhatsApp Cloud API direct reviewer alerts)
 - Optional: `SERMON_REVIEW_WEBHOOK_URL` (Discord/Slack/n8n/Make webhook)
 - Optional: `YOUTUBE_COOKIES_B64` (base64-encoded Netscape cookies if YouTube rate-limits CI downloads)

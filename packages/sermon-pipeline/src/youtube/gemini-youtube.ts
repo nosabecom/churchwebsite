@@ -152,12 +152,15 @@ export async function segmentYouTubeVideoWithGemini(options: {
     })
     .join("\n");
 
-  const totalDuration = options.video.durationSeconds || 7200;
+  const knownDuration = options.video.durationSeconds > 0 ? options.video.durationSeconds : 0;
+  const maxScanDuration = knownDuration || 14400; // Scan up to 4h dynamically if duration metadata is hidden.
   const windowSize = 1800; // 30-minute windows stay well within Gemini's video context cap.
 
   const timelineEntries: string[] = [];
-  for (let start = 0; start < totalDuration; start += windowSize) {
-    const end = Math.min(totalDuration, start + windowSize);
+  let maxObservedEnd = 0;
+
+  for (let start = 0; start < maxScanDuration; start += windowSize) {
+    const end = Math.min(maxScanDuration, start + windowSize);
     if (end - start < 30) break;
 
     const scanPrompt = [
@@ -166,32 +169,57 @@ export async function segmentYouTubeVideoWithGemini(options: {
       `Known Cornerstone People & Speakers:\n${directorySummary || "(empty)"}`,
       "List the major service segments inside this slice (e.g., countdown_banner, opening_prayer, praise_worship, choir_ministration, announcements, offering, testimonies, sermon_intro, main_sermon, altar_call, benediction).",
       "For each segment, report startSeconds and endSeconds RELATIVE to this slice (0 to slice length), any spoken or on-screen speaker/leader name, and a 1-sentence summary.",
+      "If the video ended before this slice or ends partway through, stop at the actual end of the video (or return an empty sections list if past the end).",
       'Return ONLY JSON: {"sections": [{"startSeconds": 0, "endSeconds": 600, "kind": "praise_worship", "speakerName": null, "summary": "..."}]}',
     ].join("\n");
 
-    const scan = await callGeminiWithYouTubePart<WindowScanRaw>({
-      apiKey: options.apiKey,
-      model,
-      youtubeUrl: options.video.url,
-      prompt: scanPrompt,
-      startOffsetSeconds: start,
-      endOffsetSeconds: end,
-      fps: 0.03,
-      fetchImpl: options.fetchImpl,
-    });
+    let scan: WindowScanRaw;
+    try {
+      scan = await callGeminiWithYouTubePart<WindowScanRaw>({
+        apiKey: options.apiKey,
+        model,
+        youtubeUrl: options.video.url,
+        prompt: scanPrompt,
+        startOffsetSeconds: start,
+        endOffsetSeconds: end,
+        fps: 0.03,
+        fetchImpl: options.fetchImpl,
+      });
+    } catch (error) {
+      // When total duration was unknown, a 400/out-of-range error past the first window means we reached the end.
+      if (!knownDuration && start > 0) {
+        break;
+      }
+      throw error;
+    }
 
-    for (const sec of scan.sections ?? []) {
+    const sections = scan.sections ?? [];
+    if (!knownDuration && start >= 3600 && sections.length === 0) {
+      break;
+    }
+
+    let windowMaxEnd = start;
+    for (const sec of sections) {
       const absStart = start + Math.max(0, Math.floor(sec.startSeconds ?? 0));
       const absEnd = Math.min(
         end,
         start + Math.max(Math.floor(sec.startSeconds ?? 0) + 15, Math.floor(sec.endSeconds ?? end - start)),
       );
+      if (absEnd > windowMaxEnd) windowMaxEnd = absEnd;
+      if (absEnd > maxObservedEnd) maxObservedEnd = absEnd;
       const speakerTag = sec.speakerName ? ` | speaker: ${sec.speakerName}` : "";
       timelineEntries.push(
         `[${formatSeconds(absStart)}-${formatSeconds(absEnd)} (${absStart}s-${absEnd}s)] ${sec.kind ?? "segment"}${speakerTag}: ${(sec.summary ?? "").trim()}`,
       );
     }
+
+    // If duration was unknown and the last reported section ended well before this window ended, we hit the end of the video.
+    if (!knownDuration && start >= 3600 && windowMaxEnd < end - 180) {
+      break;
+    }
   }
+
+  const totalDuration = knownDuration || Math.max(maxObservedEnd, 3600);
 
   // Synthesize exact sermon boundaries and speaker/contributor windows from the scanned timeline.
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
