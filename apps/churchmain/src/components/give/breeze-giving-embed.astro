@@ -1,0 +1,69 @@
+---
+import ArrowIcon from "../arrow-icon.astro";
+import { CHURCH_LINKS } from "../../data/church-links";
+
+const configuredUrl = import.meta.env.PUBLIC_BREEZE_GIVING_URL?.trim();
+let portalUrl: string = CHURCH_LINKS.giving.breezeOnlineUrl;
+let subdomain: string = CHURCH_LINKS.giving.breezeSubdomain;
+
+if (configuredUrl) {
+    try {
+        const parsed = new URL(configuredUrl);
+        const subdomainMatch = /^([a-z0-9-]+)\.breezechms\.com$/i.exec(parsed.hostname);
+        if (parsed.protocol === "https:" && subdomainMatch && parsed.pathname.startsWith("/give/")) {
+            portalUrl = parsed.toString();
+            subdomain = subdomainMatch[1];
+        }
+    } catch {
+        // Invalid environment override falls back to Cornerstone's official Breeze giving URL.
+    }
+}
+---
+
+<article class="give-option give-option--breeze" aria-labelledby="online-give-heading" data-animate data-spotlight>
+    <div class="give-breeze__header">
+        <div>
+            <span class="detail-label">Online giving · BreezeChMS</span>
+            <h2 id="online-give-heading">Give online securely</h2>
+        </div>
+        <a class="cs-inline-arrow" href={portalUrl} target="_blank" rel="noreferrer">
+            <span>Open in new tab</span>
+            <ArrowIcon />
+        </a>
+    </div>
+
+    <p class="give-breeze__intro">
+        Give a one-time or recurring tithe, offering, or designated gift directly through RCCG Cornerstone Assembly’s
+        official BreezeChMS portal. Gifts are logged automatically for your annual Canadian CRA charitable tax receipt.
+    </p>
+
+    <div class="give-breeze__frame">
+        <div
+            id="breeze_giving_embed"
+            class="give-breeze__embed"
+            data-subdomain={subdomain}
+            data-width="100%"
+            data-background_color="ffffff"
+            data-text_color="0f1f1a"
+            data-donate_button_background_color="16376b"
+            data-donate_button_text_color="ffffff"
+        >
+            <div class="give-breeze__fallback">
+                <p>If the embedded giving form doesn’t appear below, you can complete your gift directly on BreezeChMS:</p>
+                <a class="cs-btn cs-btn--amber" href={portalUrl} target="_blank" rel="noreferrer" data-magnetic>
+                    <span>Open Breeze giving portal</span>
+                    <span class="cs-btn__arrow"><ArrowIcon /></span>
+                </a>
+            </div>
+        </div>
+        <script is:inline src="https://www.breezechms.com/js/give.js" defer></script>
+    </div>
+
+    <div class="give-breeze__footer">
+        <p>
+            <strong>Tax receipts &amp; recurring gifts:</strong> Official CRA charitable donation receipts are issued
+            through BreezeChMS. Need to update a recurring gift or download your statement?{" "}
+            <a href={portalUrl} target="_blank" rel="noreferrer">Sign in on the Breeze giving portal</a>.
+        </p>
+    </div>
+</article>
