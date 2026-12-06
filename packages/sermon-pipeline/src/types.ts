@@ -15,6 +15,7 @@ export type ContributorRole =
   | "Special Ministration";
 
 export type TranscriptSource =
+  | "gemini_audio"
   | "groq_whisper"
   | "deepgram"
   | "youtube_captions_fallback"

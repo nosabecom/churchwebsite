@@ -40,6 +40,7 @@ export const sermonAutomation = defineType({
       readOnly: true,
       options: {
         list: [
+          {title: 'Gemini Audio', value: 'gemini_audio'},
           {title: 'Groq Whisper', value: 'groq_whisper'},
           {title: 'Deepgram Nova', value: 'deepgram'},
           {title: 'YouTube captions fallback', value: 'youtube_captions_fallback'},

@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+
 import type { SanityClient } from "@sanity/client";
 
-import { buildWhisperPrompt, stitchChunkCues } from "../src/asr/provider.js";
+import { buildWhisperPrompt, GeminiAudioProvider, stitchChunkCues } from "../src/asr/provider.js";
 import { attributeSpeakersAndContributors, matchPeopleByText } from "../src/attribution/speaker-attributor.js";
 import {
   averageNormalizedEmbeddings,
@@ -16,7 +20,7 @@ import {
   isVerbatimInTranscript,
 } from "../src/extraction/grounded-extractor.js";
 import type { LlmProvider } from "../src/llm/provider.js";
-import { parseJsonObjectFromText } from "../src/llm/provider.js";
+import { createLlmProvidersFromEnv, parseJsonObjectFromText } from "../src/llm/provider.js";
 import {
   buildWhatsAppShareUrl,
   formatMarkdownSummary,
@@ -423,4 +427,74 @@ test("writes deterministic Sanity drafts, skips locked docs, and sends Email + W
   assert.match(calledUrls[1], /graph\.facebook\.com/);
   assert.match(buildWhatsAppShareUrl(summary), /^https:\/\/wa\.me\/\?text=/);
   assert.match(formatMarkdownSummary([summary]), /Built on the Rock/);
+});
+
+test("transcribes audio chunks via GeminiAudioProvider and tiers fast vs editorial models", async () => {
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), "gemini-audio-test-"));
+  const chunkPath = path.join(tmpDir, "chunk-000.ogg");
+  await writeFile(chunkPath, Buffer.from("fake-ogg-audio-bytes"));
+
+  let capturedUrl = "";
+  let capturedBody = "";
+
+  try {
+    const provider = new GeminiAudioProvider({
+      apiKey: "test-gemini-key",
+      model: "gemini-3.8-flash",
+      fetchImpl: async (input, init) => {
+        capturedUrl = String(input);
+        capturedBody = String(init?.body ?? "");
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        segments: [
+                          { startSeconds: 2, endSeconds: 25, text: "Good morning Cornerstone Assembly." },
+                          { startSeconds: 25, endSeconds: 50, text: "Open your Bibles to Matthew 7." },
+                        ],
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      },
+    });
+
+    const result = await provider.transcribeChunks(
+      [{ filePath: chunkPath, startSeconds: 2400, endSeconds: 3300 }],
+      { speakerNames: ["Pastor Reuben Adeleye"] },
+    );
+
+    assert.equal(result.source, "gemini_audio");
+    assert.match(capturedUrl, /models\/gemini-3\.8-flash:generateContent/);
+    assert.match(capturedBody, /audio\/ogg/);
+    assert.match(capturedBody, /Pastor Reuben Adeleye/);
+    assert.equal(result.cues.length, 2);
+    assert.equal(result.cues[0].startSeconds, 2402);
+    assert.equal(result.cues[1].text, "Open your Bibles to Matthew 7.");
+  } finally {
+    await rm(tmpDir, { recursive: true, force: true });
+  }
+
+  const prevGemini = process.env.GEMINI_API_KEY;
+  const prevGroq = process.env.GROQ_API_KEY;
+  process.env.GEMINI_API_KEY = "test-key";
+  delete process.env.GROQ_API_KEY;
+  try {
+    const pair = createLlmProvidersFromEnv();
+    assert.equal(pair.fast.name, "gemini:gemini-3.8-flash");
+    assert.equal(pair.editorial.name, "gemini:gemini-4-neon->gemini:gemini-3.8-flash");
+  } finally {
+    if (prevGemini === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevGemini;
+    if (prevGroq !== undefined) process.env.GROQ_API_KEY = prevGroq;
+  }
 });

@@ -133,15 +133,17 @@ export async function extractGroundedSermonContent(options: {
   const activeSeriesList = seriesCatalog.map((s) => `- ${s.title}`).join("\n");
 
   const systemPrompt = [
-    "You are an editorial assistant for RCCG Cornerstone Assembly Saskatoon.",
+    "You are the church editor for RCCG Cornerstone Assembly Saskatoon.",
     "Extract structured sermon notes STRICTLY grounded in the provided sermon transcript.",
-    "Rules:",
+    "Grounding & anti-slop writing rules:",
     "1. NEVER invent scriptures, quotes, points, or claims not actually spoken in the transcript.",
-    "2. The `quote` MUST be an EXACT verbatim sentence or phrase copied directly from the transcript.",
-    "3. Use the sermon title announced by the preacher (or in the YouTube title if specific) rather than generic labels like 'Sunday Service'.",
-    "4. Only include scriptures in `keyScriptures` that were genuinely read or referenced in the sermon, with their sermon-relative timestampSeconds.",
-    "5. Provide 3 to 5 clear `keyPoints` actually taught by the preacher.",
-    "6. Return valid JSON only.",
+    "2. Write in clear, warm, direct human prose—the way a thoughtful church communications editor writes. NEVER use generic AI filler or clichés (ban phrases like 'delves into', 'in today's fast-paced world', 'serves as a powerful reminder', 'testament to', 'tapestry', 'navigating life's storms', 'unpacking', 'transformative journey').",
+    "3. Reflect the preacher's actual phrasing, theology, concrete examples, and biblical focus.",
+    "4. The `quote` MUST be an EXACT verbatim sentence or memorable line copied directly from the transcript (pick a line with real spiritual weight, not a greeting or housekeeping remark).",
+    "5. Use the exact sermon title announced by the preacher (or from the YouTube title if specific) rather than generic labels like 'Sunday Service'.",
+    "6. Only include scriptures in `keyScriptures` that were genuinely read or referenced in the sermon, with their sermon-relative timestampSeconds.",
+    "7. Provide 3 to 5 crisp, specific `keyPoints` that capture the preacher's actual teaching—each point should be one clean sentence.",
+    "8. Return valid JSON only.",
   ].join(" ");
 
   const userPrompt = [

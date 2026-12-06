@@ -10,7 +10,7 @@ import {
   rankVoiceMatches,
 } from "./attribution/voice-matcher.js";
 import { extractGroundedSermonContent } from "./extraction/grounded-extractor.js";
-import { createLlmProviderFromEnv } from "./llm/provider.js";
+import { createLlmProvidersFromEnv } from "./llm/provider.js";
 import { formatMarkdownSummary, notifyReviewers } from "./notify/reviewer-notifier.js";
 import {
   createPipelineSanityClient,
@@ -38,6 +38,7 @@ import {
 } from "./youtube/audio-source.js";
 import { fetchYouTubeAutoCaptions } from "./youtube/captions.js";
 import {
+  fetchChannelBackfillEntries,
   fetchChannelRssEntries,
   fetchVideoMetadata,
   isEligibleServiceVideo,
@@ -50,6 +51,7 @@ interface CliArgs {
   channelId?: string;
   limit: number;
   personFilter?: string;
+  backfill: boolean;
   force: boolean;
   dryRun: boolean;
 }
@@ -59,6 +61,7 @@ function parseCliArgs(argv: string[]): CliArgs {
   const parsed: CliArgs = {
     command,
     limit: 5,
+    backfill: false,
     force: false,
     dryRun: false,
   };
@@ -75,6 +78,8 @@ function parseCliArgs(argv: string[]): CliArgs {
       parsed.limit = Math.max(1, Number(rest[++i] ?? "5") || 5);
     } else if (arg === "--person") {
       parsed.personFilter = rest[++i];
+    } else if (arg === "--backfill") {
+      parsed.backfill = true;
     } else if (arg === "--force") {
       parsed.force = true;
     } else if (arg === "--dry-run") {
@@ -131,10 +136,12 @@ async function processSingleVideo(options: {
       return null;
     }
 
-    const llm = createLlmProviderFromEnv();
+    const llms = createLlmProvidersFromEnv();
     const asr = createTranscriptionProviderFromEnv();
 
-    console.log(`Processing ${youtubeId}: "${video.title}" (${video.publishedAt})`);
+    console.log(
+      `Processing ${youtubeId}: "${video.title}" (${video.publishedAt}) [asr=${asr?.name ?? "captions"}, fast=${llms.fast.name}, editorial=${llms.editorial.name}]`,
+    );
 
     // Step 1: Fetch free YouTube auto-captions first for zero-cost sermon slicing.
     const captionCues = await fetchYouTubeAutoCaptions(youtubeId, workDir, cookiesFilePath);
@@ -177,7 +184,7 @@ async function processSingleVideo(options: {
     const segmentation = await segmentChurchLivestream({
       video,
       cues: timelineForSlicing,
-      llm,
+      llm: llms.fast,
     });
     console.log(
       `  Sermon segment: ${segmentation.sermonStartSeconds}s -> ${segmentation.sermonEndSeconds}s (${segmentation.serviceType})`,
@@ -284,17 +291,17 @@ async function processSingleVideo(options: {
       primaryVoiceMatches,
       contributorWindows: segmentation.contributorWindows,
       contributorVoiceMatches,
-      llm,
+      llm: llms.fast,
     });
     attribution.warnings.push(...pipelineWarnings);
 
-    // Step 7: Strictly transcript-grounded sermon extraction.
+    // Step 7: Strictly transcript-grounded sermon extraction using the editorial model.
     const extracted = await extractGroundedSermonContent({
       video,
       sermonCues: sermonCues.length > 0 ? sermonCues : sermonAndIntroCues,
       sermonStartSeconds: segmentation.sermonStartSeconds,
       seriesCatalog,
-      llm,
+      llm: llms.editorial,
     });
 
     // Step 8: Write Sanity Draft (never auto-publishes; respects lockFromAutomation).
@@ -427,8 +434,12 @@ async function main(): Promise<void> {
     if (summary) summaries.push(summary);
   } else {
     const channelId = args.channelId || process.env.YOUTUBE_CHANNEL_ID || DEFAULT_CHANNEL_ID;
-    const entries = await fetchChannelRssEntries({ channelId, maxResults: args.limit });
-    console.log(`Checked YouTube RSS for ${channelId}: ${entries.length} recent video(s).`);
+    const entries = args.backfill
+      ? await fetchChannelBackfillEntries({ channelId, maxResults: args.limit })
+      : await fetchChannelRssEntries({ channelId, maxResults: args.limit });
+    console.log(
+      `Checked YouTube ${args.backfill ? "channel backfill (/streams + /videos)" : "RSS"} for ${channelId}: ${entries.length} video(s).`,
+    );
 
     for (const entry of entries) {
       const summary = await processSingleVideo({

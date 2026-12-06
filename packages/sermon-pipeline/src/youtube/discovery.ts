@@ -86,6 +86,83 @@ export async function fetchChannelRssEntries(
   return options.maxResults ? entries.slice(0, options.maxResults) : entries;
 }
 
+interface FlatPlaylistEntry {
+  id?: string;
+  title?: string;
+  upload_date?: string;
+  duration?: number;
+}
+
+/**
+ * Lists videos across both the channel's /streams and /videos tabs using yt-dlp --flat-playlist
+ * so full-channel backfills can reach past YouTube RSS's 15-video cap.
+ */
+export async function fetchChannelBackfillEntries(
+  options: DiscoveryOptions = {},
+): Promise<RssEntry[]> {
+  const channelId = options.channelId || process.env.YOUTUBE_CHANNEL_ID || DEFAULT_CHANNEL_ID;
+  const limit = options.maxResults ?? 25;
+  const tabUrls = [
+    `https://www.youtube.com/channel/${encodeURIComponent(channelId)}/streams`,
+    `https://www.youtube.com/channel/${encodeURIComponent(channelId)}/videos`,
+  ];
+
+  const seen = new Set<string>();
+  const collected: RssEntry[] = [];
+
+  for (const tabUrl of tabUrls) {
+    const args = [
+      "--flat-playlist",
+      "--dump-json",
+      "--playlist-end",
+      String(limit),
+      "--no-warnings",
+      ...(options.cookiesFilePath ? ["--cookies", options.cookiesFilePath] : []),
+      tabUrl,
+    ];
+
+    try {
+      const { stdout } = await execFileAsync("yt-dlp", args, {
+        maxBuffer: 16 * 1024 * 1024,
+      });
+      for (const line of stdout.split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        let row: FlatPlaylistEntry;
+        try {
+          row = JSON.parse(trimmed) as FlatPlaylistEntry;
+        } catch {
+          continue;
+        }
+        if (!row.id) continue;
+        let youtubeId: string;
+        try {
+          youtubeId = extractYoutubeId(row.id);
+        } catch {
+          continue;
+        }
+        if (seen.has(youtubeId)) continue;
+        if (typeof row.duration === "number" && row.duration > 0 && row.duration < (options.minDurationSeconds ?? 900)) {
+          continue;
+        }
+        seen.add(youtubeId);
+        collected.push({
+          youtubeId,
+          title: (row.title || "").trim(),
+          publishedAt: parseUploadDate(row.upload_date),
+          url: `https://www.youtube.com/watch?v=${youtubeId}`,
+        });
+      }
+    } catch (error) {
+      console.warn(
+        `Could not list tab ${tabUrl}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  return collected.slice(0, limit);
+}
+
 export function isEligibleServiceVideo(
   candidate: YouTubeVideoCandidate,
   minDurationSeconds = 900,

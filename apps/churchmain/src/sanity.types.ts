@@ -160,7 +160,11 @@ export type SermonAutomation = {
   reviewStatus?: "needs_review" | "needs_speaker" | "approved";
   lockFromAutomation?: boolean;
   transcriptSource?:
-    "groq_whisper" | "deepgram" | "youtube_captions_fallback" | "manual";
+    | "gemini_audio"
+    | "groq_whisper"
+    | "deepgram"
+    | "youtube_captions_fallback"
+    | "manual";
   youtubeVideoUrl?: string;
   youtubeTitle?: string;
   speakerConfidence?: number;

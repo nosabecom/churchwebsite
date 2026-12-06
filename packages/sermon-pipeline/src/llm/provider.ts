@@ -34,15 +34,19 @@ interface GeminiResponse {
   }>;
 }
 
+export const DEFAULT_GEMINI_FAST_MODEL = "gemini-3.8-flash";
+export const DEFAULT_GEMINI_EDITORIAL_MODEL = "gemini-4-neon";
+
 export class GeminiLlmProvider implements LlmProvider {
-  readonly name = "gemini";
+  readonly name: string;
   private readonly apiKey: string;
   private readonly model: string;
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: { apiKey: string; model?: string; fetchImpl?: typeof fetch }) {
     this.apiKey = options.apiKey;
-    this.model = options.model || process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    this.model = options.model || process.env.GEMINI_FAST_MODEL || process.env.GEMINI_MODEL || DEFAULT_GEMINI_FAST_MODEL;
+    this.name = `gemini:${this.model}`;
     this.fetchImpl = options.fetchImpl ?? fetch;
   }
 
@@ -164,31 +168,68 @@ export class FallbackLlmProvider implements LlmProvider {
   }
 }
 
-export function createLlmProviderFromEnv(): LlmProvider {
+export interface LlmProviderPair {
+  /** Fast model for full-service section slicing and speaker intro cues. */
+  fast: LlmProvider;
+  /** High-craft editorial model for sermon titles, summaries, takeaways, and chapters. */
+  editorial: LlmProvider;
+}
+
+export function createLlmProvidersFromEnv(): LlmProviderPair {
   const preferred = (process.env.LLM_PROVIDER || "gemini").toLowerCase();
-  const providers: LlmProvider[] = [];
+  const fastModel =
+    process.env.GEMINI_FAST_MODEL || process.env.GEMINI_MODEL || DEFAULT_GEMINI_FAST_MODEL;
+  const editorialModel =
+    process.env.GEMINI_EDITORIAL_MODEL || DEFAULT_GEMINI_EDITORIAL_MODEL;
+
+  const fastProviders: LlmProvider[] = [];
+  const editorialProviders: LlmProvider[] = [];
 
   if (preferred === "groq") {
     if (process.env.GROQ_API_KEY) {
-      providers.push(new GroqLlmProvider({ apiKey: process.env.GROQ_API_KEY }));
+      fastProviders.push(new GroqLlmProvider({ apiKey: process.env.GROQ_API_KEY }));
+      editorialProviders.push(new GroqLlmProvider({ apiKey: process.env.GROQ_API_KEY }));
     }
     if (process.env.GEMINI_API_KEY) {
-      providers.push(new GeminiLlmProvider({ apiKey: process.env.GEMINI_API_KEY }));
+      fastProviders.push(new GeminiLlmProvider({ apiKey: process.env.GEMINI_API_KEY, model: fastModel }));
+      editorialProviders.push(
+        new GeminiLlmProvider({ apiKey: process.env.GEMINI_API_KEY, model: editorialModel }),
+        new GeminiLlmProvider({ apiKey: process.env.GEMINI_API_KEY, model: fastModel }),
+      );
     }
   } else {
     if (process.env.GEMINI_API_KEY) {
-      providers.push(new GeminiLlmProvider({ apiKey: process.env.GEMINI_API_KEY }));
+      fastProviders.push(new GeminiLlmProvider({ apiKey: process.env.GEMINI_API_KEY, model: fastModel }));
+      if (editorialModel !== fastModel) {
+        editorialProviders.push(
+          new GeminiLlmProvider({ apiKey: process.env.GEMINI_API_KEY, model: editorialModel }),
+        );
+      }
+      editorialProviders.push(
+        new GeminiLlmProvider({ apiKey: process.env.GEMINI_API_KEY, model: fastModel }),
+      );
     }
     if (process.env.GROQ_API_KEY) {
-      providers.push(new GroqLlmProvider({ apiKey: process.env.GROQ_API_KEY }));
+      fastProviders.push(new GroqLlmProvider({ apiKey: process.env.GROQ_API_KEY }));
+      editorialProviders.push(new GroqLlmProvider({ apiKey: process.env.GROQ_API_KEY }));
     }
   }
 
-  if (providers.length === 0) {
+  if (fastProviders.length === 0) {
     throw new Error(
-      "Missing LLM credentials: set GEMINI_API_KEY (recommended free tier) and/or GROQ_API_KEY.",
+      "Missing LLM credentials: set GEMINI_API_KEY (recommended) and/or GROQ_API_KEY.",
     );
   }
 
-  return providers.length === 1 ? providers[0] : new FallbackLlmProvider(providers);
+  return {
+    fast: fastProviders.length === 1 ? fastProviders[0] : new FallbackLlmProvider(fastProviders),
+    editorial:
+      editorialProviders.length === 1
+        ? editorialProviders[0]
+        : new FallbackLlmProvider(editorialProviders),
+  };
+}
+
+export function createLlmProviderFromEnv(): LlmProvider {
+  return createLlmProvidersFromEnv().fast;
 }

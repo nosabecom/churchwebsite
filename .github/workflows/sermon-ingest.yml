@@ -26,10 +26,15 @@ on:
           - development
           - production
       limit:
-        description: "Max recent RSS videos to inspect (when youtube_url is blank)"
+        description: "Max videos to inspect (when youtube_url is blank)"
         required: false
-        default: "3"
+        default: "5"
         type: string
+      backfill:
+        description: "Scan full channel /streams and /videos tabs beyond YouTube RSS's 15-video cap"
+        required: false
+        default: false
+        type: boolean
       force:
         description: "Re-process existing unlocked drafts"
         required: false
@@ -57,8 +62,11 @@ jobs:
       SANITY_DATASET: ${{ inputs.dataset || vars.SERMON_INGEST_DATASET || 'production' }}
       SANITY_STUDIO_URL: ${{ vars.SANITY_STUDIO_URL }}
       YOUTUBE_CHANNEL_ID: ${{ vars.YOUTUBE_CHANNEL_ID || 'UCSvlSXrjnM1qrsmel8StUWQ' }}
-      ASR_PROVIDER: ${{ vars.ASR_PROVIDER || 'groq' }}
+      ASR_PROVIDER: ${{ vars.ASR_PROVIDER || 'gemini' }}
       LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
+      GEMINI_AUDIO_MODEL: ${{ vars.GEMINI_AUDIO_MODEL || 'gemini-3.8-flash' }}
+      GEMINI_FAST_MODEL: ${{ vars.GEMINI_FAST_MODEL || 'gemini-3.8-flash' }}
+      GEMINI_EDITORIAL_MODEL: ${{ vars.GEMINI_EDITORIAL_MODEL || 'gemini-4-neon' }}
       SANITY_API_WRITE_TOKEN: ${{ secrets.SANITY_API_WRITE_TOKEN }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -111,7 +119,8 @@ jobs:
         env:
           INPUT_YOUTUBE_URL: ${{ inputs.youtube_url }}
           INPUT_AUDIO_URL: ${{ inputs.audio_url }}
-          INPUT_LIMIT: ${{ inputs.limit || '3' }}
+          INPUT_LIMIT: ${{ inputs.limit || '5' }}
+          INPUT_BACKFILL: ${{ inputs.backfill }}
           INPUT_FORCE: ${{ inputs.force }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
@@ -122,6 +131,9 @@ jobs:
             fi
           else
             ARGS=(ingest --limit "$INPUT_LIMIT")
+            if [ "$INPUT_BACKFILL" = "true" ]; then
+              ARGS+=(--backfill)
+            fi
           fi
 
           if [ "$INPUT_FORCE" = "true" ]; then

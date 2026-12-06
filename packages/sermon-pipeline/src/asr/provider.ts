@@ -1,8 +1,11 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { parseJsonObjectFromText } from "../llm/provider.js";
 import type { TimedCue, TranscriptSource } from "../types.js";
 import type { AudioChunk } from "../youtube/audio-source.js";
+
+export const DEFAULT_GEMINI_AUDIO_MODEL = "gemini-3.8-flash";
 
 export interface TranscriptionContext {
   speakerNames: string[];
@@ -219,11 +222,137 @@ export class DeepgramProvider implements TranscriptionProvider {
   }
 }
 
-export function createTranscriptionProviderFromEnv(): TranscriptionProvider | null {
-  const preferred = (process.env.ASR_PROVIDER || "groq").toLowerCase();
+interface GeminiAudioSegment {
+  startSeconds?: number;
+  endSeconds?: number;
+  text?: string;
+}
 
+interface GeminiAudioTranscriptPayload {
+  segments?: GeminiAudioSegment[];
+}
+
+interface GeminiAudioApiResponse {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{ text?: string }>;
+    };
+  }>;
+}
+
+/**
+ * Native Gemini multimodal audio transcription using inline base64 Opus chunks
+ * (< 5 MB per 15-minute chunk, well within Gemini's 20 MB inline limit).
+ * Lets the entire pipeline run on a single GEMINI_API_KEY.
+ */
+export class GeminiAudioProvider implements TranscriptionProvider {
+  readonly name: TranscriptSource = "gemini_audio";
+  private readonly apiKey: string;
+  private readonly model: string;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(options: { apiKey: string; model?: string; fetchImpl?: typeof fetch }) {
+    this.apiKey = options.apiKey;
+    this.model = options.model || process.env.GEMINI_AUDIO_MODEL || DEFAULT_GEMINI_AUDIO_MODEL;
+    this.fetchImpl = options.fetchImpl ?? fetch;
+  }
+
+  async transcribeChunks(
+    chunks: AudioChunk[],
+    context: TranscriptionContext,
+  ): Promise<TranscriptionResult> {
+    const vocabHint = buildWhisperPrompt(context.speakerNames);
+    const chunkOutputs: Array<{ chunkStart: number; cues: TimedCue[] }> = [];
+
+    for (const chunk of chunks) {
+      const buffer = await readFile(chunk.filePath);
+      const chunkDuration = Math.max(1, Math.round(chunk.endSeconds - chunk.startSeconds));
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+
+      const prompt = [
+        "Transcribe the spoken words in this church sermon audio clip VERBATIM in English.",
+        `Context & proper nouns to spell accurately: ${vocabHint}`,
+        `The audio clip is ${chunkDuration} seconds long (from 0s to ${chunkDuration}s).`,
+        "Do NOT summarize, paraphrase, or skip sentences. Ignore purely instrumental music; keep spoken prayers, introductions, scripture readings, and preaching verbatim.",
+        "Group spoken sentences into clean ~20-45 second segments with accurate startSeconds and endSeconds relative to the start of this clip (0 to clip length).",
+        'Return ONLY valid JSON: {"segments": [{"startSeconds": 0, "endSeconds": 32, "text": "..."}]}',
+      ].join("\n");
+
+      const response = await this.fetchImpl(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [
+                {
+                  inlineData: {
+                    mimeType: "audio/ogg",
+                    data: buffer.toString("base64"),
+                  },
+                },
+                { text: prompt },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0,
+            responseMimeType: "application/json",
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        const body = await response.text().catch(() => "");
+        throw new Error(
+          `Gemini audio transcription failed (${response.status}): ${body.slice(0, 300)}`,
+        );
+      }
+
+      const payload = (await response.json()) as GeminiAudioApiResponse;
+      const rawText =
+        payload.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+      const parsed = parseJsonObjectFromText<GeminiAudioTranscriptPayload>(rawText);
+
+      const cues: TimedCue[] = (parsed.segments ?? [])
+        .map((segment) => ({
+          startSeconds: Math.max(0, Math.min(chunkDuration, Number(segment.startSeconds ?? 0))),
+          endSeconds: Math.max(
+            0,
+            Math.min(
+              chunkDuration,
+              Number(segment.endSeconds ?? Number(segment.startSeconds ?? 0) + 15),
+            ),
+          ),
+          text: (segment.text ?? "").trim(),
+        }))
+        .filter((cue) => cue.text.length > 0);
+
+      chunkOutputs.push({ chunkStart: chunk.startSeconds, cues });
+    }
+
+    return {
+      source: this.name,
+      cues: stitchChunkCues(chunkOutputs),
+    };
+  }
+}
+
+export function createTranscriptionProviderFromEnv(): TranscriptionProvider | null {
+  const preferred = (process.env.ASR_PROVIDER || "gemini").toLowerCase();
+
+  if (preferred === "gemini" && process.env.GEMINI_API_KEY) {
+    return new GeminiAudioProvider({ apiKey: process.env.GEMINI_API_KEY });
+  }
+  if (preferred === "groq" && process.env.GROQ_API_KEY) {
+    return new GroqWhisperProvider({ apiKey: process.env.GROQ_API_KEY });
+  }
   if (preferred === "deepgram" && process.env.DEEPGRAM_API_KEY) {
     return new DeepgramProvider({ apiKey: process.env.DEEPGRAM_API_KEY });
+  }
+  if (process.env.GEMINI_API_KEY) {
+    return new GeminiAudioProvider({ apiKey: process.env.GEMINI_API_KEY });
   }
   if (process.env.GROQ_API_KEY) {
     return new GroqWhisperProvider({ apiKey: process.env.GROQ_API_KEY });
