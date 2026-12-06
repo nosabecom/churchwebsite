@@ -112,6 +112,8 @@ pnpm dev:studio
 pnpm schema:extract
 pnpm typegen
 pnpm typegen:check
+pnpm --filter @churchwebsite/churchmain check
+pnpm --filter @churchwebsite/churchmain test
 pnpm build:studio
 pnpm build:churchmain
 pnpm build:womanexcel
@@ -122,6 +124,19 @@ pnpm build
 the same complete generated contract to `apps/churchmain/src/sanity.types.ts` and
 `apps/womanexcel/src/sanity.types.ts`. Commit both files whenever either schema or query changes. The
 intermediate `apps/studio/schema.json` file is intentionally ignored.
+
+Church Main's `check` command validates TypeScript in both `.ts` and `.astro` files. Its `test`
+command checks image crop dimensions, hotspot delivery, speaker portrait crops, missing-asset
+fallbacks, and production client configuration with local fixtures; no Sanity credentials or API
+requests are required. Both commands run automatically during Church Main builds (and in CI).
+
+For a visual image check, run `pnpm dev:churchmain` and `pnpm dev:studio` with the development
+configuration. Publish a newsletter cover image or sermon speaker portrait with an asymmetric crop
+and an off-center hotspot, then check the newsletter index/detail pages and sermon detail page at
+desktop and mobile widths. Detail images should retain their cropped aspect ratio, cover cards and
+speaker portraits should follow the hotspot, body images with a missing asset show “Image
+unavailable” while keeping informative alt text, newsletters without a cover keep their title
+fallback, and speakers without a portrait fall back to an initials badge.
 
 ## Newsletter publishing
 

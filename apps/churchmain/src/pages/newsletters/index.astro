@@ -64,6 +64,7 @@ const coverThemes = [
                                     width={latest.coverImage.width}
                                     height={latest.coverImage.height}
                                     class="absolute inset-0 h-full w-full object-cover"
+                                    style={{ objectPosition: latest.coverImage.objectPosition }}
                                     fetchpriority="high"
                                 />
                             ) : (
@@ -133,7 +134,7 @@ const coverThemes = [
                                         <article class="cs-issue-cover">
                                             {entry.coverImage ? (
                                                 <>
-                                                    <img src={entry.coverImage.url} alt={entry.coverImage.alt} width={entry.coverImage.width} height={entry.coverImage.height} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+                                                    <img src={entry.coverImage.url} alt={entry.coverImage.alt} width={entry.coverImage.width} height={entry.coverImage.height} loading="lazy" class="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: entry.coverImage.objectPosition }} />
                                                     <div class="absolute inset-0 bg-gradient-to-b from-[#0a1714]/15 via-[#0a1714]/25 to-[#0a1714]/92"></div>
                                                 </>
                                             ) : (

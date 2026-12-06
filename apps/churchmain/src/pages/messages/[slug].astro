@@ -12,6 +12,17 @@ export async function getStaticPaths() {
 }
 
 const { message } = Astro.props as { message: Message };
+
+const HONORIFIC_PREFIX =
+    /^(?:pastor|minister|evangelist|deaconess|deacon|brother|sister|guest)\s+/i;
+const speakerInitials = message.speaker
+    .replace(HONORIFIC_PREFIX, "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("") || "CA";
 ---
 
 <Layout
@@ -70,13 +81,37 @@ const { message } = Astro.props as { message: Message };
             <div class="cs-shell grid gap-10">
                 <div class="cs-meta-strip" data-animate>
                     <div class="cs-meta-strip__item">
-                        <span>Speaker</span>
-                        <strong>{message.speaker}</strong>
-                        {message.speakerProfile.role && (
-                            <span class="mt-0.5 block text-xs" style="color:var(--ink-muted); text-transform:none; letter-spacing:0;">
-                                {message.speakerProfile.role}
-                            </span>
-                        )}
+                        <div class="flex items-center gap-3.5">
+                            {message.speakerProfile.photoUrl ? (
+                                <img
+                                    src={message.speakerProfile.photoUrl}
+                                    alt={message.speakerProfile.photoAlt ?? ""}
+                                    width={message.speakerProfile.photoWidth}
+                                    height={message.speakerProfile.photoHeight}
+                                    loading="lazy"
+                                    decoding="async"
+                                    class="size-12 shrink-0 rounded-full border border-black/10 object-cover"
+                                    style={{ objectPosition: message.speakerProfile.photoObjectPosition }}
+                                />
+                            ) : (
+                                <div
+                                    aria-hidden="true"
+                                    class="grid size-12 shrink-0 place-items-center rounded-full border border-black/10 bg-[#f4f6f3] text-sm font-bold"
+                                    style="font-family:var(--font-display); color:var(--sanctuary);"
+                                >
+                                    {speakerInitials}
+                                </div>
+                            )}
+                            <div>
+                                <span>Speaker</span>
+                                <strong>{message.speaker}</strong>
+                                {message.speakerProfile.role && (
+                                    <span class="mt-0.5 block text-xs" style="color:var(--ink-muted); text-transform:none; letter-spacing:0;">
+                                        {message.speakerProfile.role}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
                     </div>
                     <div class="cs-meta-strip__item">
                         <span>{message.serviceType}</span>
