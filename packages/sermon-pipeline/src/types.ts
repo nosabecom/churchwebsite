@@ -56,8 +56,13 @@ export interface DirectoryPerson {
   ministryRoles: string[];
   isGuest: boolean;
   aliases: string[];
+  learnedAliases: string[];
+  speakingCues: string[];
+  recentTopics: string[];
+  enrolledSermonIds: string[];
   voiceReferenceClips: VoiceReferenceClip[];
   voiceEmbedding?: number[];
+  voiceSampleCount: number;
   voiceEmbeddingModel?: string;
 }
 

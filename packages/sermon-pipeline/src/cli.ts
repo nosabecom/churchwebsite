@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { createTranscriptionProviderFromEnv } from "./asr/provider.js";
 import { attributeSpeakersAndContributors } from "./attribution/speaker-attributor.js";
+import { syncConfirmedSpeakerMemory } from "./attribution/speaker-memory.js";
 import {
   averageNormalizedEmbeddings,
   computeLocalVoiceEmbeddings,
@@ -241,9 +242,11 @@ async function processSingleVideo(options: {
 
     // Step 5: Local CPU ONNX voiceprint matching against Sanity People directory ($0).
     let primaryVoiceMatches: VoiceMatchScore[] = [];
+    let detectedVoiceEmbedding: number[] | undefined;
+    let detectedVoiceModel: string | undefined;
     const contributorVoiceMatches = new Map<number, VoiceMatchScore[]>();
 
-    if (audioPath && people.some((p) => p.voiceEmbedding?.length)) {
+    if (audioPath) {
       const sampleFiles: string[] = [];
       const sermonOffsets = pickSermonSampleOffsets(
         segmentation.sermonStartSeconds,
@@ -257,12 +260,14 @@ async function processSingleVideo(options: {
       }
 
       const contributorWavMap = new Map<number, string>();
-      for (let i = 0; i < segmentation.contributorWindows.length; i += 1) {
-        const win = segmentation.contributorWindows[i];
-        const wavPath = path.join(workDir, "voice", `contributor-${i}.wav`);
-        await extractVoiceWavSlice(audioPath, wavPath, win.startSeconds, 25);
-        contributorWavMap.set(i, wavPath);
-        sampleFiles.push(wavPath);
+      if (people.some((p) => p.voiceEmbedding?.length)) {
+        for (let i = 0; i < segmentation.contributorWindows.length; i += 1) {
+          const win = segmentation.contributorWindows[i];
+          const wavPath = path.join(workDir, "voice", `contributor-${i}.wav`);
+          await extractVoiceWavSlice(audioPath, wavPath, win.startSeconds, 25);
+          contributorWavMap.set(i, wavPath);
+          sampleFiles.push(wavPath);
+        }
       }
 
       const embedResult = await computeLocalVoiceEmbeddings(sampleFiles);
@@ -271,7 +276,11 @@ async function processSingleVideo(options: {
           .map((_, i) => embedResult.embeddings.get(path.join(workDir, "voice", `sermon-sample-${i}.wav`)))
           .filter((vec): vec is number[] => Array.isArray(vec) && vec.length > 0);
         const avgSermonVec = averageNormalizedEmbeddings(sermonVectors);
-        primaryVoiceMatches = rankVoiceMatches(avgSermonVec, people);
+        if (avgSermonVec.length > 0) {
+          detectedVoiceEmbedding = avgSermonVec;
+          detectedVoiceModel = embedResult.model;
+          primaryVoiceMatches = rankVoiceMatches(avgSermonVec, people);
+        }
 
         for (const [idx, wavPath] of contributorWavMap.entries()) {
           const vec = embedResult.embeddings.get(wavPath);
@@ -312,6 +321,8 @@ async function processSingleVideo(options: {
       attribution,
       extracted,
       transcriptSource,
+      detectedVoiceEmbedding,
+      detectedVoiceModel,
       force,
       dryRun,
     });
@@ -391,7 +402,13 @@ async function runEnrollVoices(args: CliArgs): Promise<void> {
           `[dry-run] Would save ${averaged.length}-dim voice embedding for ${person.displayName} (${result.model}).`,
         );
       } else {
-        await savePersonVoiceEmbedding(sanityClient, person._id, averaged, result.model);
+        await savePersonVoiceEmbedding(
+          sanityClient,
+          person._id,
+          averaged,
+          result.model,
+          vectors.length,
+        );
         console.log(
           `Enrolled voice profile for ${person.displayName} (${averaged.length} dims, ${vectors.length} clips).`,
         );
@@ -415,6 +432,35 @@ async function main(): Promise<void> {
     fetchPeopleDirectory(sanityClient),
     fetchSermonSeriesCatalog(sanityClient),
   ]);
+
+  if (args.command === "sync-memory") {
+    const llms = createLlmProvidersFromEnv();
+    const res = await syncConfirmedSpeakerMemory({
+      client: sanityClient,
+      people,
+      llm: llms.fast,
+      dryRun: args.dryRun,
+    });
+    console.log(
+      `Speaker memory sync complete: learned from ${res.learnedSermons} confirmed sermon(s).`,
+    );
+    return;
+  }
+
+  // Self-learning step: fold any newly published/confirmed sermons into speaker memory before attributing new videos.
+  try {
+    const llms = createLlmProvidersFromEnv();
+    await syncConfirmedSpeakerMemory({
+      client: sanityClient,
+      people,
+      llm: llms.fast,
+      dryRun: args.dryRun,
+    });
+  } catch (error) {
+    console.warn(
+      `Speaker memory pre-sync skipped: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
 
   const summaries: PipelineDraftSummary[] = [];
 

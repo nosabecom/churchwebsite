@@ -174,6 +174,8 @@ export type SermonAutomation = {
   warnings?: Array<string>;
   ingestedAt?: string;
   pipelineVersion?: string;
+  detectedVoiceEmbedding?: Array<number>;
+  detectedVoiceModel?: string;
 };
 
 export type SermonSeries = {
@@ -254,8 +256,14 @@ export type Person = {
     _key: string;
   }>;
   voiceEmbedding?: Array<number>;
+  voiceSampleCount?: number;
   voiceEmbeddingModel?: string;
   voiceEnrolledAt?: string;
+  learnedAliases?: Array<string>;
+  speakingCues?: Array<string>;
+  recentTopics?: Array<string>;
+  enrolledSermonIds?: Array<string>;
+  memoryUpdatedAt?: string;
 };
 
 export type SanityImageCrop = {

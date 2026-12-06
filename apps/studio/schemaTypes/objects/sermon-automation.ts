@@ -108,5 +108,22 @@ export const sermonAutomation = defineType({
       type: 'string',
       readOnly: true,
     }),
+    defineField({
+      name: 'detectedVoiceEmbedding',
+      title: 'Detected primary speaker voice embedding',
+      description:
+        'Cached non-PII audio embedding from this sermon so publishing/confirming the speaker automatically teaches the speaker memory without re-downloading video.',
+      type: 'array',
+      of: [{type: 'number'}],
+      readOnly: true,
+      hidden: true,
+    }),
+    defineField({
+      name: 'detectedVoiceModel',
+      title: 'Detected voice embedding model',
+      type: 'string',
+      readOnly: true,
+      hidden: true,
+    }),
   ],
 })

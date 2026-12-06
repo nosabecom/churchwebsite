@@ -71,6 +71,10 @@ interface RawSanityPerson {
   ministryRoles?: string[];
   isGuest?: boolean;
   aliases?: string[];
+  learnedAliases?: string[];
+  speakingCues?: string[];
+  recentTopics?: string[];
+  enrolledSermonIds?: string[];
   voiceReferenceClips?: Array<{
     youtubeId?: string;
     startSeconds?: number;
@@ -78,6 +82,7 @@ interface RawSanityPerson {
     note?: string;
   }>;
   voiceEmbedding?: number[];
+  voiceSampleCount?: number;
   voiceEmbeddingModel?: string;
 }
 
@@ -91,8 +96,13 @@ export async function fetchPeopleDirectory(client: SanityClient): Promise<Direct
       ministryRoles,
       isGuest,
       aliases,
+      learnedAliases,
+      speakingCues,
+      recentTopics,
+      enrolledSermonIds,
       voiceReferenceClips,
       voiceEmbedding,
+      voiceSampleCount,
       voiceEmbeddingModel
     }`,
   );
@@ -111,6 +121,10 @@ export async function fetchPeopleDirectory(client: SanityClient): Promise<Direct
         ministryRoles: row.ministryRoles ?? [],
         isGuest: Boolean(row.isGuest),
         aliases: (row.aliases ?? []).map((a) => a.trim()).filter(Boolean),
+        learnedAliases: (row.learnedAliases ?? []).map((a) => a.trim()).filter(Boolean),
+        speakingCues: (row.speakingCues ?? []).map((c) => c.trim()).filter(Boolean),
+        recentTopics: (row.recentTopics ?? []).map((t) => t.trim()).filter(Boolean),
+        enrolledSermonIds: (row.enrolledSermonIds ?? []).filter(Boolean),
         voiceReferenceClips: (row.voiceReferenceClips ?? [])
           .filter(
             (clip) =>
@@ -125,6 +139,7 @@ export async function fetchPeopleDirectory(client: SanityClient): Promise<Direct
             note: clip.note,
           })),
         voiceEmbedding: row.voiceEmbedding,
+        voiceSampleCount: row.voiceSampleCount ?? (row.voiceEmbedding?.length ? 1 : 0),
         voiceEmbeddingModel: row.voiceEmbeddingModel,
       };
     });
@@ -230,6 +245,8 @@ export interface WriteSermonDraftInputs {
   attribution: SpeakerAttributionResult;
   extracted: ExtractedSermonContent;
   transcriptSource: TranscriptSource;
+  detectedVoiceEmbedding?: number[];
+  detectedVoiceModel?: string;
   force?: boolean;
   dryRun?: boolean;
   studioBaseUrl?: string;
@@ -361,6 +378,12 @@ export async function writeSermonDraft(
       warnings: allWarnings,
       ingestedAt: new Date().toISOString(),
       pipelineVersion: PIPELINE_VERSION,
+      ...(inputs.detectedVoiceEmbedding?.length
+        ? {
+            detectedVoiceEmbedding: inputs.detectedVoiceEmbedding,
+            ...(inputs.detectedVoiceModel ? { detectedVoiceModel: inputs.detectedVoiceModel } : {}),
+          }
+        : {}),
     },
   };
 
@@ -391,11 +414,13 @@ export async function savePersonVoiceEmbedding(
   personId: string,
   embedding: number[],
   modelName: string,
+  sampleCount = 1,
 ): Promise<void> {
   await client
     .patch(personId)
     .set({
       voiceEmbedding: embedding,
+      voiceSampleCount: sampleCount,
       voiceEmbeddingModel: modelName,
       voiceEnrolledAt: new Date().toISOString(),
     })

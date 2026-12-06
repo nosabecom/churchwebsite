@@ -123,6 +123,8 @@ function buildReviewEmailHtml(summary: PipelineDraftSummary): string {
 
 export interface NotificationEnv {
   githubStepSummaryPath?: string;
+  nightmailApiKey?: string;
+  nightmailApiUrl?: string;
   resendApiKey?: string;
   emailFrom?: string;
   emailTo?: string;
@@ -150,34 +152,70 @@ export async function notifyReviewers(
   );
   if (actionable.length === 0) return;
 
+  const nightmailApiKey = env.nightmailApiKey ?? process.env.NIGHTMAIL_API_KEY;
+  const nightmailApiUrl = (
+    env.nightmailApiUrl ??
+    process.env.NIGHTMAIL_API_URL ??
+    "https://nightmail.dev"
+  ).replace(/\/+$/, "");
   const resendApiKey = env.resendApiKey ?? process.env.RESEND_API_KEY;
   const emailFrom = env.emailFrom ?? process.env.SERMON_ALERT_EMAIL_FROM;
   const emailToRaw = env.emailTo ?? process.env.SERMON_ALERT_EMAIL_TO;
 
-  if (resendApiKey && emailFrom && emailToRaw) {
+  if (emailFrom && emailToRaw) {
     const recipients = emailToRaw
       .split(",")
       .map((addr) => addr.trim())
       .filter(Boolean);
 
-    for (const summary of actionable) {
-      const response = await fetchImpl("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendApiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: emailFrom,
-          to: recipients,
-          subject: `[Sermon Review] ${summary.title} (${summary.publishedAt})`,
-          html: buildReviewEmailHtml(summary),
-          text: buildWhatsAppForwardText(summary),
-        }),
-      });
-      if (!response.ok) {
-        const body = await response.text().catch(() => "");
-        console.warn(`Resend email alert failed (${response.status}): ${body.slice(0, 200)}`);
+    if (nightmailApiKey) {
+      for (const summary of actionable) {
+        const html = buildReviewEmailHtml(summary);
+        const text = buildWhatsAppForwardText(summary);
+        const subject = `[Sermon Review] ${summary.title} (${summary.publishedAt})`;
+
+        for (const recipient of recipients) {
+          const response = await fetchImpl(`${nightmailApiUrl}/v1/emails/send`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${nightmailApiKey}`,
+              "Content-Type": "application/json",
+              "Idempotency-Key": `sermon-review-${summary.youtubeId}-${recipient}`,
+            },
+            body: JSON.stringify({
+              from: emailFrom,
+              to: recipient,
+              subject,
+              html,
+              text,
+            }),
+          });
+          if (!response.ok) {
+            const body = await response.text().catch(() => "");
+            console.warn(`Nightmail email alert failed (${response.status}): ${body.slice(0, 200)}`);
+          }
+        }
+      }
+    } else if (resendApiKey) {
+      for (const summary of actionable) {
+        const response = await fetchImpl("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${resendApiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: emailFrom,
+            to: recipients,
+            subject: `[Sermon Review] ${summary.title} (${summary.publishedAt})`,
+            html: buildReviewEmailHtml(summary),
+            text: buildWhatsAppForwardText(summary),
+          }),
+        });
+        if (!response.ok) {
+          const body = await response.text().catch(() => "");
+          console.warn(`Resend email alert failed (${response.status}): ${body.slice(0, 200)}`);
+        }
       }
     }
   }

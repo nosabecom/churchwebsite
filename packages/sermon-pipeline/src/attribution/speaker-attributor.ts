@@ -23,7 +23,7 @@ function escapeRegex(value: string): string {
 }
 
 function personSearchTerms(person: DirectoryPerson): string[] {
-  const terms = [person.displayName, person.name, ...person.aliases]
+  const terms = [person.displayName, person.name, ...person.aliases, ...person.learnedAliases]
     .map((term) => normalizeForMatching(term))
     .filter((term) => term.length >= 3);
 
@@ -77,7 +77,18 @@ export async function extractPreacherMentionFromIntro(options: {
   if (!options.llm) return null;
 
   const directorySummary = options.people
-    .map((p) => `- ${p.displayName} (${p.role || "Minister"}${p.aliases.length ? `; aliases: ${p.aliases.join(", ")}` : ""})`)
+    .map((p) => {
+      const allAliases = [...new Set([...p.aliases, ...p.learnedAliases])];
+      const details = [
+        p.role || "Minister",
+        allAliases.length ? `aliases: ${allAliases.join(", ")}` : undefined,
+        p.speakingCues.length ? `speaking cues: ${p.speakingCues.slice(0, 4).join("; ")}` : undefined,
+        p.recentTopics.length ? `recent topics: ${p.recentTopics.slice(0, 3).join(", ")}` : undefined,
+      ]
+        .filter(Boolean)
+        .join(" | ");
+      return `- ${p.displayName} (${details})`;
+    })
     .join("\n");
 
   const systemPrompt = [

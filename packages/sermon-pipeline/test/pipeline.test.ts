@@ -9,6 +9,7 @@ import type { SanityClient } from "@sanity/client";
 
 import { buildWhisperPrompt, GeminiAudioProvider, stitchChunkCues } from "../src/asr/provider.js";
 import { attributeSpeakersAndContributors, matchPeopleByText } from "../src/attribution/speaker-attributor.js";
+import { mergeUniqueBounded, mergeVoiceEmbedding } from "../src/attribution/speaker-memory.js";
 import {
   averageNormalizedEmbeddings,
   cosineSimilarity,
@@ -43,8 +44,13 @@ const samplePeople: DirectoryPerson[] = [
     ministryRoles: ["preacher"],
     isGuest: false,
     aliases: ["Pst. Reuben", "Pastor Adeleye", "Pastor Reuben"],
+    learnedAliases: ["Daddy Reuben"],
+    speakingCues: ["Opens by welcoming first-time visitors to Cornerstone Saskatoon"],
+    recentTopics: ["Built on the Rock (Matthew 7:24–27)"],
+    enrolledSermonIds: [],
     voiceReferenceClips: [],
     voiceEmbedding: [0.95, 0.25, 0.15, 0.1],
+    voiceSampleCount: 2,
   },
   {
     _id: "person-toyin",
@@ -55,8 +61,13 @@ const samplePeople: DirectoryPerson[] = [
     ministryRoles: ["preacher", "host"],
     isGuest: false,
     aliases: ["Pst. Toyin", "Oluwatoyin Adeleye"],
+    learnedAliases: [],
+    speakingCues: [],
+    recentTopics: [],
+    enrolledSermonIds: [],
     voiceReferenceClips: [],
     voiceEmbedding: [0.1, 0.96, 0.2, 0.15],
+    voiceSampleCount: 2,
   },
   {
     _id: "person-sarah",
@@ -67,8 +78,13 @@ const samplePeople: DirectoryPerson[] = [
     ministryRoles: ["worship"],
     isGuest: false,
     aliases: ["Minister Sarah"],
+    learnedAliases: [],
+    speakingCues: [],
+    recentTopics: [],
+    enrolledSermonIds: [],
     voiceReferenceClips: [],
     voiceEmbedding: [0.1, 0.15, 0.97, 0.1],
+    voiceSampleCount: 1,
   },
 ];
 
@@ -497,4 +513,58 @@ test("transcribes audio chunks via GeminiAudioProvider and tiers fast vs editori
     else process.env.GEMINI_API_KEY = prevGemini;
     if (prevGroq !== undefined) process.env.GROQ_API_KEY = prevGroq;
   }
+});
+
+test("sends Nightmail review emails and updates speaker voice + cue memory cleanly", async () => {
+  const requests: Array<{ url: string; headers: HeadersInit | undefined; body: string }> = [];
+  const fakeSummary: PipelineDraftSummary = {
+    documentId: "drafts.sermon-yt-tdOSnQMnvqM",
+    youtubeId: "tdOSnQMnvqM",
+    youtubeUrl: "https://www.youtube.com/watch?v=tdOSnQMnvqM",
+    title: "Bring In The Sickle",
+    serviceType: "Sunday Service",
+    publishedAt: "2026-12-06",
+    sermonStartSeconds: 2520,
+    duration: "43:10",
+    speakerDisplayName: "Pastor Reuben Adeleye",
+    speakerConfidence: 0.92,
+    reviewStatus: "needs_review",
+    transcriptSource: "gemini_audio",
+    quote: "Put in the sickle for the harvest is ripe.",
+    contributors: [],
+    warnings: [],
+    action: "created_draft",
+  };
+
+  await notifyReviewers([fakeSummary], {
+    nightmailApiKey: "nm_test_key",
+    emailFrom: "Cornerstone Media <alerts@rccgcornerstonesk.ca>",
+    emailTo: "media@rccgcornerstonesk.ca, pastor@rccgcornerstonesk.ca",
+    fetchImpl: async (input, init) => {
+      requests.push({
+        url: String(input),
+        headers: init?.headers,
+        body: String(init?.body ?? ""),
+      });
+      return new Response("{}", { status: 200 });
+    },
+  });
+
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].url, "https://nightmail.dev/v1/emails/send");
+  assert.match(requests[0].body, /media@rccgcornerstonesk\.ca/);
+  assert.match(requests[1].body, /pastor@rccgcornerstonesk\.ca/);
+
+  // Speaker memory: rolling voice embedding stays L2-normalized and tracks sample count.
+  const firstEnroll = mergeVoiceEmbedding(undefined, 0, [3, 4, 0, 0]);
+  assert.equal(firstEnroll.sampleCount, 1);
+  assert.ok(Math.abs(cosineSimilarity(firstEnroll.embedding, [0.6, 0.8, 0, 0]) - 1) < 1e-4);
+
+  const blended = mergeVoiceEmbedding(firstEnroll.embedding, firstEnroll.sampleCount, [0.8, 0.6, 0, 0]);
+  assert.equal(blended.sampleCount, 2);
+  assert.ok(cosineSimilarity(blended.embedding, [0.7071, 0.7071, 0, 0]) > 0.999);
+
+  // Speaker memory: deduplicates aliases & speaking cues case-insensitively and bounds size.
+  const merged = mergeUniqueBounded(["Pst. Reuben", "Pastor Adeleye"], ["pst. reuben", "Daddy"], 3);
+  assert.deepEqual(merged, ["pst. reuben", "Daddy", "Pastor Adeleye"]);
 });
