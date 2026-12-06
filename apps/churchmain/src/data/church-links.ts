@@ -7,7 +7,9 @@ export const CHURCH_LINKS = {
         interacEmail: "rccg.cornerstonesk@gmail.com",
         textToGive: "306-992-1760",
         textToGiveHref: "sms:3069921760",
-        secureWebUrl: "https://www.rccgcornerstonesk.ca/give",
+        breezeSubdomain: "rccgcornerstonesk",
+        breezeOnlineUrl: "https://rccgcornerstonesk.breezechms.com/give/online",
+        secureWebUrl: "https://rccgcornerstonesk.breezechms.com/give/online",
     },
     social: {
         youtube: "https://www.youtube.com/channel/UCSvlSXrjnM1qrsmel8StUWQ",
