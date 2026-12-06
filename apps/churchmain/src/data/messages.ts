@@ -1,15 +1,16 @@
-import {
-  enforceSanityProductionConfig,
-  memoizePromise,
-} from "@churchwebsite/newsletters";
-import { createClient } from "@sanity/client";
+import { memoizePromise } from "@churchwebsite/newsletters";
 import { defineQuery } from "groq";
 
+import { CHURCH_MAIN_SITE, getChurchMainSanityClient } from "./sanity";
+import {
+  getSanityImageDimensions,
+  getSanityImageObjectPosition,
+  getSanityImageUrl,
+} from "./sanity-image";
 import type { CHURCH_MAIN_SERMONS_QUERY_RESULT } from "../sanity.types";
 
-const CHURCH_MAIN_SITE = "churchMain";
-const SANITY_API_VERSION = "2026-08-13";
 const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+const SPEAKER_PHOTO_SIZE = 240;
 
 export const CHURCH_MAIN_SERMONS_QUERY = defineQuery(/* groq */ `
   *[
@@ -56,7 +57,10 @@ export const CHURCH_MAIN_SERMONS_QUERY = defineQuery(/* groq */ `
       photo {
         alt,
         decorative,
-        "url": asset->url
+        "asset": { "_ref": asset->_id },
+        crop,
+        hotspot,
+        "dimensions": asset->metadata.dimensions
       }
     },
     contributors[] {
@@ -86,6 +90,9 @@ export interface MessageSpeakerProfile {
   slug?: string;
   photoUrl?: string;
   photoAlt?: string;
+  photoWidth?: number;
+  photoHeight?: number;
+  photoObjectPosition?: string;
 }
 
 export interface MessageContributor {
@@ -177,15 +184,38 @@ function normalizeSanitySermon(sermon: SanitySermon): Message | undefined {
     formatDisplayName(sermon.speaker?.honorific, sermon.speaker?.name) ||
     "Cornerstone Assembly";
 
+  const speakerPhoto = sermon.speaker?.photo;
+  const speakerPhotoUrl = speakerPhoto
+    ? getSanityImageUrl(speakerPhoto, {
+        width: SPEAKER_PHOTO_SIZE,
+        height: SPEAKER_PHOTO_SIZE,
+      })
+    : undefined;
+  const speakerPhotoDimensions =
+    speakerPhotoUrl && speakerPhoto
+      ? getSanityImageDimensions(speakerPhoto, {
+          width: SPEAKER_PHOTO_SIZE,
+          height: SPEAKER_PHOTO_SIZE,
+        })
+      : {};
+
   const speakerProfile: MessageSpeakerProfile = {
     displayName: speakerDisplayName,
     role: sermon.speaker?.role ?? undefined,
     isGuest: sermon.speaker?.isGuest ?? false,
     slug: sermon.speaker?.slug ?? undefined,
-    photoUrl: sermon.speaker?.photo?.url ?? undefined,
-    photoAlt: sermon.speaker?.photo?.decorative
-      ? ""
-      : (sermon.speaker?.photo?.alt ?? speakerDisplayName),
+    photoUrl: speakerPhotoUrl,
+    photoAlt: speakerPhotoUrl
+      ? speakerPhoto?.decorative
+        ? ""
+        : (speakerPhoto?.alt ?? speakerDisplayName)
+      : undefined,
+    photoWidth: speakerPhotoUrl ? speakerPhotoDimensions.width : undefined,
+    photoHeight: speakerPhotoUrl ? speakerPhotoDimensions.height : undefined,
+    photoObjectPosition:
+      speakerPhotoUrl && speakerPhoto
+        ? getSanityImageObjectPosition(speakerPhoto)
+        : undefined,
   };
 
   const contributors = (sermon.contributors ?? []).flatMap(
@@ -265,33 +295,9 @@ function normalizeSanitySermon(sermon: SanitySermon): Message | undefined {
 }
 
 async function loadMessages(): Promise<Message[]> {
-  const projectId = import.meta.env.PUBLIC_SANITY_PROJECT_ID;
-  const dataset = import.meta.env.PUBLIC_SANITY_DATASET;
-  const token = import.meta.env.SANITY_API_READ_TOKEN;
-
-  enforceSanityProductionConfig({
-    deployment: import.meta.env.VERCEL_ENV,
-    projectId,
-    dataset,
-    token,
-    label: "Church Main",
-  });
-
-  if (!projectId || !dataset) {
-    throw new Error(
-      "Church Main requires PUBLIC_SANITY_PROJECT_ID and PUBLIC_SANITY_DATASET.",
-    );
-  }
+  const client = getChurchMainSanityClient();
 
   try {
-    const client = createClient({
-      projectId,
-      dataset,
-      apiVersion: SANITY_API_VERSION,
-      useCdn: false,
-      perspective: "published",
-      token,
-    });
     const result: CHURCH_MAIN_SERMONS_QUERY_RESULT = await client.fetch(
       CHURCH_MAIN_SERMONS_QUERY,
     );
