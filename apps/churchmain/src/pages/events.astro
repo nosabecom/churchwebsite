@@ -1,11 +1,14 @@
 ---
 import Layout from "../layouts/layout.astro";
 import {
+    annualProgram2027,
+    annualProgram2027Notes,
     calendarToday,
     churchEvents,
     eventDate,
     formatEventDate,
     formatEventTime,
+    publishedMonthCount,
     type ChurchEvent,
 } from "../data/events";
 
@@ -32,9 +35,9 @@ const addMonths = (date: Date, amount: number) =>
     new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + amount, 1));
 
 const eventTimeRange = (event: ChurchEvent) =>
-    `${formatEventTime(event.startTime)}–${formatEventTime(event.endTime)}`;
+    event.timeLabel ?? `${formatEventTime(event.startTime)}–${formatEventTime(event.endTime)}`;
 
-const calendarMonths = Array.from({ length: 6 }, (_, index) => {
+const calendarMonths = Array.from({ length: publishedMonthCount }, (_, index) => {
     const firstDay = addMonths(firstPublishedMonth, index);
     const monthKey = dateKey(firstDay).slice(0, 7);
     const leadingDays = firstDay.getUTCDay();
@@ -256,7 +259,7 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                                 hidden={eventIndex !== 0}
                             >
                                 <p class="selected-event__date">
-                                    {formatEventDate(event.date, { weekday: "long", month: "long", day: "numeric" })}
+                                    {event.dateRangeLabel ?? formatEventDate(event.date, { weekday: "long", month: "long", day: "numeric" })}
                                 </p>
                                 <h2>{event.title}</h2>
                                 <p class="selected-event__description">{event.description}</p>
@@ -367,6 +370,75 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                 <p>Try a different search or choose another category.</p>
             </div>
         </div>
+        </div>
+    </section>
+
+    <section class="cs-page-band cs-page-band--white" id="program-2027" aria-labelledby="program-2027-heading">
+        <div class="cs-shell">
+            <div class="mb-8 flex flex-wrap items-end justify-between gap-4" data-animate>
+                <div>
+                    <span class="cs-micro-tag">Annual overview</span>
+                    <h2 class="cs-section-h2 mt-1" id="program-2027-heading">
+                        2027 Programs &amp; <em>Events.</em>
+                    </h2>
+                </div>
+                <p class="m-0 max-w-md text-[0.95rem]" style="color:var(--ink-muted);">
+                    Every special gathering, conference, retreat, and celebration scheduled across Cornerstone Assembly in 2027. Click any dated event to jump straight to it on the calendar.
+                </p>
+            </div>
+
+            <div class="cs-three-col">
+                {annualProgram2027.map((month, idx) => (
+                    <article class="cs-surface-card grid content-start gap-3.5" data-animate data-delay={(idx % 3) * 50} data-spotlight>
+                        <div class="flex items-center justify-between gap-2 border-b border-black/10 pb-3">
+                            <h3 class="m-0 text-lg font-extrabold" style="font-family:var(--font-display); color:var(--ink);">
+                                {month.label}
+                            </h3>
+                            <a
+                                class="text-xs font-bold no-underline hover:underline"
+                                style="color:var(--sapphire);"
+                                href={`/events?view=month&month=${month.monthKey}`}
+                            >
+                                Open month →
+                            </a>
+                        </div>
+
+                        {month.theme && (
+                            <p class="m-0 rounded-xl px-3 py-2 text-xs font-semibold leading-relaxed" style="background:rgb(245 190 88 / 18%); color:var(--sanctuary);">
+                                {month.theme}
+                            </p>
+                        )}
+
+                        <ul class="m-0 grid list-none gap-2.5 p-0">
+                            {month.items.map((item) => (
+                                <li class="flex items-baseline justify-between gap-3 text-sm">
+                                    {item.eventId ? (
+                                        <a
+                                            class="font-bold no-underline hover:underline"
+                                            style="color:var(--ink);"
+                                            href={`/events?view=month&month=${month.monthKey}&event=${item.eventId}#${item.eventId}`}
+                                        >
+                                            {item.title}
+                                        </a>
+                                    ) : (
+                                        <span class="font-bold" style="color:var(--ink);">{item.title}</span>
+                                    )}
+                                    <span class="shrink-0 text-xs font-semibold" style="color:var(--ink-muted);">
+                                        {item.when}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </article>
+                ))}
+            </div>
+
+            <div class="cs-surface-card cs-surface-card--dark mt-8" data-animate data-spotlight>
+                <span class="cs-micro-tag cs-micro-tag--amber">Additional 2027 highlights &amp; notes</span>
+                <ul class="mt-3 mb-0 grid gap-2 pl-5 text-sm leading-relaxed text-white/85">
+                    {annualProgram2027Notes.map((note) => <li>{note}</li>)}
+                </ul>
+            </div>
         </div>
     </section>
 </Layout>
@@ -1171,9 +1243,17 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
         category?.addEventListener("change", applyFilters);
         calendar.querySelectorAll<HTMLButtonElement>("[data-calendar-date]").forEach((button) => {
             button.addEventListener("click", () => {
-                const firstVisibleEvent = Array.from(button.querySelectorAll<HTMLElement>("[data-event-filter-item]"))
-                    .find((item) => !item.hidden);
-                if (firstVisibleEvent?.dataset.eventId) selectEvent(firstVisibleEvent.dataset.eventId);
+                const visibleIds = Array.from(button.querySelectorAll<HTMLElement>("[data-event-filter-item]"))
+                    .filter((item) => !item.hidden && item.dataset.eventId)
+                    .map((item) => item.dataset.eventId as string);
+                if (visibleIds.length === 0) return;
+                selectEvent(visibleIds[0]);
+                if (visibleIds.length > 1) {
+                    const monthPanel = button.closest<HTMLElement>("[data-month-panel]");
+                    monthPanel?.querySelectorAll<HTMLElement>("[data-event-detail]").forEach((item) => {
+                        item.hidden = !visibleIds.includes(item.dataset.eventDetail ?? "");
+                    });
+                }
             });
         });
 
