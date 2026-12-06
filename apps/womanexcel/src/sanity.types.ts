@@ -100,6 +100,160 @@ export type Slug = {
   source?: string;
 };
 
+export type SermonSeriesReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "sermonSeries";
+};
+
+export type PersonReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "person";
+};
+
+export type Sermon = {
+  _id: string;
+  _type: "sermon";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  site: "churchMain" | "womanExcel";
+  title: string;
+  slug: Slug;
+  publishedAt: string;
+  serviceType:
+    "Sunday Service" | "Mid-week Service" | "Power Night" | "Special Service";
+  series?: SermonSeriesReference;
+  youtubeId: string;
+  sermonStartSeconds: number;
+  sermonEndSeconds?: number;
+  duration: string;
+  primaryScripture: string;
+  summary: string;
+  quote: string;
+  keyScriptures?: Array<
+    {
+      _key: string;
+    } & SermonScripture
+  >;
+  keyPoints: Array<string>;
+  speaker: PersonReference;
+  contributors?: Array<
+    {
+      _key: string;
+    } & SermonContributor
+  >;
+  transcriptSegments: Array<
+    {
+      _key: string;
+    } & TranscriptSegment
+  >;
+  seo?: Seo;
+  automation?: SermonAutomation;
+};
+
+export type SermonAutomation = {
+  _type: "sermonAutomation";
+  reviewStatus?: "needs_review" | "needs_speaker" | "approved";
+  lockFromAutomation?: boolean;
+  transcriptSource?:
+    "groq_whisper" | "deepgram" | "youtube_captions_fallback" | "manual";
+  youtubeVideoUrl?: string;
+  youtubeTitle?: string;
+  speakerConfidence?: number;
+  attributionSummary?: string;
+  suggestedGuestSpeaker?: string;
+  suggestedSeries?: string;
+  warnings?: Array<string>;
+  ingestedAt?: string;
+  pipelineVersion?: string;
+};
+
+export type SermonSeries = {
+  _id: string;
+  _type: "sermonSeries";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  site: "churchMain" | "womanExcel";
+  title: string;
+  slug: Slug;
+  description?: string;
+  coverImage?: EditorialImage;
+  active?: boolean;
+};
+
+export type TranscriptSegment = {
+  _type: "transcriptSegment";
+  startSeconds: number;
+  timestamp: string;
+  heading?: string;
+  text: string;
+};
+
+export type SermonScripture = {
+  _type: "sermonScripture";
+  reference: string;
+  note: string;
+  timestampSeconds?: number;
+};
+
+export type SermonContributor = {
+  _type: "sermonContributor";
+  person: PersonReference;
+  role:
+    | "Preacher"
+    | "Co-Preacher"
+    | "Worship Lead"
+    | "Service Host"
+    | "Opening / Closing Prayer"
+    | "Announcements"
+    | "Media / Production"
+    | "Special Ministration";
+  timestampSeconds?: number;
+  note?: string;
+};
+
+export type Person = {
+  _id: string;
+  _type: "person";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  honorific?:
+    | "Pastor"
+    | "Minister"
+    | "Evangelist"
+    | "Deacon"
+    | "Deaconess"
+    | "Brother"
+    | "Sister"
+    | "Guest";
+  name: string;
+  slug: Slug;
+  role?: string;
+  ministryRoles?: Array<string>;
+  isGuest?: boolean;
+  sites: Array<string>;
+  photo?: EditorialImage;
+  shortBio?: string;
+  aliases?: Array<string>;
+  voiceReferenceClips?: Array<{
+    youtubeId: string;
+    startSeconds: number;
+    endSeconds: number;
+    note?: string;
+    _type: "voiceReferenceClip";
+    _key: string;
+  }>;
+  voiceEmbedding?: Array<number>;
+  voiceEmbeddingModel?: string;
+  voiceEnrolledAt?: string;
+};
+
 export type SanityImageCrop = {
   _type: "sanity.imageCrop";
   top: number;
@@ -222,6 +376,15 @@ export type AllSanitySchemaTypes =
   | SanityImageAssetReference
   | EditorialImage
   | Slug
+  | SermonSeriesReference
+  | PersonReference
+  | Sermon
+  | SermonAutomation
+  | SermonSeries
+  | TranscriptSegment
+  | SermonScripture
+  | SermonContributor
+  | Person
   | SanityImageCrop
   | SanityImageHotspot
   | SanityImagePaletteSwatch
@@ -232,6 +395,94 @@ export type AllSanitySchemaTypes =
   | SanityAssetSourceData
   | SanityImageAsset
   | Geopoint;
+
+// Source: ../churchmain/src/data/messages.ts
+// Variable: CHURCH_MAIN_SERMONS_QUERY
+// Query: *[    _type == "sermon" &&    site == "churchMain" &&    defined(slug.current) &&    defined(publishedAt) &&    defined(youtubeId)  ] | order(publishedAt desc, _createdAt desc) {    _id,    title,    "slug": slug.current,    publishedAt,    serviceType,    youtubeId,    sermonStartSeconds,    sermonEndSeconds,    duration,    primaryScripture,    summary,    quote,    keyScriptures[] {      reference,      note,      timestampSeconds    },    keyPoints,    transcriptSegments[] {      startSeconds,      timestamp,      heading,      text    },    series-> {      title,      "slug": slug.current    },    speaker-> {      name,      honorific,      role,      isGuest,      "slug": slug.current,      photo {        alt,        decorative,        "url": asset->url      }    },    contributors[] {      role,      timestampSeconds,      note,      person-> {        name,        honorific,        role,        "slug": slug.current      }    },    seo {      title,      description    }  }
+export type CHURCH_MAIN_SERMONS_QUERY_RESULT = Array<{
+  _id: string;
+  title: string;
+  slug: string;
+  publishedAt: string;
+  serviceType:
+    "Mid-week Service" | "Power Night" | "Special Service" | "Sunday Service";
+  youtubeId: string;
+  sermonStartSeconds: number;
+  sermonEndSeconds: number | null;
+  duration: string;
+  primaryScripture: string;
+  summary: string;
+  quote: string;
+  keyScriptures: Array<{
+    reference: string;
+    note: string;
+    timestampSeconds: number | null;
+  }> | null;
+  keyPoints: Array<string>;
+  transcriptSegments: Array<{
+    startSeconds: number;
+    timestamp: string;
+    heading: string | null;
+    text: string;
+  }>;
+  series: {
+    title: string;
+    slug: string;
+  } | null;
+  speaker: {
+    name: string;
+    honorific:
+      | "Brother"
+      | "Deacon"
+      | "Deaconess"
+      | "Evangelist"
+      | "Guest"
+      | "Minister"
+      | "Pastor"
+      | "Sister"
+      | null;
+    role: string | null;
+    isGuest: boolean | null;
+    slug: string;
+    photo: {
+      alt: string | null;
+      decorative: boolean | null;
+      url: string;
+    } | null;
+  };
+  contributors: Array<{
+    role:
+      | "Announcements"
+      | "Co-Preacher"
+      | "Media / Production"
+      | "Opening / Closing Prayer"
+      | "Preacher"
+      | "Service Host"
+      | "Special Ministration"
+      | "Worship Lead";
+    timestampSeconds: number | null;
+    note: string | null;
+    person: {
+      name: string;
+      honorific:
+        | "Brother"
+        | "Deacon"
+        | "Deaconess"
+        | "Evangelist"
+        | "Guest"
+        | "Minister"
+        | "Pastor"
+        | "Sister"
+        | null;
+      role: string | null;
+      slug: string;
+    };
+  }> | null;
+  seo: {
+    title: string | null;
+    description: string | null;
+  } | null;
+}>;
 
 // Source: ../churchmain/src/data/newsletters.ts
 // Variable: CHURCH_MAIN_NEWSLETTERS_QUERY
@@ -353,6 +604,7 @@ export type WOMAN_EXCEL_NEWSLETTERS_QUERY_RESULT = Array<{
 import "@sanity/client";
 declare module "@sanity/client" {
   interface SanityQueries {
+    '\n  *[\n    _type == "sermon" &&\n    site == "churchMain" &&\n    defined(slug.current) &&\n    defined(publishedAt) &&\n    defined(youtubeId)\n  ] | order(publishedAt desc, _createdAt desc) {\n    _id,\n    title,\n    "slug": slug.current,\n    publishedAt,\n    serviceType,\n    youtubeId,\n    sermonStartSeconds,\n    sermonEndSeconds,\n    duration,\n    primaryScripture,\n    summary,\n    quote,\n    keyScriptures[] {\n      reference,\n      note,\n      timestampSeconds\n    },\n    keyPoints,\n    transcriptSegments[] {\n      startSeconds,\n      timestamp,\n      heading,\n      text\n    },\n    series-> {\n      title,\n      "slug": slug.current\n    },\n    speaker-> {\n      name,\n      honorific,\n      role,\n      isGuest,\n      "slug": slug.current,\n      photo {\n        alt,\n        decorative,\n        "url": asset->url\n      }\n    },\n    contributors[] {\n      role,\n      timestampSeconds,\n      note,\n      person-> {\n        name,\n        honorific,\n        role,\n        "slug": slug.current\n      }\n    },\n    seo {\n      title,\n      description\n    }\n  }\n': CHURCH_MAIN_SERMONS_QUERY_RESULT;
     '\n  *[\n    _type == "newsletterIssue" &&\n    site == "churchMain" &&\n    defined(slug.current) &&\n    defined(publishedAt)\n  ] | order(issue desc, publishedAt desc, slug.current asc) {\n    _id,\n    title,\n    "slug": slug.current,\n    publishedAt,\n    issue,\n    excerpt,\n    coverImage {\n      alt,\n      decorative,\n      "url": asset->url,\n      "dimensions": asset->metadata.dimensions\n    },\n    relatedLink {\n      label,\n      href\n    },\n    seo {\n      title,\n      description\n    },\n    body[] {\n      ...,\n      _type == "editorialImage" => {\n        alt,\n        decorative,\n        "url": asset->url,\n        "dimensions": asset->metadata.dimensions\n      }\n    }\n  }\n': CHURCH_MAIN_NEWSLETTERS_QUERY_RESULT;
     '\n  *[_type == "newsletterIssue" && site == "womanExcel" && defined(slug.current) && defined(publishedAt)]\n    | order(issue desc, publishedAt desc, slug.current asc) {\n      _id,\n      title,\n      "slug": slug.current,\n      publishedAt,\n      issue,\n      excerpt,\n      coverImage {\n        alt,\n        decorative,\n        "url": asset->url,\n        "dimensions": asset->metadata.dimensions\n      },\n      relatedLink { label, href },\n      seo { title, description },\n      body[] {\n        ...,\n        _type == "editorialImage" => {\n          alt,\n          decorative,\n          "url": asset->url,\n          "dimensions": asset->metadata.dimensions\n        }\n      }\n    }\n': WOMAN_EXCEL_NEWSLETTERS_QUERY_RESULT;
   }

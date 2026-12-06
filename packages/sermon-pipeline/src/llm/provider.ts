@@ -1,0 +1,194 @@
+export interface LlmJsonRequest {
+  systemPrompt: string;
+  userPrompt: string;
+  temperature?: number;
+}
+
+export interface LlmProvider {
+  readonly name: string;
+  generateJson<T>(request: LlmJsonRequest): Promise<T>;
+}
+
+export function parseJsonObjectFromText<T>(rawText: string): T {
+  const trimmed = rawText.trim();
+  const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fencedMatch ? fencedMatch[1].trim() : trimmed;
+
+  try {
+    return JSON.parse(candidate) as T;
+  } catch {
+    const firstBrace = candidate.indexOf("{");
+    const lastBrace = candidate.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      return JSON.parse(candidate.slice(firstBrace, lastBrace + 1)) as T;
+    }
+    throw new Error(`LLM did not return valid JSON: ${candidate.slice(0, 240)}`);
+  }
+}
+
+interface GeminiResponse {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{ text?: string }>;
+    };
+  }>;
+}
+
+export class GeminiLlmProvider implements LlmProvider {
+  readonly name = "gemini";
+  private readonly apiKey: string;
+  private readonly model: string;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(options: { apiKey: string; model?: string; fetchImpl?: typeof fetch }) {
+    this.apiKey = options.apiKey;
+    this.model = options.model || process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    this.fetchImpl = options.fetchImpl ?? fetch;
+  }
+
+  async generateJson<T>(request: LlmJsonRequest): Promise<T> {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+    const response = await this.fetchImpl(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: request.systemPrompt }],
+        },
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: request.userPrompt }],
+          },
+        ],
+        generationConfig: {
+          temperature: request.temperature ?? 0.1,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      const body = await response.text().catch(() => "");
+      throw new Error(`Gemini API request failed (${response.status}): ${body.slice(0, 300)}`);
+    }
+
+    const payload = (await response.json()) as GeminiResponse;
+    const text = payload.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+    if (!text.trim()) {
+      throw new Error("Gemini API returned an empty response.");
+    }
+    return parseJsonObjectFromText<T>(text);
+  }
+}
+
+interface GroqChatResponse {
+  choices?: Array<{
+    message?: {
+      content?: string;
+    };
+  }>;
+}
+
+export class GroqLlmProvider implements LlmProvider {
+  readonly name = "groq";
+  private readonly apiKey: string;
+  private readonly model: string;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(options: { apiKey: string; model?: string; fetchImpl?: typeof fetch }) {
+    this.apiKey = options.apiKey;
+    this.model = options.model || process.env.GROQ_LLM_MODEL || "llama-3.3-70b-versatile";
+    this.fetchImpl = options.fetchImpl ?? fetch;
+  }
+
+  async generateJson<T>(request: LlmJsonRequest): Promise<T> {
+    const response = await this.fetchImpl("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: this.model,
+        temperature: request.temperature ?? 0.1,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: request.systemPrompt },
+          { role: "user", content: request.userPrompt },
+        ],
+      }),
+    });
+
+    if (!response.ok) {
+      const body = await response.text().catch(() => "");
+      throw new Error(`Groq LLM request failed (${response.status}): ${body.slice(0, 300)}`);
+    }
+
+    const payload = (await response.json()) as GroqChatResponse;
+    const text = payload.choices?.[0]?.message?.content ?? "";
+    if (!text.trim()) {
+      throw new Error("Groq LLM returned an empty response.");
+    }
+    return parseJsonObjectFromText<T>(text);
+  }
+}
+
+export class FallbackLlmProvider implements LlmProvider {
+  readonly name: string;
+  private readonly providers: LlmProvider[];
+
+  constructor(providers: LlmProvider[]) {
+    if (providers.length === 0) {
+      throw new Error("At least one LLM provider is required.");
+    }
+    this.providers = providers;
+    this.name = providers.map((p) => p.name).join("->");
+  }
+
+  async generateJson<T>(request: LlmJsonRequest): Promise<T> {
+    let lastError: unknown;
+    for (const provider of this.providers) {
+      try {
+        return await provider.generateJson<T>(request);
+      } catch (error) {
+        lastError = error;
+        console.warn(
+          `LLM provider "${provider.name}" failed, trying fallback if available: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+    throw lastError;
+  }
+}
+
+export function createLlmProviderFromEnv(): LlmProvider {
+  const preferred = (process.env.LLM_PROVIDER || "gemini").toLowerCase();
+  const providers: LlmProvider[] = [];
+
+  if (preferred === "groq") {
+    if (process.env.GROQ_API_KEY) {
+      providers.push(new GroqLlmProvider({ apiKey: process.env.GROQ_API_KEY }));
+    }
+    if (process.env.GEMINI_API_KEY) {
+      providers.push(new GeminiLlmProvider({ apiKey: process.env.GEMINI_API_KEY }));
+    }
+  } else {
+    if (process.env.GEMINI_API_KEY) {
+      providers.push(new GeminiLlmProvider({ apiKey: process.env.GEMINI_API_KEY }));
+    }
+    if (process.env.GROQ_API_KEY) {
+      providers.push(new GroqLlmProvider({ apiKey: process.env.GROQ_API_KEY }));
+    }
+  }
+
+  if (providers.length === 0) {
+    throw new Error(
+      "Missing LLM credentials: set GEMINI_API_KEY (recommended free tier) and/or GROQ_API_KEY.",
+    );
+  }
+
+  return providers.length === 1 ? providers[0] : new FallbackLlmProvider(providers);
+}

@@ -36,7 +36,7 @@ export default defineConfig({
         enabled: watchDevelopment,
         client,
         query:
-          '*[_type == "newsletterIssue" && site == $site && !(_id in path("drafts.**"))]',
+          '*[(_type in ["newsletterIssue", "sermon", "sermonSeries"] && site == $site || _type == "person" && $site in sites) && !(_id in path("drafts.**"))]',
         params: { site: "churchMain" },
         label: "Church Main",
       }),

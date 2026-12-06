@@ -1,0 +1,79 @@
+# Automated Sermon Ingestion & Speaker Attribution
+
+RCCG Cornerstone Assembly's messages library (`/messages`, `/messages/[slug]`, `/messages/archive`, and the homepage message rail) is backed by **Sanity Studio** and populated automatically from full church livestreams uploaded to YouTube (`UCSvlSXrjnM1qrsmel8StUWQ` / `@cornerstonesk`).
+
+## Source-of-Truth Guardrails
+
+Consistent with [`docs/sanity-foundation.md`](./sanity-foundation.md):
+
+- **YouTube** hosts all video playback. Sanity stores only the `youtubeId` plus `sermonStartSeconds` / `sermonEndSeconds` so embedded players jump straight to the message.
+- **Sanity** owns public editorial sermon records, `sermonSeries`, and public **People & Speakers** (`person`) profiles (public display name, honorific, role, portrait, aliases, and non-PII voice embeddings). Never copy Breeze ChMS member records, private emails, phone numbers, or attendance into Sanity.
+
+## Operational Ownership ("Who Does What")
+
+| Owner | Responsibility |
+| :--- | :--- |
+| **GitHub Actions (`sermon-ingest.yml`)** | Runs daily (plus Sunday afternoons) for **$0/month** on public GitHub runners. Discovers new Sunday, Mid-week, Power Night, and special service recordings, slices the sermon out of the full livestream, transcribes & attributes speakers/contributors, and creates a **Sanity Draft** (`drafts.sermon-yt-<youtubeId>`). Never auto-publishes. |
+| **Media / Comms Reviewer** | Receives an Email (with a one-tap **Forward to WhatsApp** button) and/or direct WhatsApp Cloud API alert. Opens **Church Main → Sermons — Needs review** in Sanity Studio, checks the detected speaker, contributors, title, series, and `sermonStartSeconds` (~1 minute), sets review status to `Approved` if desired, and clicks **Publish**. |
+| **Sanity Blueprint (`route-site-deploy`)** | Automatically triggers a Church Main Vercel static rebuild whenever a `sermon`, `sermonSeries`, or Church Main `person` document is published, updated, or unpublished. |
+
+## How the $0/month Pipeline Works
+
+1. **Free Discovery**: Reads the YouTube channel RSS feed (`https://www.youtube.com/feeds/videos.xml?channel_id=...`) and exits in ~2 seconds when no new completed recording exists.
+2. **Free Sermon Slicing (Pass 1)**: Downloads YouTube's free auto-captions (`json3`/`vtt`) and uses **Gemini 2.5 Flash Free Tier** (1M-token context window) to separate worship, announcements, offering, preacher introduction, and the actual sermon (`sermonStartSeconds` → `sermonEndSeconds`).
+3. **High-Quality Sermon Transcription**: Cuts **only** the intro + sermon segment into 15-minute 32kbps Opus chunks (< 5 MB each) and transcribes them with **Groq `whisper-large-v3-turbo` Free Tier** (up to 8 hrs/day free), prompting Whisper with Cornerstone speaker names for accurate spelling. If YouTube blocks audio downloads in CI, the pipeline falls back gracefully to captions with a clear Studio warning.
+4. **Multi-Signal Speaker & Contributor Attribution ("Who is Who")**:
+   - **Local CPU ONNX voice matching ($0)**: Runs `sherpa-onnx` WeSpeaker embeddings directly inside GitHub Actions on 30-second speech slices from the sermon and contributor windows, computing cosine similarity against enrolled `person.voiceEmbedding` vectors in Sanity.
+   - **Transcript intro & YouTube metadata cues**: Matches spoken introductions and video titles against `person.name` and `person.aliases`, and flags unrecognized guest speakers in `automation.suggestedGuestSpeaker` with `reviewStatus: "needs_speaker"`.
+5. **Grounded Extraction**: Extracts title, summary, **programmatically verified verbatim pull-quote**, primary scripture, key scriptures with timestamps, key points, series match, and timestamped transcript segments strictly from the isolated sermon transcript.
+6. **Human Override Safety**: Drafts use deterministic IDs (`drafts.sermon-yt-<youtubeId>`). Existing published/draft docs are skipped by default, and setting `automation.lockFromAutomation = true` (or `reviewStatus = "approved"`) prevents even `--force` re-runs from overwriting manual edits.
+
+## One-Time Setup
+
+### 1. Populate People & Speakers + Enroll Voices
+1. In Sanity Studio (`pnpm dev:studio` or hosted Studio), open **People & Speakers → All people**.
+2. Create public profiles for regular preachers and service leads (e.g. Pastor Reuben Adeleye, Pastor Toyin Adeleye, resident ministers, worship leads).
+3. On each regular speaker's **Speaker attribution** tab:
+   - Add spoken/written `aliases` (e.g. `"Pst. Reuben"`, `"Pastor Adeleye"`).
+   - Add 2–3 clean 25–45 second `voiceReferenceClips` (`youtubeId`, `startSeconds`, `endSeconds`) where only that person is speaking.
+4. Publish the `person` records, then run **Actions → Enroll speaker voice profiles** (or locally: `pnpm sermons:enroll-voices`).
+
+### 2. Configure GitHub Repository Variables & Secrets
+
+**Repository Variables** (`Settings → Secrets and variables → Actions → Variables`):
+- `SANITY_PROJECT_ID` (already set)
+- `YOUTUBE_CHANNEL_ID` (defaults to `UCSvlSXrjnM1qrsmel8StUWQ`)
+- `SANITY_STUDIO_URL` (your deployed Sanity Studio URL so alerts deep-link straight to the draft)
+- `SERMON_INGEST_DATASET` (`production` once ready; defaults to `production` on scheduled runs)
+- `SERMON_ALERT_EMAIL_FROM` (e.g. `Cornerstone Media <alerts@rccgcornerstonesk.ca>`)
+- `SERMON_ALERT_EMAIL_TO` (comma-separated reviewer email addresses)
+
+**Repository Secrets** (`Settings → Secrets and variables → Actions → Secrets`):
+- `SANITY_API_WRITE_TOKEN` (Sanity Editor/Write token—never expose to Astro/Vercel frontend builds)
+- `GROQ_API_KEY` (free key from [console.groq.com](https://console.groq.com))
+- `GEMINI_API_KEY` (free key from [aistudio.google.com](https://aistudio.google.com))
+- Optional: `RESEND_API_KEY` (free 3,000 emails/month from [resend.com](https://resend.com))
+- Optional: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALERT_RECIPIENTS` (Meta WhatsApp Cloud API direct reviewer alerts)
+- Optional: `SERMON_REVIEW_WEBHOOK_URL` (Discord/Slack/n8n/Make webhook)
+- Optional: `YOUTUBE_COOKIES_B64` (base64-encoded Netscape cookies if YouTube rate-limits CI downloads)
+
+### 3. Re-deploy the Sanity Blueprint
+Because `sermon`, `sermonSeries`, and `person` were added to `functions/route-site-deploy/routing.ts`, re-deploy the Blueprint for `development` first and `production` after verification following [`docs/newsletter-deployments.md`](./newsletter-deployments.md).
+
+## Manual Backfills & Local Runs
+
+The exact same pipeline runs locally on any machine (useful for fast backfills or if YouTube throttles a CI IP):
+
+```sh
+# Dry-run a single Sunday livestream against development without writing to Sanity
+pnpm sermons:ingest:video -- --url "https://www.youtube.com/watch?v=<VIDEO_ID>" --dry-run
+
+# Create a draft in Sanity for a specific video
+pnpm sermons:ingest:video -- --url "https://www.youtube.com/watch?v=<VIDEO_ID>"
+
+# Backfill the latest 10 channel uploads
+pnpm sermons:ingest -- --limit 10
+
+# Refresh ONNX voice embeddings after adding a new minister
+pnpm sermons:enroll-voices
+```

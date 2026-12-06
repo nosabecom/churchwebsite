@@ -1,14 +1,17 @@
 ---
 import Layout from "../../layouts/layout.astro";
-import { messages, series, speakers, years } from "../../data/messages";
+import { getMessageFilters, getMessages } from "../../data/messages";
+import { CHURCH_LINKS } from "../../data/church-links";
 import ArrowIcon from "../../components/arrow-icon.astro";
 
+const messages = await getMessages();
+const { series, speakers, years } = getMessageFilters(messages);
 const latest = messages[0];
 ---
 
 <Layout
     title="Message Archive | RCCG Cornerstone Assembly"
-    description="Search the complete archive of Sunday messages from RCCG Cornerstone Assembly."
+    description="Search the complete archive of Sunday, Mid-week, and Power Night messages from RCCG Cornerstone Assembly."
 >
     <section class="cs-page-hero" aria-labelledby="archive-page-heading">
         <div class="cs-shell cs-page-hero__inner">
@@ -23,7 +26,7 @@ const latest = messages[0];
             <div class="cs-page-hero__split">
                 <div>
                     <h1 class="cs-page-h1" id="archive-page-heading">
-                        Sunday by <em>Sunday.</em>
+                        Service by <em>service.</em>
                     </h1>
                 </div>
                 <p class="cs-page-lead">
@@ -31,114 +34,138 @@ const latest = messages[0];
                 </p>
             </div>
 
-            <article class="cs-surface-card cs-surface-card--glass mt-4 flex flex-wrap items-center justify-between gap-6" data-spotlight>
-                <div>
-                    <span class="cs-micro-tag cs-micro-tag--amber">Latest Sunday · {latest.date}</span>
-                    <h2 class="mt-1 mb-1 text-2xl font-extrabold text-white sm:text-3xl" style="font-family:var(--font-display);">
-                        {latest.title}
-                    </h2>
-                    <p class="m-0 text-sm text-white/75">{latest.speaker} · {latest.scripture} · {latest.duration}</p>
-                </div>
-                <a class="cs-btn cs-btn--amber" href={`/messages/${latest.slug}`} data-magnetic>
-                    <span>Watch latest</span>
-                    <span class="cs-btn__arrow"><ArrowIcon /></span>
-                </a>
-            </article>
+            {latest && (
+                <article class="cs-surface-card cs-surface-card--glass mt-4 flex flex-wrap items-center justify-between gap-6" data-spotlight>
+                    <div>
+                        <span class="cs-micro-tag cs-micro-tag--amber">Latest {latest.serviceType} · {latest.date}</span>
+                        <h2 class="mt-1 mb-1 text-2xl font-extrabold text-white sm:text-3xl" style="font-family:var(--font-display);">
+                            {latest.title}
+                        </h2>
+                        <p class="m-0 text-sm text-white/75">
+                            {latest.speaker}{latest.scripture ? ` · ${latest.scripture}` : ""} · {latest.duration}
+                        </p>
+                    </div>
+                    <a class="cs-btn cs-btn--amber" href={`/messages/${latest.slug}`} data-magnetic>
+                        <span>Watch latest</span>
+                        <span class="cs-btn__arrow"><ArrowIcon /></span>
+                    </a>
+                </article>
+            )}
         </div>
     </section>
 
     <section class="cs-page-band" aria-labelledby="archive-heading">
         <div class="cs-shell">
-            <header class="mb-7" data-animate>
-                <span class="cs-micro-tag">The complete library</span>
-                <h2 class="cs-section-h2 mt-1" id="archive-heading">
-                    Browse every <em>message.</em>
-                </h2>
-            </header>
+            {messages.length > 0 ? (
+                <>
+                    <header class="mb-7" data-animate>
+                        <span class="cs-micro-tag">The complete library</span>
+                        <h2 class="cs-section-h2 mt-1" id="archive-heading">
+                            Browse every <em>message.</em>
+                        </h2>
+                    </header>
 
-            <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-[1.6fr_repeat(3,0.75fr)]">
-                <label class="cs-field">
-                    <span class="sr-only">Search messages</span>
-                    <input
-                        class="cs-input bg-white"
-                        data-message-search
-                        type="search"
-                        placeholder="Search title, speaker, series, or scripture…"
-                    />
-                </label>
+                    <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-[1.6fr_repeat(3,0.75fr)]">
+                        <label class="cs-field">
+                            <span class="sr-only">Search messages</span>
+                            <input
+                                class="cs-input bg-white"
+                                data-message-search
+                                type="search"
+                                placeholder="Search title, speaker, series, or scripture…"
+                            />
+                        </label>
 
-                <label class="cs-field">
-                    <span class="sr-only">Filter by series</span>
-                    <select class="cs-input bg-white" data-message-series>
-                        <option value="">All series</option>
-                        {series.map((name) => <option value={name}>{name}</option>)}
-                    </select>
-                </label>
+                        <label class="cs-field">
+                            <span class="sr-only">Filter by series</span>
+                            <select class="cs-input bg-white" data-message-series>
+                                <option value="">All series</option>
+                                {series.map((name) => <option value={name}>{name}</option>)}
+                            </select>
+                        </label>
 
-                <label class="cs-field">
-                    <span class="sr-only">Filter by speaker</span>
-                    <select class="cs-input bg-white" data-message-speaker>
-                        <option value="">All speakers</option>
-                        {speakers.map((name) => <option value={name}>{name}</option>)}
-                    </select>
-                </label>
+                        <label class="cs-field">
+                            <span class="sr-only">Filter by speaker</span>
+                            <select class="cs-input bg-white" data-message-speaker>
+                                <option value="">All speakers</option>
+                                {speakers.map((name) => <option value={name}>{name}</option>)}
+                            </select>
+                        </label>
 
-                <label class="cs-field">
-                    <span class="sr-only">Filter by year</span>
-                    <select class="cs-input bg-white" data-message-year>
-                        <option value="">All years</option>
-                        {years.map((year) => <option value={year}>{year}</option>)}
-                    </select>
-                </label>
-            </div>
+                        <label class="cs-field">
+                            <span class="sr-only">Filter by year</span>
+                            <select class="cs-input bg-white" data-message-year>
+                                <option value="">All years</option>
+                                {years.map((year) => <option value={year}>{year}</option>)}
+                            </select>
+                        </label>
+                    </div>
 
-            <div class="mt-6 mb-3 flex items-center justify-between text-xs font-semibold" style="color:var(--ink-muted);">
-                <p class="m-0"><strong style="color:var(--ink);" data-message-count>{messages.length}</strong> messages</p>
-                <span>Newest first</span>
-            </div>
+                    <div class="mt-6 mb-3 flex items-center justify-between text-xs font-semibold" style="color:var(--ink-muted);">
+                        <p class="m-0"><strong style="color:var(--ink);" data-message-count>{messages.length}</strong> messages</p>
+                        <span>Newest first</span>
+                    </div>
 
-            <div class="cs-timeline rounded-3xl border border-black/10 bg-white px-4 sm:px-6">
-                {messages.map((message, index) => (
-                    <article
-                        class="cs-timeline-row"
-                        data-message-row
-                        data-search={`${message.title} ${message.speaker} ${message.series} ${message.scripture}`.toLowerCase()}
-                        data-series={message.series}
-                        data-speaker={message.speaker}
-                        data-year={message.isoDate.slice(0, 4)}
-                        data-spotlight
-                    >
-                        <div class="cs-timeline-date">
-                            <span>No.</span>
-                            <strong>{String(index + 1).padStart(2, "0")}</strong>
-                        </div>
+                    <div class="cs-timeline rounded-3xl border border-black/10 bg-white px-4 sm:px-6">
+                        {messages.map((message, index) => (
+                            <article
+                                class="cs-timeline-row"
+                                data-message-row
+                                data-search={`${message.title} ${message.speaker} ${message.series} ${message.scripture} ${message.serviceType}`.toLowerCase()}
+                                data-series={message.series}
+                                data-speaker={message.speaker}
+                                data-year={message.isoDate.slice(0, 4)}
+                                data-spotlight
+                            >
+                                <div class="cs-timeline-date">
+                                    <span>No.</span>
+                                    <strong>{String(index + 1).padStart(2, "0")}</strong>
+                                </div>
 
-                        <div class="cs-timeline-info">
-                            <p class="cs-timeline-tags">{message.series} · {message.scripture}</p>
-                            <h3>
-                                <a href={`/messages/${message.slug}`}>{message.title}</a>
-                            </h3>
-                            <p class="cs-timeline-desc">{message.speaker}</p>
-                        </div>
+                                <div class="cs-timeline-info">
+                                    <p class="cs-timeline-tags">
+                                        {message.series}{message.scripture ? ` · ${message.scripture}` : ""}
+                                    </p>
+                                    <h3>
+                                        <a href={`/messages/${message.slug}`}>{message.title}</a>
+                                    </h3>
+                                    <p class="cs-timeline-desc">{message.speaker}</p>
+                                </div>
 
-                        <div class="cs-timeline-right">
-                            <div class="cs-timeline-time">
-                                <strong>{message.date}</strong>
-                                <span>{message.duration}</span>
-                            </div>
-                            <a class="cs-ics-btn" href={`/messages/${message.slug}`} aria-label={`Open ${message.title}`}>
-                                <span>Open</span>
-                                <ArrowIcon />
-                            </a>
-                        </div>
-                    </article>
-                ))}
-            </div>
+                                <div class="cs-timeline-right">
+                                    <div class="cs-timeline-time">
+                                        <strong>{message.date}</strong>
+                                        <span>{message.duration}</span>
+                                    </div>
+                                    <a class="cs-ics-btn" href={`/messages/${message.slug}`} aria-label={`Open ${message.title}`}>
+                                        <span>Open</span>
+                                        <ArrowIcon />
+                                    </a>
+                                </div>
+                            </article>
+                        ))}
+                    </div>
 
-            <div class="cs-surface-card mt-6 text-center" data-message-empty hidden>
-                <h3 class="m-0 text-2xl font-extrabold" style="font-family:var(--font-display); color:var(--ink);">No messages found</h3>
-                <p class="mt-2 mb-0 text-sm" style="color:var(--ink-muted);">Try another title, speaker, series, scripture, or year.</p>
-            </div>
+                    <div class="cs-surface-card mt-6 text-center" data-message-empty hidden>
+                        <h3 class="m-0 text-2xl font-extrabold" style="font-family:var(--font-display); color:var(--ink);">No messages found</h3>
+                        <p class="mt-2 mb-0 text-sm" style="color:var(--ink-muted);">Try another title, speaker, series, scripture, or year.</p>
+                    </div>
+                </>
+            ) : (
+                <div class="cs-surface-card mx-auto max-w-2xl text-center" data-animate>
+                    <span class="cs-micro-tag">The complete library</span>
+                    <h2 class="cs-section-h2 mt-2 mb-3" id="archive-heading">
+                        Our message archive is <em>growing.</em>
+                    </h2>
+                    <p class="mx-auto mb-6 max-w-lg text-base" style="color:var(--ink-muted);">
+                        Published sermons from Sunday, Mid-week, and Power Night services will appear here automatically.
+                    </p>
+                    <a class="cs-btn cs-btn--amber" href={CHURCH_LINKS.social.youtube} target="_blank" rel="noreferrer" data-magnetic>
+                        <span>Watch on YouTube</span>
+                        <span class="cs-btn__arrow"><ArrowIcon /></span>
+                    </a>
+                </div>
+            )}
         </div>
     </section>
 

@@ -972,12 +972,23 @@ const ministryLinks = [
                             } catch {
                                 pts = [];
                             }
-                            modalPoints.innerHTML =
+                            modalPoints.textContent = "";
+                            const items =
                                 pts.length > 0
-                                    ? pts.map((p) => `<li>${p}</li>`).join("")
-                                    : "<li>Watch the full message and reflect on God’s word this week.</li>";
+                                    ? pts
+                                    : ["Watch the full message and reflect on God’s word this week."];
+                            for (const point of items) {
+                                const li = document.createElement("li");
+                                li.textContent = String(point);
+                                modalPoints.append(li);
+                            }
                         }
-                        modalIframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?autoplay=1&rel=0`;
+                        const startSeconds = Number(btn.dataset.sermonStart ?? "0");
+                        const startParam =
+                            Number.isFinite(startSeconds) && startSeconds > 0
+                                ? `&start=${Math.floor(startSeconds)}`
+                                : "";
+                        modalIframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?autoplay=1&rel=0${startParam}`;
                         sermonModal.showModal();
                     });
                 });
