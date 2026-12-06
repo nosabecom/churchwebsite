@@ -89,20 +89,31 @@ const breezeForms = [
             <div class="cs-surface-card cs-surface-card--dark" data-spotlight>
                 <span class="cs-micro-tag cs-micro-tag--amber">Direct enquiries</span>
                 <h2 style="margin:0.45rem 0 0.7rem; font-family:var(--font-display); font-size:1.55rem; font-weight:800;">
-                    Email our team directly
+                    Reach our team directly
                 </h2>
                 <p style="margin:0 0 1.2rem; color:rgb(255 255 255 / 78%); font-size:0.95rem; line-height:1.65;">
                     For general enquiries, pastoral care, or questions about visiting Cornerstone in Saskatoon:
                 </p>
-                <a
-                    class="cs-btn cs-btn--amber"
-                    href={`mailto:${CHURCH_LINKS.email}`}
-                    data-magnetic
-                    style="max-width:100%;"
-                >
-                    <span style="overflow-wrap:anywhere;">{CHURCH_LINKS.email}</span>
-                    <span class="cs-btn__arrow"><ArrowIcon /></span>
-                </a>
+                <div class="grid gap-3">
+                    <a
+                        class="cs-btn cs-btn--amber"
+                        href={`mailto:${CHURCH_LINKS.email}`}
+                        data-magnetic
+                        style="max-width:100%;"
+                    >
+                        <span style="overflow-wrap:anywhere;">{CHURCH_LINKS.email}</span>
+                        <span class="cs-btn__arrow"><ArrowIcon /></span>
+                    </a>
+                    <a
+                        class="cs-btn cs-btn--glass"
+                        href={CHURCH_LINKS.phoneHref}
+                        data-magnetic
+                        style="max-width:100%;"
+                    >
+                        <span>Call {CHURCH_LINKS.phone}</span>
+                        <span class="cs-btn__arrow"><ArrowIcon /></span>
+                    </a>
+                </div>
             </div>
 
             <div class="cs-surface-card" data-spotlight>

@@ -1,5 +1,7 @@
 export const CHURCH_LINKS = {
     email: "connect@rccgcornerstonesk.ca",
+    phone: "(306) 881-3903",
+    phoneHref: "tel:+13068813903",
     website: "https://www.rccgcornerstonesk.ca",
     giving: {
         interacEmail: "rccg.cornerstonesk@gmail.com",
