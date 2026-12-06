@@ -197,6 +197,84 @@ function parseUploadDate(raw?: string): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+async function fetchPublicVideoMetadataFallback(
+  youtubeId: string,
+  channelId?: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<YouTubeVideoCandidate> {
+  const url = `https://www.youtube.com/watch?v=${youtubeId}`;
+  let title = "Untitled Church Service";
+  let description = "";
+  let publishedAt = new Date().toISOString().slice(0, 10);
+  let durationSeconds = 0;
+
+  // 1. Check channel RSS feed first (bot-proof, exact publishedAt & title).
+  try {
+    const rssEntries = await fetchChannelRssEntries({ channelId, fetchImpl });
+    const matched = rssEntries.find((entry) => entry.youtubeId === youtubeId);
+    if (matched) {
+      title = matched.title || title;
+      publishedAt = matched.publishedAt || publishedAt;
+    }
+  } catch {
+    // Non-fatal; try oEmbed next.
+  }
+
+  // 2. Public YouTube oEmbed endpoint (bot-proof, works for any public video).
+  if (title === "Untitled Church Service") {
+    try {
+      const oembedRes = await fetchImpl(
+        `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`,
+      );
+      if (oembedRes.ok) {
+        const oembed = (await oembedRes.json()) as { title?: string };
+        if (oembed.title?.trim()) {
+          title = oembed.title.trim();
+        }
+      }
+    } catch {
+      // Non-fatal.
+    }
+  }
+
+  // 3. Best-effort lightweight watch page metadata parse (duration + publishDate).
+  try {
+    const pageRes = await fetchImpl(url, {
+      headers: { "user-agent": "Mozilla/5.0 (compatible; churchwebsite-sermon-pipeline/0.1)" },
+    });
+    if (pageRes.ok) {
+      const html = await pageRes.text();
+      const lengthMatch = html.match(/"lengthSeconds":"(\d+)"/);
+      if (lengthMatch?.[1]) {
+        durationSeconds = Math.max(0, Number(lengthMatch[1]));
+      }
+      const dateMatch = html.match(/"publishDate":"(\d{4}-\d{2}-\d{2})"/);
+      if (dateMatch?.[1]) {
+        publishedAt = dateMatch[1];
+      }
+      const descMatch = html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
+      if (descMatch?.[1]) {
+        try {
+          description = JSON.parse(`"${descMatch[1]}"`) as string;
+        } catch {
+          description = "";
+        }
+      }
+    }
+  } catch {
+    // Non-fatal.
+  }
+
+  return {
+    youtubeId,
+    url,
+    title,
+    description,
+    publishedAt,
+    durationSeconds,
+  };
+}
+
 export async function fetchVideoMetadata(
   youtubeUrlOrId: string,
   cookiesFilePath?: string,
@@ -212,19 +290,28 @@ export async function fetchVideoMetadata(
     url,
   ];
 
-  const { stdout } = await execFileAsync("yt-dlp", args, {
-    maxBuffer: 16 * 1024 * 1024,
-  });
+  try {
+    const { stdout } = await execFileAsync("yt-dlp", args, {
+      maxBuffer: 16 * 1024 * 1024,
+    });
 
-  const data = JSON.parse(stdout) as YtDlpMetadata;
+    const data = JSON.parse(stdout) as YtDlpMetadata;
 
-  return {
-    youtubeId,
-    url: data.webpage_url || url,
-    title: (data.title || "Untitled Church Service").trim(),
-    description: (data.description || "").trim(),
-    publishedAt: parseUploadDate(data.release_date || data.upload_date),
-    durationSeconds: Math.max(0, Math.round(data.duration ?? 0)),
-    liveStatus: data.live_status,
-  };
+    return {
+      youtubeId,
+      url: data.webpage_url || url,
+      title: (data.title || "Untitled Church Service").trim(),
+      description: (data.description || "").trim(),
+      publishedAt: parseUploadDate(data.release_date || data.upload_date),
+      durationSeconds: Math.max(0, Math.round(data.duration ?? 0)),
+      liveStatus: data.live_status,
+    };
+  } catch (error) {
+    console.warn(
+      `yt-dlp metadata lookup failed for ${youtubeId} (${
+        error instanceof Error ? error.message.split("\n")[0] : String(error)
+      }); using public RSS/oEmbed fallback.`,
+    );
+    return fetchPublicVideoMetadataFallback(youtubeId);
+  }
 }

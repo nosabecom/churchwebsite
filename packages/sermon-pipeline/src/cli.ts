@@ -44,6 +44,10 @@ import {
   fetchVideoMetadata,
   isEligibleServiceVideo,
 } from "./youtube/discovery.js";
+import {
+  segmentYouTubeVideoWithGemini,
+  transcribeYouTubeRangeWithGemini,
+} from "./youtube/gemini-youtube.js";
 
 interface CliArgs {
   command: string;
@@ -139,16 +143,18 @@ async function processSingleVideo(options: {
 
     const llms = createLlmProvidersFromEnv();
     const asr = createTranscriptionProviderFromEnv();
+    const geminiApiKey = process.env.GEMINI_API_KEY;
 
     console.log(
       `Processing ${youtubeId}: "${video.title}" (${video.publishedAt}) [asr=${asr?.name ?? "captions"}, fast=${llms.fast.name}, editorial=${llms.editorial.name}]`,
     );
 
-    // Step 1: Fetch free YouTube auto-captions first for zero-cost sermon slicing.
+    // Step 1: Fetch free YouTube auto-captions first (when yt-dlp isn't rate-limited).
     const captionCues = await fetchYouTubeAutoCaptions(youtubeId, workDir, cookiesFilePath);
     console.log(`  YouTube captions fetched: ${captionCues.length} cues`);
 
-    // Step 2: Download audio track (with graceful fallback to captions if YouTube throttles CI).
+    // Step 2: Try downloading audio track for local ONNX voiceprint matching; if YouTube
+    // challenges CI datacenter IPs, fall back seamlessly to Gemini's native YouTube URL API!
     let audioPath: string | undefined;
     const pipelineWarnings: string[] = [];
     try {
@@ -159,45 +165,71 @@ async function processSingleVideo(options: {
         cookiesFilePath,
       });
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      console.warn(`  Audio download failed (${reason}); falling back to YouTube captions if available.`);
-      pipelineWarnings.push(
-        "Audio download unavailable during this run; used YouTube captions fallback and skipped audio voiceprint matching.",
+      const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
+      console.warn(
+        `  yt-dlp audio download unavailable (${reason}); switching to Gemini native YouTube URL mode.`,
       );
+      if (!geminiApiKey) {
+        pipelineWarnings.push(
+          "Audio download unavailable during this run; used YouTube captions fallback and skipped audio voiceprint matching.",
+        );
+      }
     }
 
     // Step 3: Slice full service into sermon + intro + contributor windows.
-    let timelineForSlicing: TimedCue[] = captionCues;
-    if (timelineForSlicing.length === 0 && audioPath && asr) {
-      console.log("  No YouTube captions available; transcribing full audio in chunks via ASR...");
-      const fullChunks = await sliceAudioIntoChunks(
-        audioPath,
-        workDir,
-        0,
-        video.durationSeconds || 7200,
-      );
-      const fullAsr = await asr.transcribeChunks(fullChunks, {
-        speakerNames: people.map((p) => p.displayName),
+    let segmentation;
+    let nativeVisualPreacherCue: string | undefined;
+
+    if (!audioPath && captionCues.length === 0 && geminiApiKey) {
+      console.log("  Analyzing full YouTube livestream directly via Gemini native YouTube URL...");
+      const nativeSeg = await segmentYouTubeVideoWithGemini({
+        video,
+        people,
+        apiKey: geminiApiKey,
       });
-      timelineForSlicing = fullAsr.cues;
+      segmentation = nativeSeg.segmentation;
+      if (nativeSeg.detectedDurationSeconds && !video.durationSeconds) {
+        video.durationSeconds = nativeSeg.detectedDurationSeconds;
+      }
+      if (nativeSeg.detectedPreacherName) {
+        nativeVisualPreacherCue = `${nativeSeg.detectedPreacherName}${
+          nativeSeg.preacherEvidence ? ` (${nativeSeg.preacherEvidence})` : ""
+        }`;
+      }
+    } else {
+      let timelineForSlicing: TimedCue[] = captionCues;
+      if (timelineForSlicing.length === 0 && audioPath && asr) {
+        console.log("  No YouTube captions available; transcribing full audio in chunks via ASR...");
+        const fullChunks = await sliceAudioIntoChunks(
+          audioPath,
+          workDir,
+          0,
+          video.durationSeconds || 7200,
+        );
+        const fullAsr = await asr.transcribeChunks(fullChunks, {
+          speakerNames: people.map((p) => p.displayName),
+        });
+        timelineForSlicing = fullAsr.cues;
+      }
+
+      segmentation = await segmentChurchLivestream({
+        video,
+        cues: timelineForSlicing,
+        llm: llms.fast,
+      });
     }
 
-    const segmentation = await segmentChurchLivestream({
-      video,
-      cues: timelineForSlicing,
-      llm: llms.fast,
-    });
     console.log(
       `  Sermon segment: ${segmentation.sermonStartSeconds}s -> ${segmentation.sermonEndSeconds}s (${segmentation.serviceType})`,
     );
 
-    // Step 4: High-quality transcription of ONLY the intro + sermon window (saves 50-70% audio quota).
+    // Step 4: High-quality transcription of ONLY the intro + sermon window.
     let sermonAndIntroCues: TimedCue[] = [];
     let transcriptSource: TranscriptSource = "youtube_captions_fallback";
+    const sliceStart = Math.min(segmentation.introStartSeconds, segmentation.sermonStartSeconds);
 
     if (audioPath && asr) {
       try {
-        const sliceStart = Math.min(segmentation.introStartSeconds, segmentation.sermonStartSeconds);
         const chunks = await sliceAudioIntoChunks(
           audioPath,
           workDir,
@@ -212,25 +244,51 @@ async function processSingleVideo(options: {
         console.log(`  Transcribed sermon via ${transcriptSource}: ${sermonAndIntroCues.length} cues`);
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        console.warn(`  ASR transcription failed (${reason}); using caption cues if available.`);
-        pipelineWarnings.push(`ASR transcription failed (${reason}); fell back to YouTube captions.`);
+        console.warn(`  ASR transcription failed (${reason}); trying Gemini YouTube or captions fallback.`);
+        pipelineWarnings.push(`ASR transcription failed (${reason}); used fallback.`);
       }
     }
 
-    if (sermonAndIntroCues.length === 0) {
-      sermonAndIntroCues = timelineForSlicing.filter(
+    if (sermonAndIntroCues.length === 0 && geminiApiKey) {
+      console.log(
+        `  Transcribing sermon range (${sliceStart}s -> ${segmentation.sermonEndSeconds}s) directly from YouTube via Gemini...`,
+      );
+      sermonAndIntroCues = await transcribeYouTubeRangeWithGemini({
+        youtubeUrl: video.url,
+        rangeStartSeconds: sliceStart,
+        rangeEndSeconds: segmentation.sermonEndSeconds,
+        speakerNames: people.flatMap((p) => [p.displayName, ...p.aliases, ...p.learnedAliases]),
+        apiKey: geminiApiKey,
+      });
+      transcriptSource = "gemini_youtube";
+      console.log(`  Transcribed sermon via gemini_youtube: ${sermonAndIntroCues.length} cues`);
+    }
+
+    if (sermonAndIntroCues.length === 0 && captionCues.length > 0) {
+      sermonAndIntroCues = captionCues.filter(
         (cue) =>
-          cue.endSeconds >= Math.min(segmentation.introStartSeconds, segmentation.sermonStartSeconds) &&
+          cue.endSeconds >= sliceStart &&
           cue.startSeconds <= segmentation.sermonEndSeconds,
       );
       transcriptSource = "youtube_captions_fallback";
     }
 
-    const introCues = sermonAndIntroCues.filter(
-      (cue) =>
-        cue.endSeconds >= segmentation.introStartSeconds &&
-        cue.startSeconds <= segmentation.introEndSeconds,
-    );
+    const introCues = [
+      ...sermonAndIntroCues.filter(
+        (cue) =>
+          cue.endSeconds >= segmentation.introStartSeconds &&
+          cue.startSeconds <= segmentation.introEndSeconds,
+      ),
+      ...(nativeVisualPreacherCue
+        ? [
+            {
+              startSeconds: segmentation.introStartSeconds,
+              endSeconds: segmentation.sermonStartSeconds,
+              text: `Visual & spoken preacher introduction detected on livestream: ${nativeVisualPreacherCue}`,
+            },
+          ]
+        : []),
+    ];
     const sermonCues = sermonAndIntroCues.filter(
       (cue) =>
         cue.endSeconds >= segmentation.sermonStartSeconds &&

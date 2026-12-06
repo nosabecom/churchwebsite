@@ -160,6 +160,7 @@ export type SermonAutomation = {
   reviewStatus?: "needs_review" | "needs_speaker" | "approved";
   lockFromAutomation?: boolean;
   transcriptSource?:
+    | "gemini_youtube"
     | "gemini_audio"
     | "groq_whisper"
     | "deepgram"
