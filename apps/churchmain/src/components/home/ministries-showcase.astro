@@ -3,7 +3,7 @@ import { Image } from "astro:assets";
 import Prayer from "../../assets/community/prayer.jpg";
 import Fellowship from "../../assets/community/fellowship.jpg";
 import Gathering from "../../assets/community/cornerstone-gathering.jpg";
-import { departments } from "../../data/organizations";
+import { serviceUnits } from "../../data/organizations";
 import ArrowIcon from "../arrow-icon.astro";
 
 const circles = [
@@ -104,21 +104,21 @@ const circles = [
         </div>
     </div>
 
-    <div class="cs-teams-band" aria-label="Serving departments at Cornerstone">
+    <div class="cs-teams-band" aria-label="Service units at Cornerstone">
         <div class="cs-shell cs-teams-band__head">
             <span class="cs-micro-tag">Ready to serve?</span>
-            <a class="cs-inline-arrow" href="/departments">
-                <span>View all 7 serving teams</span>
+            <a class="cs-inline-arrow" href="/service-units">
+                <span>View all 7 service units</span>
                 <ArrowIcon />
             </a>
         </div>
 
         <div class="cs-teams-marquee">
             <div class="cs-teams-marquee__track">
-                {[...departments, ...departments].map((dept) => (
-                    <a class="cs-team-chip" href={`/departments/${dept.slug}`}>
+                {[...serviceUnits, ...serviceUnits].map((unit) => (
+                    <a class="cs-team-chip" href={`/service-units/${unit.slug}`}>
                         <span class="cs-team-chip__spark" aria-hidden="true">✦</span>
-                        <span>{dept.name}</span>
+                        <span>{unit.name}</span>
                     </a>
                 ))}
             </div>
