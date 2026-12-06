@@ -1,6 +1,7 @@
 ---
 import Layout from "../../layouts/layout.astro";
 import { messages } from "../../data/messages";
+import { CHURCH_LINKS } from "../../data/church-links";
 import ArrowIcon from "../../components/arrow-icon.astro";
 
 const [latest, ...recent] = messages;
@@ -95,10 +96,16 @@ const [latest, ...recent] = messages;
                         Sunday by <em>Sunday.</em>
                     </h2>
                 </div>
-                <a class="cs-btn cs-btn--dark" href="/messages/archive" data-magnetic>
-                    <span>Browse full archive</span>
-                    <span class="cs-btn__arrow"><ArrowIcon /></span>
-                </a>
+                <div class="flex flex-wrap gap-3">
+                    <a class="cs-btn cs-btn--amber" href={CHURCH_LINKS.social.youtube} target="_blank" rel="noreferrer" data-magnetic>
+                        <span>Subscribe on YouTube</span>
+                        <span class="cs-btn__arrow"><ArrowIcon /></span>
+                    </a>
+                    <a class="cs-btn cs-btn--dark" href="/messages/archive" data-magnetic>
+                        <span>Browse full archive</span>
+                        <span class="cs-btn__arrow"><ArrowIcon /></span>
+                    </a>
+                </div>
             </div>
 
             <div class="cs-three-col">

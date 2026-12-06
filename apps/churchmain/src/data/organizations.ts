@@ -41,10 +41,12 @@ const placeholderDescription = [
     "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
     "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.",
 ];
+import { CHURCH_LINKS } from "./church-links";
+
 const sharedDetails = {
     summary: placeholderSummary,
     description: placeholderDescription,
-    email: "connect@rccgcornerstoneassembly.com",
+    email: CHURCH_LINKS.email,
     meeting: "Schedule to be confirmed",
     location: "70-3904 Millar Avenue, Saskatoon",
 };

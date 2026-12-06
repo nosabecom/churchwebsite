@@ -1,7 +1,30 @@
 ---
 import ArrowIcon from "../arrow-icon.astro";
-// No backend is wired up yet, so the form posts to itself and does nothing.
-// The email address below is the working fallback in the meantime.
+import { CHURCH_LINKS } from "../../data/church-links";
+
+const breezeForms = [
+    {
+        id: "prayer",
+        label: "Prayer request",
+        title: "RCCG Cornerstone Assembly prayer request form",
+        description: "Share how our pastors and prayer team can stand with you in prayer this week.",
+        url: CHURCH_LINKS.forms.prayerRequest,
+    },
+    {
+        id: "testimony",
+        label: "Share a testimony",
+        title: "RCCG Cornerstone Assembly testimony form",
+        description: "Celebrate what God has done in your life and encourage the Saskatoon church family.",
+        url: CHURCH_LINKS.forms.testimony,
+    },
+    {
+        id: "membership",
+        label: "Membership form",
+        title: "RCCG Cornerstone Assembly membership form",
+        description: "Ready to make Cornerstone your church home? Complete our official membership form.",
+        url: CHURCH_LINKS.forms.membership,
+    },
+] as const;
 ---
 
 <section class="cs-page-hero" aria-labelledby="contact-heading">
@@ -15,115 +38,86 @@ import ArrowIcon from "../arrow-icon.astro";
             We’re here <em>for you.</em>
         </h1>
         <p class="cs-page-lead">
-            Whether you have a question, need prayer or pastoral support, want to share a praise report, or are taking a step of faith, our team would love to hear from you.
+            Whether you have an enquiry, need prayer or pastoral support, want to share a testimony, or are joining our church family, use our official forms or reach us directly below.
         </p>
     </div>
 </section>
 
-<section class="cs-page-band" aria-label="Contact form and church information">
+<section class="cs-page-band" aria-label="Church forms and contact information">
     <div class="cs-shell cs-two-col">
-        <div class="cs-surface-card" data-animate data-spotlight>
-            <form class="grid gap-5" method="POST">
-                <fieldset class="border-0 p-0">
-                    <legend class="cs-label mb-3">How can we help?</legend>
-                    <div class="cs-radio-group">
-                        <label class="cs-radio-pill">
-                            <input type="radio" name="kind" value="General inquiry" checked />
-                            <span>General inquiry</span>
-                        </label>
-                        <label class="cs-radio-pill">
-                            <input type="radio" name="kind" value="Prayer request" />
-                            <span>Prayer request</span>
-                        </label>
-                    </div>
-                </fieldset>
-
-                <div class="cs-field">
-                    <label class="cs-label" for="contact-name">Your name <span>(optional)</span></label>
-                    <input
-                        class="cs-input"
-                        id="contact-name"
-                        name="fullname"
-                        type="text"
-                        autocomplete="name"
-                        placeholder="Leave blank if you prefer to remain anonymous"
-                    />
+        <div class="cs-surface-card grid gap-5" data-animate data-spotlight data-breeze-hub>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="cs-seg-track" role="tablist" aria-label="Choose a Cornerstone form" data-breeze-track>
+                    <span class="cs-seg-slider" aria-hidden="true"></span>
+                    {breezeForms.map((item, idx) => (
+                        <button
+                            type="button"
+                            role="tab"
+                            class={`cs-seg-btn ${idx === 0 ? "is-active" : ""}`}
+                            aria-selected={idx === 0 ? "true" : "false"}
+                            data-form-tab={item.id}
+                            data-form-url={item.url}
+                            data-form-title={item.title}
+                            data-form-desc={item.description}
+                        >
+                            {item.label}
+                        </button>
+                    ))}
                 </div>
+                <a class="cs-inline-arrow" href={breezeForms[0].url} target="_blank" rel="noreferrer" data-form-external>
+                    <span>Open in new tab</span>
+                    <ArrowIcon />
+                </a>
+            </div>
 
-                <div class="grid gap-5 sm:grid-cols-2">
-                    <div class="cs-field">
-                        <label class="cs-label" for="contact-email">Email <span>(optional)</span></label>
-                        <input
-                            class="cs-input"
-                            id="contact-email"
-                            name="email"
-                            type="email"
-                            autocomplete="email"
-                            placeholder="you@example.com"
-                        />
-                    </div>
-                    <div class="cs-field">
-                        <label class="cs-label" for="contact-phone">Phone <span>(optional)</span></label>
-                        <input
-                            class="cs-input"
-                            id="contact-phone"
-                            name="phone"
-                            type="tel"
-                            autocomplete="tel"
-                            placeholder="(306) 555-0123"
-                        />
-                    </div>
-                </div>
+            <p style="margin:0; color:var(--ink-muted); font-size:0.95rem; line-height:1.6;" data-form-desc-out>
+                {breezeForms[0].description}
+            </p>
 
-                <div class="cs-field">
-                    <label class="cs-label" for="contact-message">Your message</label>
-                    <textarea
-                        class="cs-input resize-y"
-                        id="contact-message"
-                        name="message"
-                        rows="6"
-                        required
-                        placeholder="Tell us how we can pray for or support you"></textarea>
-                </div>
-
-                <div class="grid gap-2.5">
-                    <label class="cs-check-row">
-                        <input type="checkbox" name="confidential" value="yes" />
-                        <span>Please keep my message confidential</span>
-                    </label>
-                    <label class="cs-check-row">
-                        <input type="checkbox" name="contactme" value="yes" />
-                        <span>I would like a pastor to follow up with me</span>
-                    </label>
-                </div>
-
-                <div class="pt-2">
-                    <button class="cs-btn cs-btn--dark w-full sm:w-auto" type="submit" data-magnetic>
-                        <span>Send message</span>
-                        <span class="cs-btn__arrow"><ArrowIcon /></span>
-                    </button>
-                </div>
-            </form>
+            <iframe
+                class="block min-h-[38rem] w-full rounded-xl border border-black/10 bg-white"
+                src={breezeForms[0].url}
+                title={breezeForms[0].title}
+                loading="eager"
+                data-form-iframe
+            >
+                Loading…
+            </iframe>
         </div>
 
         <aside class="grid gap-5" data-animate data-delay="90">
             <div class="cs-surface-card cs-surface-card--dark" data-spotlight>
-                <span class="cs-micro-tag cs-micro-tag--amber">Direct email</span>
+                <span class="cs-micro-tag cs-micro-tag--amber">Direct enquiries</span>
                 <h2 style="margin:0.45rem 0 0.7rem; font-family:var(--font-display); font-size:1.55rem; font-weight:800;">
                     Email our team directly
                 </h2>
                 <p style="margin:0 0 1.2rem; color:rgb(255 255 255 / 78%); font-size:0.95rem; line-height:1.65;">
-                    Prefer to write from your own inbox? Reach our pastoral and welcome team anytime at:
+                    For general enquiries, pastoral care, or questions about visiting Cornerstone in Saskatoon:
                 </p>
                 <a
                     class="cs-btn cs-btn--amber"
-                    href="mailto:connect@rccgcornerstoneassembly.com"
+                    href={`mailto:${CHURCH_LINKS.email}`}
                     data-magnetic
                     style="max-width:100%;"
                 >
-                    <span style="overflow-wrap:anywhere;">connect@rccgcornerstoneassembly.com</span>
+                    <span style="overflow-wrap:anywhere;">{CHURCH_LINKS.email}</span>
                     <span class="cs-btn__arrow"><ArrowIcon /></span>
                 </a>
+            </div>
+
+            <div class="cs-surface-card" data-spotlight>
+                <span class="cs-micro-tag">Direct form links</span>
+                <h3 style="margin:0.4rem 0 0.65rem; font-family:var(--font-display); font-size:1.35rem; font-weight:800;">
+                    Official church forms
+                </h3>
+                <div class="grid gap-2.5">
+                    {breezeForms.map((item) => (
+                        <a class="cs-inline-arrow" href={item.url} target="_blank" rel="noreferrer">
+                            <span>{item.label}</span>
+                            <ArrowIcon />
+                        </a>
+                    ))}
+                </div>
             </div>
 
             <div class="cs-surface-card" data-spotlight>
@@ -146,6 +140,78 @@ import ArrowIcon from "../arrow-icon.astro";
                     <ArrowIcon />
                 </a>
             </div>
+
+            <div class="cs-surface-card" data-spotlight>
+                <span class="cs-micro-tag">Stay connected online</span>
+                <h3 style="margin:0.4rem 0 0.65rem; font-family:var(--font-display); font-size:1.35rem; font-weight:800;">
+                    Follow Cornerstone
+                </h3>
+                <div class="flex flex-wrap gap-x-5 gap-y-2.5">
+                    <a class="cs-inline-arrow" href={CHURCH_LINKS.social.youtube} target="_blank" rel="noreferrer">
+                        <span>YouTube</span>
+                        <ArrowIcon />
+                    </a>
+                    <a class="cs-inline-arrow" href={CHURCH_LINKS.social.instagram} target="_blank" rel="noreferrer">
+                        <span>Instagram</span>
+                        <ArrowIcon />
+                    </a>
+                    <a class="cs-inline-arrow" href={CHURCH_LINKS.social.facebook} target="_blank" rel="noreferrer">
+                        <span>Facebook</span>
+                        <ArrowIcon />
+                    </a>
+                    <a class="cs-inline-arrow" href={CHURCH_LINKS.social.twitter} target="_blank" rel="noreferrer">
+                        <span>Twitter / X</span>
+                        <ArrowIcon />
+                    </a>
+                </div>
+            </div>
         </aside>
     </div>
 </section>
+
+<script>
+    const hub = document.querySelector<HTMLElement>("[data-breeze-hub]");
+    if (hub) {
+        const track = hub.querySelector<HTMLElement>("[data-breeze-track]");
+        const slider = track?.querySelector<HTMLElement>(".cs-seg-slider");
+        const tabs = [...hub.querySelectorAll<HTMLButtonElement>("[data-form-tab]")];
+        const iframe = hub.querySelector<HTMLIFrameElement>("[data-form-iframe]");
+        const ext = hub.querySelector<HTMLAnchorElement>("[data-form-external]");
+        const desc = hub.querySelector<HTMLElement>("[data-form-desc-out]");
+
+        const moveSlider = (target: HTMLButtonElement) => {
+            if (!slider) return;
+            slider.style.width = `${target.offsetWidth}px`;
+            slider.style.transform = `translateX(${target.offsetLeft}px)`;
+        };
+
+        const activeInit = tabs.find((t) => t.classList.contains("is-active")) ?? tabs[0];
+        if (activeInit) {
+            requestAnimationFrame(() => moveSlider(activeInit));
+            window.addEventListener("resize", () => {
+                const cur = tabs.find((t) => t.classList.contains("is-active")) ?? tabs[0];
+                if (cur) moveSlider(cur);
+            });
+        }
+
+        tabs.forEach((tab) => {
+            tab.addEventListener("click", () => {
+                const url = tab.dataset.formUrl;
+                const title = tab.dataset.formTitle;
+                const copy = tab.dataset.formDesc;
+                if (!url || !iframe) return;
+
+                tabs.forEach((t) => {
+                    const active = t === tab;
+                    t.classList.toggle("is-active", active);
+                    t.setAttribute("aria-selected", String(active));
+                });
+                moveSlider(tab);
+                iframe.src = url;
+                if (title) iframe.title = title;
+                if (ext) ext.href = url;
+                if (desc && copy) desc.textContent = copy;
+            });
+        });
+    }
+</script>

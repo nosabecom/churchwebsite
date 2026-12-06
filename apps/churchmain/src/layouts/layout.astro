@@ -3,6 +3,7 @@ import "../styles/global.css";
 import { Image } from "astro:assets";
 import Analytics from "@vercel/analytics/astro";
 import { getLatestNewsletter, getNewsletterHref } from "../data/newsletters";
+import { CHURCH_LINKS } from "../data/church-links";
 import Logo from "../assets/logo.png";
 import ArrowIcon from "../components/arrow-icon.astro";
 
@@ -283,7 +284,8 @@ const ministryLinks = [
                         A parish of The Redeemed Christian Church of God in Saskatoon — raising people of purpose, power, and praise.
                     </p>
                     <address class="cs-footer__addr">
-                        70–3904 Millar Avenue<br />Saskatoon, SK S7P 0B1
+                        70–3904 Millar Avenue<br />Saskatoon, SK S7P 0B1<br />
+                        <a href={`mailto:${CHURCH_LINKS.email}`} style="display:inline-flex; margin-top:0.35rem; color:var(--amber-glow);">{CHURCH_LINKS.email}</a>
                     </address>
                 </div>
 
@@ -305,9 +307,11 @@ const ministryLinks = [
                     <p class="cs-footer__label">Connect</p>
                     <a href="/messages">Sunday messages <ArrowIcon /></a>
                     <a href={latestNewsletterHref}>Latest newsletter <ArrowIcon /></a>
-                    <a href="/contact">Contact &amp; prayer <ArrowIcon /></a>
-                    <a href="https://www.instagram.com/rccg.cornerstonesk/" target="_blank" rel="noreferrer">Instagram <ArrowIcon /></a>
-                    <a href="https://www.facebook.com/rccg.cornerstonesk/" target="_blank" rel="noreferrer">Facebook <ArrowIcon /></a>
+                    <a href="/contact">Contact, prayer &amp; forms <ArrowIcon /></a>
+                    <a href={CHURCH_LINKS.social.youtube} target="_blank" rel="noreferrer">YouTube <ArrowIcon /></a>
+                    <a href={CHURCH_LINKS.social.instagram} target="_blank" rel="noreferrer">Instagram <ArrowIcon /></a>
+                    <a href={CHURCH_LINKS.social.facebook} target="_blank" rel="noreferrer">Facebook <ArrowIcon /></a>
+                    <a href={CHURCH_LINKS.social.twitter} target="_blank" rel="noreferrer">Twitter / X <ArrowIcon /></a>
                 </div>
             </div>
 
@@ -496,7 +500,7 @@ const ministryLinks = [
                         p: "Lift your voice in joyful worship, pray together, and hear practical biblical teaching that equips you for Monday.",
                     },
                     fellowship: {
-                        tag: "11:00 AM · Coffee & Community",
+                        tag: "11:00 AM · Community & Fellowship",
                         h3: "Stay after service.<br /><em>Find real friendship.</em>",
                         p: "Meet Pastors Reuben & Toyin, connect with Saskatoon families, and discover a ministry circle that fits your season.",
                     },
@@ -881,7 +885,7 @@ const ministryLinks = [
                         items: [
                             "8:50 AM — Free parking right outside 70-3904 Millar Ave; warm welcome at the front doors.",
                             "9:00 AM — Sit wherever feels comfortable for vibrant worship and practical Scripture teaching.",
-                            "11:00 AM — Stay a few minutes for coffee and say hello to Pastors Reuben & Toyin.",
+                            "11:00 AM — Stay a few minutes after service to say hello to Pastors Reuben & Toyin and meet the church family.",
                         ],
                     },
                     couple: {

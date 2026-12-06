@@ -1,9 +1,10 @@
 ---
 import Layout from "../layouts/layout.astro";
 import ArrowIcon from "../components/arrow-icon.astro";
+import { CHURCH_LINKS } from "../data/church-links";
 
 const configuredUrl = import.meta.env.PUBLIC_NEW_TO_CHURCH_FORM_URL?.trim();
-let formUrl: string | undefined;
+let formUrl: string = CHURCH_LINKS.forms.membership;
 
 if (configuredUrl) {
     try {
@@ -15,14 +16,14 @@ if (configuredUrl) {
             formUrl = url.toString();
         }
     } catch {
-        // An invalid value falls through to the friendly setup state below.
+        // Fall back to the official Cornerstone membership & connection form.
     }
 }
 ---
 
 <Layout
     title="New to Church? | RCCG Cornerstone Assembly"
-    description="Connect with RCCG Cornerstone Assembly in Saskatoon. Tell us a little about yourself and how we can welcome you."
+    description="Connect with RCCG Cornerstone Assembly in Saskatoon. Fill out our connection and membership form so our welcome team can greet you."
 >
     <section class="cs-page-hero" aria-labelledby="new-heading">
         <div class="cs-shell cs-page-hero__inner">
@@ -35,44 +36,29 @@ if (configuredUrl) {
                 New to <em>Cornerstone?</em>
             </h1>
             <p class="cs-page-lead">
-                We’re glad you’re here. Fill out the connection form below so our welcome team can greet you and help you get connected in Saskatoon.
+                We’re glad you’re here. Fill out the connection and membership form below so our welcome team can greet you and help you get connected in Saskatoon.
             </p>
         </div>
     </section>
 
     <section class="cs-page-band" aria-label="Connection form and Sunday details">
         <div class="cs-shell cs-two-col">
-            <div class="cs-surface-card" data-animate data-spotlight>
-                {formUrl ? (
-                    <iframe
-                        class="block min-h-[34rem] w-full rounded-xl border-0"
-                        src={formUrl}
-                        title="New to Cornerstone connection form"
-                        loading="eager"
-                    >
-                        Loading…
-                    </iframe>
-                ) : (
-                    <div class="grid gap-5 py-6">
-                        <span class="cs-micro-tag">Connection card</span>
-                        <h2 style="margin:0; font-family:var(--font-display); font-size:clamp(1.75rem,3vw,2.35rem); font-weight:800; line-height:1.08; letter-spacing:-0.03em;">
-                            Our online connection form is on the way.
-                        </h2>
-                        <p style="margin:0; color:var(--ink-muted); font-size:1rem; line-height:1.7;">
-                            In the meantime, send us a quick email or stop by the welcome desk this Sunday at 9:00 AM — we would love to meet you personally.
-                        </p>
-                        <div style="display:flex; flex-wrap:wrap; gap:0.85rem; margin-top:0.5rem;">
-                            <a class="cs-btn cs-btn--amber" href="mailto:connect@rccgcornerstoneassembly.com" data-magnetic>
-                                <span>Email our welcome team</span>
-                                <span class="cs-btn__arrow"><ArrowIcon /></span>
-                            </a>
-                            <a class="cs-btn cs-btn--dark" href="/contact" data-magnetic>
-                                <span>Send a message</span>
-                                <span class="cs-btn__arrow"><ArrowIcon /></span>
-                            </a>
-                        </div>
-                    </div>
-                )}
+            <div class="cs-surface-card grid gap-4" data-animate data-spotlight>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <span class="cs-micro-tag">Connection &amp; membership form</span>
+                    <a class="cs-inline-arrow" href={formUrl} target="_blank" rel="noreferrer">
+                        <span>Open in a new tab</span>
+                        <ArrowIcon />
+                    </a>
+                </div>
+                <iframe
+                    class="block min-h-[38rem] w-full rounded-xl border border-black/10 bg-white"
+                    src={formUrl}
+                    title="RCCG Cornerstone Assembly connection and membership form"
+                    loading="eager"
+                >
+                    Loading…
+                </iframe>
             </div>
 
             <aside class="grid gap-5" data-animate data-delay="90">
@@ -98,6 +84,30 @@ if (configuredUrl) {
                         <button type="button" class="cs-btn cs-btn--glass" data-open-visit>
                             <span>Sunday itinerary</span>
                         </button>
+                    </div>
+                </div>
+
+                <div class="cs-surface-card" data-spotlight>
+                    <span class="cs-micro-tag">More church forms</span>
+                    <h3 style="margin:0.4rem 0 0.6rem; font-family:var(--font-display); font-size:1.35rem; font-weight:800;">
+                        Prayer &amp; testimonies
+                    </h3>
+                    <p style="margin:0 0 1rem; color:var(--ink-muted); font-size:0.94rem; line-height:1.65;">
+                        Need someone to stand with you in prayer, or want to share what God has done?
+                    </p>
+                    <div class="grid gap-2.5">
+                        <a class="cs-inline-arrow" href={CHURCH_LINKS.forms.prayerRequest} target="_blank" rel="noreferrer">
+                            <span>Submit a prayer request</span>
+                            <ArrowIcon />
+                        </a>
+                        <a class="cs-inline-arrow" href={CHURCH_LINKS.forms.testimony} target="_blank" rel="noreferrer">
+                            <span>Share a testimony</span>
+                            <ArrowIcon />
+                        </a>
+                        <a class="cs-inline-arrow" href={`mailto:${CHURCH_LINKS.email}`}>
+                            <span>Email {CHURCH_LINKS.email}</span>
+                            <ArrowIcon />
+                        </a>
                     </div>
                 </div>
 

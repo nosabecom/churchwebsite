@@ -1,5 +1,6 @@
 ---
 import { messages, series } from "../../data/messages";
+import { CHURCH_LINKS } from "../../data/church-links";
 import ArrowIcon from "../arrow-icon.astro";
 
 const filterSeries = ["All", ...series];
@@ -89,9 +90,13 @@ const filterSeries = ["All", ...series];
             ))}
         </div>
 
-        <div class="cs-cinema__footer" data-animate>
+        <div class="cs-cinema__footer" style="display:flex; flex-wrap:wrap; justify-content:center; gap:0.85rem;" data-animate>
             <a class="cs-btn cs-btn--glass" href="/messages" data-magnetic>
                 <span>Explore full message library</span>
+                <span class="cs-btn__arrow"><ArrowIcon /></span>
+            </a>
+            <a class="cs-btn cs-btn--amber" href={CHURCH_LINKS.social.youtube} target="_blank" rel="noreferrer" data-magnetic>
+                <span>Subscribe on YouTube</span>
                 <span class="cs-btn__arrow"><ArrowIcon /></span>
             </a>
         </div>
