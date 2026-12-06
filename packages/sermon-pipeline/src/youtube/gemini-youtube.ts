@@ -1,4 +1,4 @@
-import { buildWhisperPrompt, DEFAULT_GEMINI_AUDIO_MODEL, stitchChunkCues } from "../asr/provider.js";
+import { buildWhisperPrompt, stitchChunkCues } from "../asr/provider.js";
 import { parseJsonObjectFromText } from "../llm/provider.js";
 import { validateSegmentationBounds } from "../segmentation/sermon-slicer.js";
 import type {
@@ -7,13 +7,29 @@ import type {
   TimedCue,
   YouTubeVideoCandidate,
 } from "../types.js";
-import { classifyServiceType } from "../utils/format.js";
+import { classifyServiceType, formatSeconds } from "../utils/format.js";
+
+/**
+ * Gemini 3.5 Flash supports native public YouTube URLs via fileData.fileUri + videoMetadata
+ * without requiring yt-dlp or YouTube cookies on CI runners.
+ */
+export const DEFAULT_GEMINI_YOUTUBE_MODEL = "gemini-3.5-flash";
 
 interface GeminiApiResponse {
   candidates?: Array<{
     content?: {
       parts?: Array<{ text?: string }>;
     };
+  }>;
+}
+
+interface WindowScanRaw {
+  sections?: Array<{
+    startSeconds?: number;
+    endSeconds?: number;
+    kind?: string;
+    speakerName?: string | null;
+    summary?: string;
   }>;
 }
 
@@ -53,7 +69,7 @@ async function callGeminiWithYouTubePart<T>(options: {
   fetchImpl?: typeof fetch;
 }): Promise<T> {
   const fetchImpl = options.fetchImpl ?? fetch;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(options.model)}:generateContent?key=${encodeURIComponent(options.apiKey)}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(options.model)}:generateContent`;
 
   const videoMetadata: Record<string, unknown> = {};
   if (typeof options.startOffsetSeconds === "number") {
@@ -68,7 +84,6 @@ async function callGeminiWithYouTubePart<T>(options: {
 
   const filePart: Record<string, unknown> = {
     fileData: {
-      mimeType: "video/mp4",
       fileUri: options.youtubeUrl,
     },
     ...(Object.keys(videoMetadata).length > 0 ? { videoMetadata } : {}),
@@ -76,7 +91,10 @@ async function callGeminiWithYouTubePart<T>(options: {
 
   const response = await fetchImpl(endpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": options.apiKey,
+    },
     body: JSON.stringify({
       contents: [
         {
@@ -108,9 +126,9 @@ async function callGeminiWithYouTubePart<T>(options: {
 }
 
 /**
- * Analyzes a public YouTube livestream directly inside Gemini (zero yt-dlp required)
- * using low FPS (0.05 = 1 frame / 20s) to locate the sermon window, preacher intro,
- * on-screen lower-thirds/speaker identity, and contributor moments.
+ * Scans a full public YouTube livestream in 30-minute low-FPS windows directly inside Gemini
+ * (handles 2-4+ hour services safely with zero yt-dlp/cookies), then locates exact sermon
+ * boundaries, speaker identity (audio + visual lower-thirds), and contributor moments.
  */
 export async function segmentYouTubeVideoWithGemini(options: {
   video: YouTubeVideoCandidate;
@@ -120,7 +138,7 @@ export async function segmentYouTubeVideoWithGemini(options: {
   fetchImpl?: typeof fetch;
 }): Promise<GeminiYouTubeSegmentationResult> {
   const model =
-    options.model || process.env.GEMINI_AUDIO_MODEL || process.env.GEMINI_FAST_MODEL || DEFAULT_GEMINI_AUDIO_MODEL;
+    options.model || process.env.GEMINI_YOUTUBE_MODEL || DEFAULT_GEMINI_YOUTUBE_MODEL;
   const directorySummary = options.people
     .map((p) => {
       const aliases = [...new Set([...p.aliases, ...p.learnedAliases])];
@@ -129,66 +147,124 @@ export async function segmentYouTubeVideoWithGemini(options: {
     })
     .join("\n");
 
-  const prompt = [
-    "You are analyzing a full church service livestream from RCCG Cornerstone Assembly Saskatoon on YouTube.",
-    `Video title: ${options.video.title}`,
-    `Service date: ${options.video.publishedAt}`,
-    `Known Cornerstone People & Speakers directory:\n${directorySummary || "(empty)"}`,
-    "",
-    "Listen to the service audio and check on-screen banners/slides/pulpit transitions to identify:",
-    "1. Total approximate video length in seconds (totalDurationSeconds).",
-    "2. The exact start and end of the MAIN SERMON / WORD MINISTRATION in seconds (sermonStartSeconds, sermonEndSeconds), skipping opening prayer, praise & worship songs, choir ministrations, announcements, and offering.",
-    "3. The 2-3 minute introduction right before the sermon (introStartSeconds, introEndSeconds).",
-    "4. Who preached the main sermon (detectedPreacherName — match a known directory name if clearly identified by spoken intro, self-intro, or on-screen title; or give the exact spoken guest name; or null if genuinely unstated).",
-    "5. Any clearly named service contributors (Worship Lead, Service Host, Opening / Closing Prayer, Announcements, Special Ministration) with their timestamp and spoken/on-screen clue.",
-    "",
-    "Return ONLY valid JSON matching:",
-    JSON.stringify(
-      {
-        serviceType: "Sunday Service | Mid-week Service | Power Night | Special Service",
-        totalDurationSeconds: 6600,
-        sermonStartSeconds: 2700,
-        sermonEndSeconds: 5400,
-        introStartSeconds: 2520,
-        introEndSeconds: 2700,
-        detectedPreacherName: "Pastor Reuben Adeleye",
-        preacherVisualOrIntroEvidence: "Host introduced Pastor Reuben at 44:10 and lower-third banner confirmed it.",
-        contributorWindows: [
-          {
-            role: "Service Host | Worship Lead | Opening / Closing Prayer | Announcements | Special Ministration",
-            startSeconds: 600,
-            endSeconds: 900,
-            textSnippet: "Exact spoken or on-screen name clue",
-          },
-        ],
-        rationale: "One concise sentence explaining how the sermon boundaries were identified.",
-      },
-      null,
-      2,
-    ),
-  ].join("\n");
+  const totalDuration = options.video.durationSeconds || 7200;
+  const windowSize = 1800; // 30-minute windows stay well within Gemini's video context cap.
 
-  const raw = await callGeminiWithYouTubePart<GeminiYouTubeSegmentationRaw>({
-    apiKey: options.apiKey,
-    model,
-    youtubeUrl: options.video.url,
-    prompt,
-    fps: 0.05,
-    fetchImpl: options.fetchImpl,
+  const timelineEntries: string[] = [];
+  for (let start = 0; start < totalDuration; start += windowSize) {
+    const end = Math.min(totalDuration, start + windowSize);
+    if (end - start < 30) break;
+
+    const scanPrompt = [
+      `You are scanning a ${end - start}-second slice (${formatSeconds(start)} to ${formatSeconds(end)}) of a church service livestream from RCCG Cornerstone Assembly Saskatoon.`,
+      `Video title: ${options.video.title}`,
+      `Known Cornerstone People & Speakers:\n${directorySummary || "(empty)"}`,
+      "List the major service segments inside this slice (e.g., countdown_banner, opening_prayer, praise_worship, choir_ministration, announcements, offering, testimonies, sermon_intro, main_sermon, altar_call, benediction).",
+      "For each segment, report startSeconds and endSeconds RELATIVE to this slice (0 to slice length), any spoken or on-screen speaker/leader name, and a 1-sentence summary.",
+      'Return ONLY JSON: {"sections": [{"startSeconds": 0, "endSeconds": 600, "kind": "praise_worship", "speakerName": null, "summary": "..."}]}',
+    ].join("\n");
+
+    const scan = await callGeminiWithYouTubePart<WindowScanRaw>({
+      apiKey: options.apiKey,
+      model,
+      youtubeUrl: options.video.url,
+      prompt: scanPrompt,
+      startOffsetSeconds: start,
+      endOffsetSeconds: end,
+      fps: 0.03,
+      fetchImpl: options.fetchImpl,
+    });
+
+    for (const sec of scan.sections ?? []) {
+      const absStart = start + Math.max(0, Math.floor(sec.startSeconds ?? 0));
+      const absEnd = Math.min(
+        end,
+        start + Math.max(Math.floor(sec.startSeconds ?? 0) + 15, Math.floor(sec.endSeconds ?? end - start)),
+      );
+      const speakerTag = sec.speakerName ? ` | speaker: ${sec.speakerName}` : "";
+      timelineEntries.push(
+        `[${formatSeconds(absStart)}-${formatSeconds(absEnd)} (${absStart}s-${absEnd}s)] ${sec.kind ?? "segment"}${speakerTag}: ${(sec.summary ?? "").trim()}`,
+      );
+    }
+  }
+
+  // Synthesize exact sermon boundaries and speaker/contributor windows from the scanned timeline.
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const synthResponse = await (options.fetchImpl ?? fetch)(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": options.apiKey,
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              text: [
+                "You are an audio producer for RCCG Cornerstone Assembly Saskatoon.",
+                `Video title: ${options.video.title}`,
+                `Service date: ${options.video.publishedAt}`,
+                `Total duration: ${totalDuration}s (${formatSeconds(totalDuration)})`,
+                `Known People & Speakers:\n${directorySummary || "(empty)"}`,
+                "",
+                "Scanned full-service timeline:",
+                timelineEntries.join("\n") || "(empty)",
+                "",
+                "Pick the exact MAIN SERMON window (sermonStartSeconds to sermonEndSeconds), the 2-3 minute introduction right before the sermon (introStartSeconds to introEndSeconds), the preacher's name if clearly evidenced, and any named contributors.",
+                "Return ONLY valid JSON:",
+                JSON.stringify(
+                  {
+                    serviceType: "Sunday Service | Mid-week Service | Power Night | Special Service",
+                    totalDurationSeconds: totalDuration,
+                    sermonStartSeconds: 2700,
+                    sermonEndSeconds: 5400,
+                    introStartSeconds: 2520,
+                    introEndSeconds: 2700,
+                    detectedPreacherName: "Pastor Reuben Adeleye",
+                    preacherVisualOrIntroEvidence: "Brief factual evidence from timeline",
+                    contributorWindows: [
+                      {
+                        role: "Service Host | Worship Lead | Opening / Closing Prayer | Announcements | Special Ministration",
+                        startSeconds: 600,
+                        endSeconds: 900,
+                        textSnippet: "Exact name/role clue",
+                      },
+                    ],
+                    rationale: "One concise sentence explaining how the sermon boundaries were identified.",
+                  },
+                  null,
+                  2,
+                ),
+              ].join("\n"),
+            },
+          ],
+        },
+      ],
+      generationConfig: {
+        temperature: 0.1,
+        responseMimeType: "application/json",
+      },
+    }),
   });
 
-  const effectiveDuration =
-    options.video.durationSeconds ||
-    (Number.isFinite(raw.totalDurationSeconds) && (raw.totalDurationSeconds ?? 0) > 60
-      ? Math.floor(raw.totalDurationSeconds!)
-      : Math.max(3600, Math.floor((raw.sermonEndSeconds ?? 5400) + 300)));
+  if (!synthResponse.ok) {
+    const body = await synthResponse.text().catch(() => "");
+    throw new Error(`Gemini timeline synthesis failed (${synthResponse.status}): ${body.slice(0, 300)}`);
+  }
+
+  const synthPayload = (await synthResponse.json()) as GeminiApiResponse;
+  const synthText =
+    synthPayload.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  const raw = parseJsonObjectFromText<GeminiYouTubeSegmentationRaw>(synthText);
 
   const fallbackServiceType = classifyServiceType(options.video.title, options.video.publishedAt);
-  const segmentation = validateSegmentationBounds(raw, effectiveDuration, fallbackServiceType);
+  const segmentation = validateSegmentationBounds(raw, totalDuration, fallbackServiceType);
 
   return {
     segmentation,
-    detectedDurationSeconds: effectiveDuration,
+    detectedDurationSeconds: totalDuration,
     detectedPreacherName: raw.detectedPreacherName?.trim() || undefined,
     preacherEvidence: raw.preacherVisualOrIntroEvidence?.trim() || undefined,
   };
@@ -204,7 +280,7 @@ interface GeminiYouTubeTranscriptRaw {
 
 /**
  * Transcribes ONLY the isolated intro + sermon window directly from the YouTube URL
- * in 15-minute videoMetadata slices via Gemini (zero yt-dlp, zero cookies, zero audio downloads).
+ * in 12-minute videoMetadata slices via Gemini 3.5 Flash (zero yt-dlp, zero cookies).
  */
 export async function transcribeYouTubeRangeWithGemini(options: {
   youtubeUrl: string;
@@ -217,8 +293,8 @@ export async function transcribeYouTubeRangeWithGemini(options: {
   fetchImpl?: typeof fetch;
 }): Promise<TimedCue[]> {
   const model =
-    options.model || process.env.GEMINI_AUDIO_MODEL || DEFAULT_GEMINI_AUDIO_MODEL;
-  const chunkSize = options.chunkDurationSeconds ?? 900;
+    options.model || process.env.GEMINI_YOUTUBE_MODEL || DEFAULT_GEMINI_YOUTUBE_MODEL;
+  const chunkSize = options.chunkDurationSeconds ?? 720; // 12-minute slices for crisp verbatim accuracy.
   const overlap = 5;
   const vocabHint = buildWhisperPrompt(options.speakerNames);
 
@@ -235,7 +311,7 @@ export async function transcribeYouTubeRangeWithGemini(options: {
     const chunkDuration = Math.max(1, chunkEnd - chunkStart);
 
     const prompt = [
-      "Transcribe ALL spoken words in this church service video segment VERBATIM in English.",
+      "Transcribe ALL spoken words in this church sermon video segment VERBATIM in English.",
       `Context & proper nouns to spell accurately: ${vocabHint}`,
       `This video slice is ${chunkDuration} seconds long (from 0s to ${chunkDuration}s relative to the slice start).`,
       "Do NOT summarize, paraphrase, or omit sentences. Ignore purely instrumental music; keep introductions, scripture readings, prayers, and preaching verbatim.",
@@ -250,7 +326,7 @@ export async function transcribeYouTubeRangeWithGemini(options: {
       prompt,
       startOffsetSeconds: chunkStart,
       endOffsetSeconds: chunkEnd,
-      fps: 0.05,
+      fps: 0.03,
       fetchImpl: options.fetchImpl,
     });
 
