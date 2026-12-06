@@ -9,9 +9,10 @@ interface Props {
 
 const { organization } = Astro.props;
 const isMinistry = organization.kind === "ministry";
-const kindLabel = isMinistry ? "Ministry circle" : "Serving team";
-const directoryLabel = isMinistry ? "Ministries" : "Departments";
-const directoryPath = isMinistry ? "/ministries" : "/departments";
+const kindLabel = isMinistry ? "Ministry circle" : "Service unit";
+const kindNoun = isMinistry ? "ministry" : "service unit";
+const directoryLabel = isMinistry ? "Ministries" : "Service Units";
+const directoryPath = isMinistry ? "/ministries" : "/service-units";
 ---
 
 <section class="cs-page-hero" aria-labelledby="organization-heading">
@@ -41,7 +42,7 @@ const directoryPath = isMinistry ? "/ministries" : "/departments";
 
                 <div class="flex flex-wrap gap-3 pt-2">
                     <a class="cs-btn cs-btn--amber" href={`mailto:${organization.email}`} data-magnetic>
-                        <span>Contact the {organization.kind}</span>
+                        <span>Contact this {kindNoun}</span>
                         <span class="cs-btn__arrow"><ArrowIcon /></span>
                     </a>
 
@@ -104,7 +105,7 @@ const directoryPath = isMinistry ? "/ministries" : "/departments";
 <section class="cs-page-band cs-page-band--white" aria-labelledby="about-organization-heading">
     <div class="cs-shell">
         <div class="max-w-3xl" data-animate>
-            <span class="cs-micro-tag">About this {organization.kind}</span>
+            <span class="cs-micro-tag">About this {kindNoun}</span>
             <h2 class="cs-section-h2 mt-2" id="about-organization-heading">
                 Life in <em>{organization.name}.</em>
             </h2>
@@ -161,7 +162,7 @@ const directoryPath = isMinistry ? "/ministries" : "/departments";
                         Pictures coming soon
                     </p>
                     <p class="mt-2 mb-0 text-sm" style="color:var(--ink-muted);">
-                        Photos from this {organization.kind} will be added here soon.
+                        Photos from this {kindNoun} will be added here soon.
                     </p>
                 </div>
             </div>

@@ -5,13 +5,17 @@ import ArrowIcon from "../arrow-icon.astro";
 
 const upcoming: ChurchEvent[] = [];
 const nextPowerNight = churchEvents.find((e) => e.title === "Power Night");
+const nextFeatured = churchEvents.find((e) => e.featured);
 for (const item of churchEvents) {
-    if (upcoming.length < 4) {
+    if (upcoming.length < 3) {
         upcoming.push(item);
     }
 }
 if (nextPowerNight && !upcoming.some((e) => e.id === nextPowerNight.id)) {
     upcoming.push(nextPowerNight);
+}
+if (nextFeatured && !upcoming.some((e) => e.id === nextFeatured.id)) {
+    upcoming.push(nextFeatured);
 }
 upcoming.sort((a, b) => `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`));
 
@@ -35,6 +39,7 @@ const issueDate = latestNewsletter
                     <button type="button" role="tab" class="cs-seg-btn is-active" aria-selected="true" data-event-cat="All">All</button>
                     <button type="button" role="tab" class="cs-seg-btn" aria-selected="false" data-event-cat="Worship">Worship</button>
                     <button type="button" role="tab" class="cs-seg-btn" aria-selected="false" data-event-cat="Program">Program</button>
+                    <button type="button" role="tab" class="cs-seg-btn" aria-selected="false" data-event-cat="Community">Community</button>
                 </div>
             </header>
 
@@ -66,7 +71,7 @@ const issueDate = latestNewsletter
 
                         <div class="cs-timeline-right">
                             <div class="cs-timeline-time">
-                                <strong>{formatEventTime(event.startTime)}</strong>
+                                <strong>{event.timeLabel ?? formatEventTime(event.startTime)}</strong>
                                 <span>{event.location}</span>
                             </div>
                             <button

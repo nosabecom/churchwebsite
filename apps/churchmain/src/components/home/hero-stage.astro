@@ -1,6 +1,6 @@
 ---
 import { Image } from "astro:assets";
-import SundayWorshipHero from "../../assets/community/sunday-worship-hero.jpg";
+import HeroWorship from "../../assets/community/hero-worship.jpg";
 import { getLatestMessage } from "../../data/messages";
 import { CHURCH_LINKS } from "../../data/church-links";
 import ArrowIcon from "../arrow-icon.astro";
@@ -12,9 +12,9 @@ const latestMessage = await getLatestMessage();
     <section class="cs-hero" id="hero-aperture" aria-labelledby="hero-heading">
         <div class="cs-hero__media">
             <Image
-                src={SundayWorshipHero}
-                alt="Congregation of RCCG Cornerstone Assembly in Saskatoon standing together in joyful Sunday worship"
-                widths={[768, 1280, 1800]}
+                src={HeroWorship}
+                alt="Joyful congregation of RCCG Cornerstone Assembly in Saskatoon clapping and singing together in Sunday worship"
+                widths={[768, 1280, 1600]}
                 sizes="100vw"
                 loading="eager"
                 fetchpriority="high"

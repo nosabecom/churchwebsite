@@ -10,11 +10,11 @@ interface Props {
 
 const { kind, organizations } = Astro.props;
 const isMinistry = kind === "ministry";
-const basePath = isMinistry ? "/ministries" : "/departments";
-const crumbLabel = isMinistry ? "Ministries" : "Departments";
+const basePath = isMinistry ? "/ministries" : "/service-units";
+const crumbLabel = isMinistry ? "Ministries" : "Service Units";
 const leadCopy = isMinistry
     ? "Every generation has a place to grow in faith, build real friendships, and walk in purpose at Cornerstone Assembly."
-    : "Use your gifts to serve the church family every week—from worship and prayer to welcoming guests and production.";
+    : "Use your gifts to serve the church family every week—from choir, prayer, and teaching to media, hospitality, and drama.";
 const tones = ["pine", "sapphire", "amber", "burgundy"] as const;
 ---
 
@@ -68,12 +68,12 @@ const tones = ["pine", "sapphire", "amber", "burgundy"] as const;
                 <span class="cs-micro-tag">{isMinistry ? "Ready to serve?" : "Looking for community?"}</span>
                 <p class="mt-1 mb-0 font-bold text-[1.15rem]" style="font-family:var(--font-display); color:var(--ink);">
                     {isMinistry
-                        ? "Explore our 7 serving departments across Cornerstone."
+                        ? "Explore our 7 service units across Cornerstone."
                         : "Explore our 4 ministry circles for women, men, youth, and children."}
                 </p>
             </div>
-            <a class="cs-btn cs-btn--dark" href={isMinistry ? "/departments" : "/ministries"} data-magnetic>
-                <span>{isMinistry ? "View serving teams" : "View ministries"}</span>
+            <a class="cs-btn cs-btn--dark" href={isMinistry ? "/service-units" : "/ministries"} data-magnetic>
+                <span>{isMinistry ? "View service units" : "View ministries"}</span>
                 <span class="cs-btn__arrow"><ArrowIcon /></span>
             </a>
         </div>
