@@ -1,0 +1,146 @@
+name: Sermon ingestion & attribution
+
+on:
+  schedule:
+    # Daily lightweight RSS check (exits in ~2s when no new video was uploaded)
+    # Catches Sundays, Wednesday Mid-week, Power Nights, and special services.
+    - cron: "0 14 * * *"
+    # Extra Sunday afternoon check (4 PM Saskatoon / 10 PM UTC)
+    - cron: "0 22 * * 0"
+  workflow_dispatch:
+    inputs:
+      youtube_url:
+        description: "Optional single YouTube URL or video ID to process (blank = check channel RSS)"
+        required: false
+        type: string
+      audio_url:
+        description: "Optional direct audio URL override if YouTube blocks CI audio download"
+        required: false
+        type: string
+      dataset:
+        description: "Target Sanity dataset"
+        required: false
+        default: "development"
+        type: choice
+        options:
+          - development
+          - production
+      limit:
+        description: "Max videos to inspect (when youtube_url is blank)"
+        required: false
+        default: "5"
+        type: string
+      backfill:
+        description: "Scan full channel /streams and /videos tabs beyond YouTube RSS's 15-video cap"
+        required: false
+        default: false
+        type: boolean
+      force:
+        description: "Re-process existing unlocked drafts"
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: "Run full analysis without writing to Sanity or sending alerts"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sermon-ingest-${{ inputs.dataset || vars.SERMON_INGEST_DATASET || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
+      SANITY_DATASET: ${{ inputs.dataset || vars.SERMON_INGEST_DATASET || 'production' }}
+      SANITY_STUDIO_URL: ${{ vars.SANITY_STUDIO_URL }}
+      YOUTUBE_CHANNEL_ID: ${{ vars.YOUTUBE_CHANNEL_ID || 'UCSvlSXrjnM1qrsmel8StUWQ' }}
+      ASR_PROVIDER: ${{ vars.ASR_PROVIDER || 'gemini' }}
+      LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
+      GEMINI_AUDIO_MODEL: ${{ vars.GEMINI_AUDIO_MODEL || 'gemini-3.8-flash' }}
+      GEMINI_FAST_MODEL: ${{ vars.GEMINI_FAST_MODEL || 'gemini-3.8-flash' }}
+      GEMINI_EDITORIAL_MODEL: ${{ vars.GEMINI_EDITORIAL_MODEL || 'gemini-4-neon' }}
+      SANITY_API_WRITE_TOKEN: ${{ secrets.SANITY_API_WRITE_TOKEN }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
+      YOUTUBE_COOKIES_B64: ${{ secrets.YOUTUBE_COOKIES_B64 }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      SERMON_ALERT_EMAIL_FROM: ${{ vars.SERMON_ALERT_EMAIL_FROM }}
+      SERMON_ALERT_EMAIL_TO: ${{ secrets.SERMON_ALERT_EMAIL_TO }}
+      WHATSAPP_ACCESS_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN }}
+      WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+      WHATSAPP_ALERT_RECIPIENTS: ${{ secrets.WHATSAPP_ALERT_RECIPIENTS }}
+      SERMON_REVIEW_WEBHOOK_URL: ${{ secrets.SERMON_REVIEW_WEBHOOK_URL }}
+      VOICE_EMBED_MODEL_PATH: ${{ runner.temp }}/voice-models/wespeaker_en_voxceleb_resnet34_LM.onnx
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+        with:
+          version: 11.9.0
+          standalone: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install ffmpeg, yt-dlp, and CPU voice-embedding runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-pip
+          python3 -m pip install --quiet --upgrade yt-dlp sherpa-onnx
+
+      - name: Download ONNX speaker-embedding model
+        run: |
+          mkdir -p "$(dirname "$VOICE_EMBED_MODEL_PATH")"
+          if [ ! -f "$VOICE_EMBED_MODEL_PATH" ]; then
+            curl -fsSL \
+              "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/wespeaker_en_voxceleb_resnet34_LM.onnx" \
+              -o "$VOICE_EMBED_MODEL_PATH" || echo "::warning::Could not download ONNX voice model; falling back to text/metadata attribution."
+          fi
+
+      - name: Run sermon ingestion pipeline
+        env:
+          INPUT_YOUTUBE_URL: ${{ inputs.youtube_url }}
+          INPUT_AUDIO_URL: ${{ inputs.audio_url }}
+          INPUT_LIMIT: ${{ inputs.limit || '5' }}
+          INPUT_BACKFILL: ${{ inputs.backfill }}
+          INPUT_FORCE: ${{ inputs.force }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ -n "$INPUT_YOUTUBE_URL" ]; then
+            ARGS=(ingest-video --url "$INPUT_YOUTUBE_URL")
+            if [ -n "$INPUT_AUDIO_URL" ]; then
+              ARGS+=(--audio-url "$INPUT_AUDIO_URL")
+            fi
+          else
+            ARGS=(ingest --limit "$INPUT_LIMIT")
+            if [ "$INPUT_BACKFILL" = "true" ]; then
+              ARGS+=(--backfill)
+            fi
+          fi
+
+          if [ "$INPUT_FORCE" = "true" ]; then
+            ARGS+=(--force)
+          fi
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+
+          pnpm --filter @churchwebsite/sermon-pipeline exec tsx src/cli.ts "${ARGS[@]}"
