@@ -1,11 +1,14 @@
 ---
 import Layout from "../layouts/layout.astro";
 import {
+    annualProgram2027,
+    annualProgram2027Notes,
     calendarToday,
     churchEvents,
     eventDate,
     formatEventDate,
     formatEventTime,
+    publishedMonthCount,
     type ChurchEvent,
 } from "../data/events";
 
@@ -32,9 +35,9 @@ const addMonths = (date: Date, amount: number) =>
     new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + amount, 1));
 
 const eventTimeRange = (event: ChurchEvent) =>
-    `${formatEventTime(event.startTime)}–${formatEventTime(event.endTime)}`;
+    event.timeLabel ?? `${formatEventTime(event.startTime)}–${formatEventTime(event.endTime)}`;
 
-const calendarMonths = Array.from({ length: 6 }, (_, index) => {
+const calendarMonths = Array.from({ length: publishedMonthCount }, (_, index) => {
     const firstDay = addMonths(firstPublishedMonth, index);
     const monthKey = dateKey(firstDay).slice(0, 7);
     const leadingDays = firstDay.getUTCDay();
@@ -71,11 +74,33 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
     title="Church Calendar | RCCG Cornerstone Assembly"
     description="See upcoming services and gatherings at RCCG Cornerstone Assembly in Saskatoon."
 >
+    <section class="cs-page-hero" aria-labelledby="events-page-heading">
+        <div class="cs-shell cs-page-hero__inner">
+            <nav class="cs-breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Home</a>
+                <span aria-hidden="true">›</span>
+                <span aria-current="page">Events</span>
+            </nav>
+
+            <div class="cs-page-hero__split">
+                <div>
+                    <h1 id="events-page-heading" class="cs-page-h1">
+                        Come be part of <em>what’s next.</em>
+                    </h1>
+                </div>
+                <p class="cs-page-lead">
+                    Explore Sunday services, mid-week Bible study, Power Night, and upcoming church gatherings across Saskatoon.
+                </p>
+            </div>
+        </div>
+    </section>
+
     <section class="event-calendar" data-event-calendar data-initial-month={calendarMonths[0].key}>
+        <div class="cs-shell">
         <header class="event-calendar__heading">
             <div>
-                <p class="event-calendar__eyebrow">Calendar</p>
-                <h1>Plan a visit</h1>
+                <span class="cs-micro-tag">Church calendar</span>
+                <h2>Browse gatherings</h2>
             </div>
 
             <label class="event-calendar__search">
@@ -234,7 +259,7 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                                 hidden={eventIndex !== 0}
                             >
                                 <p class="selected-event__date">
-                                    {formatEventDate(event.date, { weekday: "long", month: "long", day: "numeric" })}
+                                    {event.dateRangeLabel ?? formatEventDate(event.date, { weekday: "long", month: "long", day: "numeric" })}
                                 </p>
                                 <h2>{event.title}</h2>
                                 <p class="selected-event__description">{event.description}</p>
@@ -252,10 +277,23 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                                         <dd>{event.location}</dd>
                                     </div>
                                 </dl>
-                                <a href="https://www.google.com/maps/search/?api=1&query=70-3904+Millar+Avenue+Saskatoon+SK+S7P+0B1" target="_blank" rel="noreferrer">
-                                    Get directions
-                                    <span aria-hidden="true">↗</span>
-                                </a>
+                                <div class="selected-event__actions">
+                                    <a href="https://www.google.com/maps/search/?api=1&query=70-3904+Millar+Avenue+Saskatoon+SK+S7P+0B1" target="_blank" rel="noreferrer">
+                                        Get directions
+                                        <span aria-hidden="true">↗</span>
+                                    </a>
+                                    <button
+                                        type="button"
+                                        class="selected-event__ics"
+                                        data-ics-title={event.title}
+                                        data-ics-date={event.date}
+                                        data-ics-start={event.startTime}
+                                        data-ics-location={`${event.location}, 70-3904 Millar Avenue, Saskatoon, SK`}
+                                        data-ics-desc={event.description}
+                                    >
+                                        + Calendar (.ics)
+                                    </button>
+                                </div>
                             </article>
                         )) : (
                             <div class="selected-event__empty">
@@ -332,61 +370,131 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                 <p>Try a different search or choose another category.</p>
             </div>
         </div>
+        </div>
+    </section>
+
+    <section class="cs-page-band cs-page-band--white" id="program-2027" aria-labelledby="program-2027-heading">
+        <div class="cs-shell">
+            <div class="mb-8 flex flex-wrap items-end justify-between gap-4" data-animate>
+                <div>
+                    <span class="cs-micro-tag">Annual overview</span>
+                    <h2 class="cs-section-h2 mt-1" id="program-2027-heading">
+                        2027 Programs &amp; <em>Events.</em>
+                    </h2>
+                </div>
+                <p class="m-0 max-w-md text-[0.95rem]" style="color:var(--ink-muted);">
+                    Every special gathering, conference, retreat, and celebration scheduled across Cornerstone Assembly in 2027. Click any dated event to jump straight to it on the calendar.
+                </p>
+            </div>
+
+            <div class="cs-three-col">
+                {annualProgram2027.map((month, idx) => (
+                    <article class="cs-surface-card grid content-start gap-3.5" data-animate data-delay={(idx % 3) * 50} data-spotlight>
+                        <div class="flex items-center justify-between gap-2 border-b border-black/10 pb-3">
+                            <h3 class="m-0 text-lg font-extrabold" style="font-family:var(--font-display); color:var(--ink);">
+                                {month.label}
+                            </h3>
+                            <a
+                                class="text-xs font-bold no-underline hover:underline"
+                                style="color:var(--sapphire);"
+                                href={`/events?view=month&month=${month.monthKey}`}
+                            >
+                                Open month →
+                            </a>
+                        </div>
+
+                        {month.theme && (
+                            <p class="m-0 rounded-xl px-3 py-2 text-xs font-semibold leading-relaxed" style="background:rgb(245 190 88 / 18%); color:var(--sanctuary);">
+                                {month.theme}
+                            </p>
+                        )}
+
+                        <ul class="m-0 grid list-none gap-2.5 p-0">
+                            {month.items.map((item) => (
+                                <li class="flex items-baseline justify-between gap-3 text-sm">
+                                    {item.eventId ? (
+                                        <a
+                                            class="font-bold no-underline hover:underline"
+                                            style="color:var(--ink);"
+                                            href={`/events?view=month&month=${month.monthKey}&event=${item.eventId}#${item.eventId}`}
+                                        >
+                                            {item.title}
+                                        </a>
+                                    ) : (
+                                        <span class="font-bold" style="color:var(--ink);">{item.title}</span>
+                                    )}
+                                    <span class="shrink-0 text-xs font-semibold" style="color:var(--ink-muted);">
+                                        {item.when}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </article>
+                ))}
+            </div>
+
+            <div class="cs-surface-card cs-surface-card--dark mt-8" data-animate data-spotlight>
+                <span class="cs-micro-tag cs-micro-tag--amber">Additional 2027 highlights &amp; notes</span>
+                <ul class="mt-3 mb-0 grid gap-2 pl-5 text-sm leading-relaxed text-white/85">
+                    {annualProgram2027Notes.map((note) => <li>{note}</li>)}
+                </ul>
+            </div>
+        </div>
     </section>
 </Layout>
 
 <style>
     .event-calendar {
         min-height: 70vh;
-        padding: 2.75rem 4vw 3.875rem;
-        background: #eef6fb;
-        color: #0f172a;
+        padding: clamp(2.75rem, 5vw, 4.5rem) 0 clamp(4rem, 7vw, 6rem);
+        background: var(--stone, #f4f6f3);
+        color: var(--ink, #0f1f1a);
     }
 
     .event-calendar__heading {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 1.5rem;
-        align-items: center;
+        align-items: end;
     }
 
-    .event-calendar__eyebrow,
+    .event-calendar__heading h2 {
+        margin: 0.3rem 0 0;
+        color: var(--ink, #0f1f1a);
+        font-family: var(--font-display);
+        font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+        font-weight: 800;
+        line-height: 1.04;
+        letter-spacing: -0.035em;
+    }
+
     .selected-event__date {
         margin: 0;
-        color: #dc2626;
-        font-size: .75rem;
-        font-weight: 800;
-        letter-spacing: .16em;
-        text-transform: uppercase;
-    }
-
-    .event-calendar__heading h1 {
-        margin: .5rem 0 0;
-        color: #082f49;
-        font-size: clamp(2.5rem, 4vw, 2.75rem);
-        line-height: 1;
-        letter-spacing: -.045em;
+        color: var(--amber-glow, #f5be58);
+        font-size: 0.78rem;
+        font-weight: 700;
     }
 
     .event-calendar__search {
         display: flex;
         align-items: center;
-        min-width: min(18rem, 100%);
-        border: 1px solid #cbd5e1;
-        border-radius: .5rem;
-        background: white;
+        min-width: min(19rem, 100%);
+        border: 1.5px solid rgb(15 31 26 / 14%);
+        border-radius: 999px;
+        background: var(--white, #ffffff);
+        transition: border-color 180ms ease, box-shadow 180ms ease;
     }
 
     .event-calendar__search:focus-within {
-        outline: 2px solid #dc2626;
-        outline-offset: 2px;
+        border-color: var(--sanctuary, #0a1714);
+        box-shadow: 0 0 0 3px rgb(10 23 20 / 10%);
     }
 
     .event-calendar__search svg {
-        width: 1.25rem;
-        margin-left: .9rem;
+        width: 1.15rem;
+        margin-left: 1rem;
         fill: none;
-        stroke: #64748b;
+        stroke: var(--ink-muted, #4a5c55);
         stroke-width: 1.8;
     }
 
@@ -394,23 +502,24 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
         width: 100%;
         min-height: 2.75rem;
         border: 0;
-        padding: .7rem .85rem;
-        color: #0f172a;
-        font-size: .75rem;
+        background: transparent;
+        padding: 0.65rem 1rem 0.65rem 0.65rem;
+        color: var(--ink, #0f1f1a);
+        font-size: 0.88rem;
         outline: 0;
     }
 
     .event-command {
         display: flex;
         justify-content: space-between;
-        gap: .75rem;
+        gap: 0.75rem;
         align-items: center;
-        margin-top: 1.45rem;
-        padding: .55rem;
-        border: 1px solid #cbd5e1;
-        border-radius: .8125rem;
-        background: white;
-        box-shadow: 0 10px 25px rgb(8 47 73 / 8%);
+        margin-top: 1.5rem;
+        padding: 0.6rem 0.7rem;
+        border: 1px solid var(--border-light, rgb(15 31 26 / 11%));
+        border-radius: 1.15rem;
+        background: var(--white, #ffffff);
+        box-shadow: 0 12px 30px rgb(10 23 20 / 6%);
     }
 
     .event-view-switch,
@@ -420,39 +529,41 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
     }
 
     .event-view-switch {
-        gap: .2rem;
-        padding: .2rem;
-        border-radius: .5625rem;
-        background: #f1f5f9;
+        gap: 0.2rem;
+        padding: 0.25rem;
+        border-radius: 999px;
+        background: var(--stone, #f4f6f3);
+        border: 1px solid var(--border-light, rgb(15 31 26 / 11%));
     }
 
     .event-command__tools {
-        gap: .45rem;
+        gap: 0.5rem;
     }
 
     .event-view-switch button {
         display: inline-flex;
         align-items: center;
-        gap: .5rem;
-        min-height: 2.5rem;
+        gap: 0.45rem;
+        min-height: 2.4rem;
         border: 0;
-        border-radius: .4375rem;
+        border-radius: 999px;
         background: transparent;
-        padding: .625rem .875rem;
-        color: #64748b;
-        font-weight: 800;
+        padding: 0.5rem 1rem;
+        color: var(--ink-muted, #4a5c55);
+        font-size: 0.85rem;
+        font-weight: 700;
         cursor: pointer;
+        transition: background-color 180ms ease, color 180ms ease;
     }
 
     .event-view-switch button[aria-pressed="true"] {
-        background: #0c4a6e;
-        box-shadow: 0 5px 14px rgb(12 74 110 / 21%);
-        color: white;
+        background: var(--sanctuary, #0a1714);
+        color: var(--white, #ffffff);
     }
 
     .event-view-switch svg,
     .event-command__arrow svg {
-        width: 1.2rem;
+        width: 1.1rem;
         fill: none;
         stroke: currentColor;
         stroke-width: 1.8;
@@ -461,56 +572,65 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
     }
 
     .event-command__arrow {
-        min-width: 2.75rem;
-        min-height: 2.75rem;
-        border: 1px solid #cbd5e1;
-        border-radius: .5rem;
-        background: white;
-        padding: .75rem;
-        color: #0c4a6e;
+        min-width: 2.65rem;
+        min-height: 2.65rem;
+        border: 1px solid var(--border-light, rgb(15 31 26 / 11%));
+        border-radius: 999px;
+        background: var(--white, #ffffff);
+        padding: 0.65rem;
+        color: var(--sanctuary, #0a1714);
         cursor: pointer;
+        transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    .event-command__arrow:hover:not(:disabled) {
+        background: var(--sanctuary, #0a1714);
+        color: var(--white, #ffffff);
     }
 
     .event-command__arrow:disabled {
-        color: #cbd5e1;
+        color: rgb(15 31 26 / 26%);
         cursor: default;
     }
 
     .event-command__month {
         display: grid;
-        min-width: 10rem;
+        min-width: 10.5rem;
         margin: 0;
         place-items: center;
-        min-height: 2.75rem;
-        border: 1px solid #cbd5e1;
-        border-radius: .5rem;
-        background: white;
-        padding: .65rem 1rem;
-        color: #082f49;
+        min-height: 2.65rem;
+        border: 1px solid var(--border-light, rgb(15 31 26 / 11%));
+        border-radius: 999px;
+        background: var(--stone, #f4f6f3);
+        padding: 0.55rem 1.1rem;
+        color: var(--ink, #0f1f1a);
+        font-family: var(--font-display);
         font-weight: 800;
     }
 
     .event-command__category {
-        border: 1px solid #cbd5e1;
-        border-radius: .5rem;
-        background: white;
+        border: 1px solid var(--border-light, rgb(15 31 26 / 11%));
+        border-radius: 999px;
+        background: var(--white, #ffffff);
     }
 
     .event-command__category select {
-        min-height: 2.625rem;
+        min-height: 2.6rem;
         border: 0;
         border-radius: inherit;
         background: transparent;
-        padding: .75rem 2.25rem .75rem 1rem;
-        color: #334155;
+        padding: 0.55rem 2rem 0.55rem 1rem;
+        color: var(--ink, #0f1f1a);
+        font-size: 0.85rem;
+        font-weight: 600;
         cursor: pointer;
     }
 
     .calendar-month-panel {
         display: grid;
-        grid-template-columns: minmax(38.75rem, 1fr) 20rem;
-        gap: .875rem;
-        margin-top: .875rem;
+        grid-template-columns: minmax(38.75rem, 1fr) 21.5rem;
+        gap: 1.15rem;
+        margin-top: 1.15rem;
     }
 
     .calendar-month-panel[hidden],
@@ -520,14 +640,14 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
 
     .calendar-table-scroll {
         overflow-x: auto;
-        border: 1px solid #cbd5e1;
-        border-radius: .875rem;
-        background: white;
-        box-shadow: 0 10px 25px rgb(8 47 73 / 6%);
+        border: 1px solid var(--border-light, rgb(15 31 26 / 11%));
+        border-radius: var(--radius-card, 1.5rem);
+        background: var(--white, #ffffff);
+        box-shadow: 0 14px 36px rgb(10 23 20 / 6%);
     }
 
     .calendar-table-scroll:focus-visible {
-        outline: 2px solid #dc2626;
+        outline: 2px solid var(--sapphire, #16376b);
         outline-offset: 3px;
     }
 
@@ -539,15 +659,13 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
     }
 
     .calendar-table th {
-        border-right: 1px solid #cbd5e1;
-        border-bottom: 1px solid #cbd5e1;
-        padding: .75rem .65rem;
-        color: #64748b;
-        font-size: .7rem;
-        font-weight: 800;
-        letter-spacing: .08em;
+        border-right: 1px solid var(--border-light, rgb(15 31 26 / 11%));
+        border-bottom: 1px solid var(--border-light, rgb(15 31 26 / 11%));
+        padding: 0.85rem 0.7rem;
+        color: var(--ink-muted, #4a5c55);
+        font-size: 0.72rem;
+        font-weight: 700;
         text-align: right;
-        text-transform: uppercase;
     }
 
     .calendar-table th:last-child,
@@ -560,9 +678,9 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
     }
 
     .calendar-day {
-        height: 5.375rem;
-        border-right: 1px solid #e2e8f0;
-        border-bottom: 1px solid #e2e8f0;
+        height: 5.6rem;
+        border-right: 1px solid rgb(15 31 26 / 8%);
+        border-bottom: 1px solid rgb(15 31 26 / 8%);
         padding: 0;
         vertical-align: top;
     }
@@ -571,37 +689,38 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
         width: 100%;
         height: 100%;
         border: 0;
-        background: white;
-        padding: .55rem;
-        color: #334155;
+        background: var(--white, #ffffff);
+        padding: 0.55rem;
+        color: var(--ink, #0f1f1a);
         text-align: left;
         cursor: pointer;
+        transition: background-color 160ms ease;
     }
 
     .calendar-day > button:hover,
     .calendar-day > button:focus-visible,
     .calendar-day > button[aria-pressed="true"] {
-        background: #e0f2fe;
+        background: #eef4f1;
     }
 
     .calendar-day > button:focus-visible {
         position: relative;
         z-index: 1;
-        outline: 2px solid #dc2626;
+        outline: 2px solid var(--sanctuary, #0a1714);
         outline-offset: -2px;
     }
 
     .calendar-day > button:disabled {
-        background: white;
-        color: #94a3b8;
+        background: var(--white, #ffffff);
+        color: rgb(15 31 26 / 30%);
         cursor: default;
     }
 
     .calendar-day__number {
         display: block;
-        padding: .55rem;
-        color: #334155;
-        font-size: .8rem;
+        padding: 0.55rem;
+        color: var(--ink, #0f1f1a);
+        font-size: 0.82rem;
         font-weight: 700;
         text-align: right;
     }
@@ -611,48 +730,50 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
     }
 
     .calendar-day--outside {
-        background: #f8fafc;
+        background: #fafbf9;
     }
 
     .calendar-day--outside .calendar-day__number {
-        color: #cbd5e1;
+        color: rgb(15 31 26 / 26%);
     }
 
     .calendar-day--today {
-        box-shadow: inset 0 0 0 2px #0c4a6e;
+        box-shadow: inset 0 0 0 2px var(--sanctuary, #0a1714);
     }
 
     .calendar-day__event {
         display: block;
         overflow: hidden;
-        margin-top: .3rem;
-        background: #0c4a6e;
-        padding: .32rem .4rem;
-        color: white;
-        font-size: .65rem;
+        margin-top: 0.3rem;
+        border-radius: 0.35rem;
+        background: var(--sapphire, #16376b);
+        padding: 0.3rem 0.45rem;
+        color: var(--white, #ffffff);
+        font-size: 0.68rem;
         font-weight: 700;
-        line-height: 1.15;
+        line-height: 1.2;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
     .calendar-day__event--worship {
-        background: #dc2626;
+        background: var(--sanctuary, #0a1714);
+        color: var(--amber-glow, #f5be58);
     }
 
     .calendar-day__event--community {
-        background: #15803d;
+        background: #1d5747;
     }
 
     .selected-event {
         min-height: 100%;
         overflow: hidden;
-        border: 1px solid #cbd5e1;
-        border-radius: .875rem;
-        background: #082f49;
-        padding: 1.45rem;
-        color: white;
-        box-shadow: 0 10px 25px rgb(8 47 73 / 6%);
+        border: 1px solid var(--border-dark, rgb(255 255 255 / 13%));
+        border-radius: var(--radius-card, 1.5rem);
+        background: linear-gradient(155deg, var(--sanctuary-elevated, #17312a) 0%, var(--sanctuary, #0a1714) 100%);
+        padding: 1.75rem;
+        color: var(--white, #ffffff);
+        box-shadow: 0 22px 48px rgb(10 23 20 / 16%);
     }
 
     .selected-event article,
@@ -660,32 +781,30 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
         width: 100%;
     }
 
-    .selected-event .selected-event__date {
-        color: #fca5a5;
-        font-size: .6rem;
-    }
-
     .selected-event h2 {
-        margin: .625rem 0 .5rem;
-        color: white;
-        font-size: 1.5rem;
-        line-height: 1.05;
-        letter-spacing: -.035em;
+        margin: 0.55rem 0 0.65rem;
+        color: var(--white, #ffffff);
+        font-family: var(--font-display);
+        font-size: 1.7rem;
+        font-weight: 800;
+        line-height: 1.06;
+        letter-spacing: -0.03em;
     }
 
     .selected-event__description,
     .selected-event__empty p:last-child {
-        margin: 0 0 .95rem;
-        color: #bae6fd;
-        font-size: .75rem;
-        line-height: 1.6;
+        margin: 0 0 1.15rem;
+        color: rgb(255 255 255 / 80%);
+        font-size: 0.9rem;
+        line-height: 1.62;
     }
 
     .selected-event dl {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .8rem;
-        margin: 0 0 1.05rem;
+        display: grid;
+        gap: 0.85rem;
+        margin: 0 0 1.4rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border-dark, rgb(255 255 255 / 13%));
     }
 
     .selected-event dl div {
@@ -694,58 +813,88 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
     }
 
     .selected-event dt {
-        color: #7dd3fc;
-        font-size: .7rem;
-        font-weight: 800;
-        letter-spacing: .1em;
-        text-transform: uppercase;
+        color: var(--amber-glow, #f5be58);
+        font-size: 0.76rem;
+        font-weight: 700;
     }
 
     .selected-event dd {
-        margin: .25rem 0 0;
-        font-size: .7rem;
+        margin: 0.2rem 0 0;
+        font-size: 0.92rem;
+        color: rgb(255 255 255 / 90%);
+    }
+
+    .selected-event__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        align-items: center;
     }
 
     .selected-event a {
         display: inline-flex;
-        min-height: 2.75rem;
+        min-height: 2.6rem;
         align-items: center;
-        gap: .5rem;
-        color: white;
-        font-size: .72rem;
-        font-weight: 800;
-        text-underline-offset: .25rem;
+        gap: 0.45rem;
+        padding: 0.55rem 1.1rem;
+        border-radius: 999px;
+        background: var(--amber-glow, #f5be58);
+        color: var(--sanctuary, #0a1714);
+        font-size: 0.84rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition: background-color 180ms ease;
     }
 
     .selected-event a:hover,
     .selected-event a:focus-visible {
-        text-decoration: underline;
+        background: #fde094;
+    }
+
+    .selected-event__ics {
+        display: inline-flex;
+        min-height: 2.6rem;
+        align-items: center;
+        padding: 0.55rem 1rem;
+        border-radius: 999px;
+        border: 1px solid rgb(255 255 255 / 24%);
+        background: rgb(255 255 255 / 10%);
+        color: var(--white, #ffffff);
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 180ms ease, border-color 180ms ease;
+    }
+
+    .selected-event__ics:hover {
+        background: rgb(255 255 255 / 18%);
+        border-color: var(--amber-glow, #f5be58);
     }
 
     .event-list-view {
-        margin-top: .875rem;
-        border-top: 2px solid #082f49;
-        padding-top: .75rem;
+        margin-top: 1.15rem;
+        border-radius: var(--radius-card, 1.5rem);
+        border: 1px solid var(--border-light, rgb(15 31 26 / 11%));
+        background: var(--white, #ffffff);
+        padding: 1.25rem 1.5rem;
     }
 
     .event-list-heading,
     .event-list-row {
         display: grid;
-        grid-template-columns: 6.5625rem minmax(18rem, 1.2fr) minmax(8rem, .55fr) minmax(9rem, .75fr) 4.875rem;
+        grid-template-columns: 6.5625rem minmax(18rem, 1.2fr) minmax(8rem, 0.55fr) minmax(9rem, 0.75fr) 4.875rem;
         gap: 1.25rem;
     }
 
     .event-list-heading {
-        padding: 0 0 .75rem;
-        color: #64748b;
-        font-size: .68rem;
-        font-weight: 800;
-        letter-spacing: .1em;
-        text-transform: uppercase;
+        padding: 0 0 0.85rem;
+        color: var(--ink-muted, #4a5c55);
+        font-size: 0.78rem;
+        font-weight: 700;
     }
 
     .event-list-month {
-        border-top: 1px solid #cbd5e1;
+        border-top: 1px solid var(--border-light, rgb(15 31 26 / 11%));
     }
 
     .event-list-month > h2 {
@@ -759,47 +908,53 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
     }
 
     .event-list-month li {
-        border-bottom: 1px solid #cbd5e1;
+        border-bottom: 1px solid var(--border-light, rgb(15 31 26 / 11%));
+    }
+
+    .event-list-month li:last-child {
+        border-bottom: 0;
     }
 
     .event-list-row {
         align-items: center;
-        padding: 1.3rem 0;
+        padding: 1.25rem 0;
     }
 
     .event-list-row__date {
         margin: 0;
-        color: #0c4a6e;
-        font-size: .9rem;
-        font-weight: 850;
-        text-transform: uppercase;
+        color: var(--ink, #0f1f1a);
+        font-family: var(--font-display);
+        font-size: 0.95rem;
+        font-weight: 800;
     }
 
     .event-list-row__date span {
         display: block;
-        color: #dc2626;
-        font-size: .68rem;
-        letter-spacing: .08em;
+        color: var(--sapphire, #16376b);
+        font-size: 0.74rem;
+        font-weight: 700;
     }
 
     .event-list-row__event h3 {
-        margin: .25rem 0;
-        color: #082f49;
-        font-size: 1.15rem;
-        line-height: 1.2;
+        margin: 0 0 0.25rem;
+        color: var(--ink, #0f1f1a);
+        font-family: var(--font-display);
+        font-size: 1.2rem;
+        font-weight: 800;
+        line-height: 1.15;
     }
 
     .event-list-row__event > p:last-child {
         margin: 0;
-        color: #64748b;
-        font-size: .875rem;
+        color: var(--ink-muted, #4a5c55);
+        font-size: 0.88rem;
         line-height: 1.5;
     }
 
     .event-list-row__meta {
         margin: 0;
-        color: #334155;
-        font-size: .875rem;
+        color: var(--ink, #0f1f1a);
+        font-size: 0.88rem;
         line-height: 1.45;
     }
 
@@ -809,30 +964,31 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
 
     .event-list-row > a {
         display: inline-flex;
-        min-height: 2.75rem;
+        min-height: 2.5rem;
         align-items: center;
         justify-content: flex-end;
-        gap: .35rem;
-        color: #0c4a6e;
-        font-size: .85rem;
-        font-weight: 850;
-        text-underline-offset: .2rem;
+        gap: 0.35rem;
+        color: var(--sanctuary, #0a1714);
+        font-size: 0.86rem;
+        font-weight: 700;
+        text-decoration: none;
     }
 
     .event-list-row > a:hover,
     .event-list-row > a:focus-visible {
+        color: var(--sapphire, #16376b);
         text-decoration: underline;
     }
 
     .event-empty-state {
-        border-block: 1px solid #cbd5e1;
-        padding: 3rem 0;
-        color: #475569;
+        padding: 2.5rem 0;
+        color: var(--ink-muted, #4a5c55);
     }
 
     .event-empty-state h2 {
-        margin: 0 0 .5rem;
-        color: #082f49;
+        margin: 0 0 0.5rem;
+        color: var(--ink, #0f1f1a);
+        font-family: var(--font-display);
     }
 
     [data-event-filter-item][hidden],
@@ -1087,9 +1243,17 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
         category?.addEventListener("change", applyFilters);
         calendar.querySelectorAll<HTMLButtonElement>("[data-calendar-date]").forEach((button) => {
             button.addEventListener("click", () => {
-                const firstVisibleEvent = Array.from(button.querySelectorAll<HTMLElement>("[data-event-filter-item]"))
-                    .find((item) => !item.hidden);
-                if (firstVisibleEvent?.dataset.eventId) selectEvent(firstVisibleEvent.dataset.eventId);
+                const visibleIds = Array.from(button.querySelectorAll<HTMLElement>("[data-event-filter-item]"))
+                    .filter((item) => !item.hidden && item.dataset.eventId)
+                    .map((item) => item.dataset.eventId as string);
+                if (visibleIds.length === 0) return;
+                selectEvent(visibleIds[0]);
+                if (visibleIds.length > 1) {
+                    const monthPanel = button.closest<HTMLElement>("[data-month-panel]");
+                    monthPanel?.querySelectorAll<HTMLElement>("[data-event-detail]").forEach((item) => {
+                        item.hidden = !visibleIds.includes(item.dataset.eventDetail ?? "");
+                    });
+                }
             });
         });
 

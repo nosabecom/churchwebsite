@@ -1,0 +1,178 @@
+---
+import { Image } from "astro:assets";
+import Fellowship from "../../assets/community/fellowship.jpg";
+import Prayer from "../../assets/community/prayer.jpg";
+import ArrowIcon from "../arrow-icon.astro";
+
+const manifestoWords =
+    "We believe church should be the most welcoming room in Saskatoon, full of joyful praise, honest conversations, and real love that follows you into Monday.".split(" ");
+---
+
+<section class="cs-story" id="story" aria-labelledby="story-heading">
+    <div class="cs-shell">
+        <div class="cs-manifesto" data-scroll-words>
+            <h2 id="story-heading" class="cs-manifesto__text">
+                {manifestoWords.map((word) => (
+                    <span class="cs-scrub-word">{word} </span>
+                ))}
+            </h2>
+        </div>
+
+        <div class="cs-bento" aria-label="Life at Cornerstone at a glance">
+            <!-- Tile 1: Live Sunday Morning Time-Machine Scrubber -->
+            <article class="cs-tile cs-tile--sunday" id="sunday-tile" data-moment="arrive" data-animate data-tilt>
+                <Image
+                    src={Fellowship}
+                    alt="Cornerstone community members smiling and sharing fellowship around tables"
+                    widths={[540, 900, 1280]}
+                    sizes="(min-width: 1024px) 56vw, 100vw"
+                />
+                <div class="cs-tile__scrim" aria-hidden="true"></div>
+                <div class="cs-sunday-scrubber" role="tablist" aria-label="Experience a Sunday morning step by step" data-sunday-scrubber>
+                    <button type="button" role="tab" class="cs-scrubber-btn is-active" aria-selected="true" data-moment-btn="arrive">8:50 AM Arrival</button>
+                    <button type="button" role="tab" class="cs-scrubber-btn" aria-selected="false" data-moment-btn="worship">9:00 AM Worship</button>
+                    <button type="button" role="tab" class="cs-scrubber-btn" aria-selected="false" data-moment-btn="fellowship">11:00 AM Fellowship</button>
+                </div>
+                <div class="cs-tile__content">
+                    <span class="cs-micro-tag cs-micro-tag--light" data-sunday-tag>Sunday morning, step by step</span>
+                    <h3 data-sunday-h3>Walk in as a guest.<br /><em>Leave feeling known.</em></h3>
+                    <p data-sunday-p>Park free right outside Millar Avenue, meet warm greeters at the entrance, and settle in at your own pace.</p>
+                </div>
+            </article>
+
+            <!-- Tile 2: Deep Royal Sapphire Split-Flap Countdown + Orbital Week Ring -->
+            <article class="cs-tile cs-tile--countdown" data-animate data-delay="80" data-spotlight>
+                <div class="cs-tile__head">
+                    <span class="cs-micro-tag cs-micro-tag--light">Next Sunday in Saskatoon</span>
+                    <div class="cs-week-orbit" title="Progress through the week toward Sunday 9:00 AM">
+                        <svg viewBox="0 0 36 36" aria-hidden="true">
+                            <circle class="cs-ring-bg" cx="18" cy="18" r="15" />
+                            <circle class="cs-ring-fg" data-week-arc cx="18" cy="18" r="15" stroke-dasharray="94.2" stroke-dashoffset="24" />
+                        </svg>
+                        <span data-week-pct>74%</span>
+                    </div>
+                </div>
+                <div class="cs-clock-flaps" data-live-clock aria-live="off">
+                    <div class="cs-clock-flap"><strong data-clock-days>03</strong><span>Days</span></div>
+                    <div class="cs-clock-flap"><strong data-clock-hours>12</strong><span>Hrs</span></div>
+                    <div class="cs-clock-flap"><strong data-clock-mins>45</strong><span>Min</span></div>
+                    <div class="cs-clock-flap"><strong data-clock-secs>00</strong><span>Sec</span></div>
+                </div>
+                <div class="cs-tile__foot">
+                    <p>Until we gather this Sunday at <strong>9:00 AM</strong></p>
+                    <button type="button" class="cs-pill-link cs-pill-link--white" data-open-visit>
+                        <span>Save your seat</span>
+                        <ArrowIcon />
+                    </button>
+                </div>
+            </article>
+
+            <!-- Tile 3: I'm New Connection Form Callout -->
+            <article class="cs-tile cs-tile--firstvisit" data-animate data-delay="120" data-spotlight>
+                <div class="cs-tile__head">
+                    <span class="cs-micro-tag">I’m new here</span>
+                </div>
+                <div class="cs-tab-panels">
+                    <h3>New to Cornerstone? <em>Let’s connect.</em></h3>
+                    <p>
+                        Tell us a little about yourself through our quick connection form under I’m New so our team can welcome you personally and help you find your place.
+                    </p>
+                </div>
+                <div class="cs-firstvisit-foot">
+                    <a class="cs-btn cs-btn--dark" href="/new-to-church" data-magnetic>
+                        <span>Fill out the connection form</span>
+                        <span class="cs-btn__arrow"><ArrowIcon /></span>
+                    </a>
+                </div>
+            </article>
+
+            <!-- Tile 4: Interactive Tap-to-Pray Ripple Canvas -->
+            <article class="cs-tile cs-tile--prayer" data-prayer-tile data-animate data-delay="160" data-tilt>
+                <Image
+                    src={Prayer}
+                    alt="Women holding hands together in heartfelt prayer"
+                    widths={[480, 800]}
+                    sizes="(min-width: 1024px) 54vw, 100vw"
+                />
+                <div class="cs-tile__scrim cs-tile__scrim--deep" aria-hidden="true"></div>
+                <canvas class="cs-prayer-canvas" data-prayer-canvas aria-hidden="true"></canvas>
+                <div class="cs-prayer-top">
+                    <svg class="cs-heartbeat" viewBox="0 0 220 48" fill="none" aria-hidden="true">
+                        <path
+                            d="M0 24h56l12-16 14 34 15-26 10 8h113"
+                            stroke="currentColor"
+                            stroke-width="2.2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        />
+                    </svg>
+                    <span class="cs-pray-counter" data-pray-count>14 praying today</span>
+                </div>
+                <div class="cs-tile__content">
+                    <span class="cs-micro-tag cs-micro-tag--light">Prayer and care</span>
+                    <h3>You never have to carry it alone.</h3>
+                    <div class="cs-prayer-actions">
+                        <button type="button" class="cs-pill-link cs-pill-link--amber" data-tap-pray>
+                            <span>Pray with us now</span>
+                        </button>
+                        <a class="cs-pill-link cs-pill-link--ghost" href="/contact">
+                            <span>Send a prayer request</span>
+                            <ArrowIcon />
+                        </a>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Tile 5: Bespoke North Saskatoon Architectural Street Map SVG -->
+            <article class="cs-tile cs-tile--map" data-animate data-delay="200" data-spotlight>
+                <div class="cs-map-copy">
+                    <span class="cs-micro-tag">Our home in Saskatoon</span>
+                    <h3>70-3904 Millar Avenue</h3>
+                    <p>Minutes off Circle Drive in North Saskatoon, with free on-site parking right outside our doors.</p>
+                    <a
+                        class="cs-inline-arrow"
+                        href="https://www.google.com/maps/search/?api=1&query=70-3904+Millar+Avenue+Saskatoon+SK+S7P+0B1"
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        <span>Open in Google Maps</span>
+                        <ArrowIcon />
+                    </a>
+                </div>
+                <div class="cs-map-stage">
+                    <iframe
+                        class="cs-map-iframe"
+                        title="Map showing RCCG Cornerstone Assembly at 70-3904 Millar Avenue, Saskatoon, SK"
+                        src="https://maps.google.com/maps?q=70-3904+Millar+Avenue,+Saskatoon,+SK+S7P+0B1&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                    ></iframe>
+                </div>
+            </article>
+
+            <!-- Tile 6: Rolling Odometer Counters -->
+            <article class="cs-tile cs-tile--stats" data-animate data-delay="240" data-spotlight>
+                <span class="cs-micro-tag">One church family</span>
+                <div class="cs-stats-grid">
+                    <div class="cs-stat">
+                        <strong data-count-to="3">3</strong>
+                        <span>Weekly gatherings</span>
+                    </div>
+                    <div class="cs-stat">
+                        <strong data-count-to="4">4</strong>
+                        <span>Ministry circles</span>
+                    </div>
+                    <div class="cs-stat">
+                        <strong data-count-to="7">7</strong>
+                        <span>Service units</span>
+                    </div>
+                    <div class="cs-stat">
+                        <strong data-count-to="1">1</strong>
+                        <span>Welcoming home</span>
+                    </div>
+                </div>
+                <p class="cs-stats-note">Every voice matters. Every generation belongs.</p>
+            </article>
+        </div>
+    </div>
+</section>
