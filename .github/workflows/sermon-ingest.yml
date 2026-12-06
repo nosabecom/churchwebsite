@@ -81,7 +81,7 @@ jobs:
       WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
       WHATSAPP_ALERT_RECIPIENTS: ${{ secrets.WHATSAPP_ALERT_RECIPIENTS }}
       SERMON_REVIEW_WEBHOOK_URL: ${{ secrets.SERMON_REVIEW_WEBHOOK_URL }}
-      VOICE_EMBED_MODEL_PATH: ${{ runner.temp }}/voice-models/wespeaker_en_voxceleb_resnet34_LM.onnx
+      VOICE_EMBED_MODEL_PATH: /tmp/voice-models/wespeaker_en_voxceleb_resnet34_LM.onnx
 
     steps:
       - name: Check out repository

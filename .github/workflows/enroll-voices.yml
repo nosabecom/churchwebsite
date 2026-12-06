@@ -33,7 +33,7 @@ jobs:
       SANITY_DATASET: ${{ inputs.dataset || 'development' }}
       SANITY_API_WRITE_TOKEN: ${{ secrets.SANITY_API_WRITE_TOKEN }}
       YOUTUBE_COOKIES_B64: ${{ secrets.YOUTUBE_COOKIES_B64 }}
-      VOICE_EMBED_MODEL_PATH: ${{ runner.temp }}/voice-models/wespeaker_en_voxceleb_resnet34_LM.onnx
+      VOICE_EMBED_MODEL_PATH: /tmp/voice-models/wespeaker_en_voxceleb_resnet34_LM.onnx
 
     steps:
       - name: Check out repository
