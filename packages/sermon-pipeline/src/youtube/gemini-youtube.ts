@@ -66,6 +66,9 @@ async function callGeminiWithYouTubePart<T>(options: {
   startOffsetSeconds?: number;
   endOffsetSeconds?: number;
   fps?: number;
+  temperature?: number;
+  responseSchema?: Record<string, unknown>;
+  maxOutputTokens?: number;
   fetchImpl?: typeof fetch;
 }): Promise<T> {
   const fetchImpl = options.fetchImpl ?? fetch;
@@ -103,8 +106,10 @@ async function callGeminiWithYouTubePart<T>(options: {
         },
       ],
       generationConfig: {
-        temperature: 0.1,
+        temperature: options.temperature ?? 0.1,
         responseMimeType: "application/json",
+        ...(options.responseSchema ? { responseSchema: options.responseSchema } : {}),
+        ...(options.maxOutputTokens ? { maxOutputTokens: options.maxOutputTokens } : {}),
       },
     }),
   });
@@ -294,12 +299,31 @@ export async function transcribeYouTubeRangeWithGemini(options: {
 }): Promise<TimedCue[]> {
   const model =
     options.model || process.env.GEMINI_YOUTUBE_MODEL || DEFAULT_GEMINI_YOUTUBE_MODEL;
-  const chunkSize = options.chunkDurationSeconds ?? 720; // 12-minute slices for crisp verbatim accuracy.
+  const chunkSize = options.chunkDurationSeconds ?? 360; // 6-minute slices ensure complete, non-truncated verbatim output.
   const overlap = 5;
   const vocabHint = buildWhisperPrompt(options.speakerNames);
 
   const safeStart = Math.max(0, Math.floor(options.rangeStartSeconds));
   const safeEnd = Math.max(safeStart + 60, Math.ceil(options.rangeEndSeconds));
+
+  const transcriptSchema = {
+    type: "OBJECT",
+    properties: {
+      segments: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            startSeconds: { type: "NUMBER" },
+            endSeconds: { type: "NUMBER" },
+            text: { type: "STRING" },
+          },
+          required: ["startSeconds", "endSeconds", "text"],
+        },
+      },
+    },
+    required: ["segments"],
+  };
 
   const chunkOutputs: Array<{ chunkStart: number; cues: TimedCue[] }> = [];
   let cursor = safeStart;
@@ -316,7 +340,6 @@ export async function transcribeYouTubeRangeWithGemini(options: {
       `This video slice is ${chunkDuration} seconds long (from 0s to ${chunkDuration}s relative to the slice start).`,
       "Do NOT summarize, paraphrase, or omit sentences. Ignore purely instrumental music; keep introductions, scripture readings, prayers, and preaching verbatim.",
       "Group spoken sentences into clean ~25-45 second segments with startSeconds and endSeconds relative to this slice (0 to slice length).",
-      'Return ONLY valid JSON: {"segments": [{"startSeconds": 0, "endSeconds": 35, "text": "..."}]}',
     ].join("\n");
 
     const parsed = await callGeminiWithYouTubePart<GeminiYouTubeTranscriptRaw>({
@@ -327,6 +350,9 @@ export async function transcribeYouTubeRangeWithGemini(options: {
       startOffsetSeconds: chunkStart,
       endOffsetSeconds: chunkEnd,
       fps: 0.03,
+      temperature: 0,
+      responseSchema: transcriptSchema,
+      maxOutputTokens: 8192,
       fetchImpl: options.fetchImpl,
     });
 

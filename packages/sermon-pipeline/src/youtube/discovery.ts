@@ -197,6 +197,15 @@ function parseUploadDate(raw?: string): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+export function parseIso8601DurationSeconds(iso: string): number {
+  const match = iso.trim().match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
+  if (!match) return 0;
+  const hours = Number(match[1] ?? "0");
+  const minutes = Number(match[2] ?? "0");
+  const seconds = Number(match[3] ?? "0");
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
 async function fetchPublicVideoMetadataFallback(
   youtubeId: string,
   channelId?: string,
@@ -245,8 +254,11 @@ async function fetchPublicVideoMetadataFallback(
     if (pageRes.ok) {
       const html = await pageRes.text();
       const lengthMatch = html.match(/"lengthSeconds":"(\d+)"/);
+      const metaDurMatch = html.match(/itemprop="duration"\s+content="(PT[^"]+)"/i);
       if (lengthMatch?.[1]) {
         durationSeconds = Math.max(0, Number(lengthMatch[1]));
+      } else if (metaDurMatch?.[1]) {
+        durationSeconds = parseIso8601DurationSeconds(metaDurMatch[1]);
       }
       const dateMatch = html.match(/"publishDate":"(\d{4}-\d{2}-\d{2})"/);
       if (dateMatch?.[1]) {
