@@ -241,6 +241,7 @@ export async function segmentYouTubeVideoWithGemini(options: {
                 "",
                 "Pick the exact MAIN SERMON window (sermonStartSeconds to sermonEndSeconds), the 2-3 minute introduction right before the sermon (introStartSeconds to introEndSeconds), the preacher's name if clearly evidenced, and any named contributors.",
                 "CRITICAL FOR RCCG SERVICES: Sunday livestreams frequently include an earlier Sunday School teaching in the first hour (before Praise & Worship, Choir Ministration, Announcements, and Offering) followed later by the Main Sermon (which typically matches the YouTube video title theme). NEVER choose Sunday School when a later Main Sermon exists—ALWAYS select the Main Sermon (matching the video title theme when present), spanning the full sermon through its closing prayer/altar call.",
+                "CROSS-WINDOW MERGING: Because the timeline was scanned in 30-minute windows (e.g., 5400s-7200s and 7200s-9000s), a single main sermon often spans two adjacent 30-minute windows. Merge contiguous main_sermon segments across 30-minute boundaries so sermonStartSeconds is the TRUE opening of the sermon and sermonEndSeconds is the TRUE closing prayer/altar call.",
                 "Return ONLY valid JSON:",
                 JSON.stringify(
                   {
