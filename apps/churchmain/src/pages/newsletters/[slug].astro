@@ -56,7 +56,7 @@ const isExternal = newsletter.relatedLink
 
                     <div class="overflow-hidden rounded-3xl border border-white/15 bg-[#10231e] shadow-2xl">
                         {newsletter.coverImage ? (
-                            <img src={newsletter.coverImage.url} alt={newsletter.coverImage.alt} width={newsletter.coverImage.width} height={newsletter.coverImage.height} class="block h-auto w-full object-cover" />
+                            <img src={newsletter.coverImage.url} alt={newsletter.coverImage.alt} width={newsletter.coverImage.width} height={newsletter.coverImage.height} class="block h-auto w-full object-cover" style={{ objectPosition: newsletter.coverImage.objectPosition }} />
                         ) : (
                             <div class="relative grid aspect-[4/3] place-items-center overflow-hidden p-8 text-center text-white">
                                 <div class="absolute -right-16 top-10 size-56 rounded-full border-[2rem] border-[#f5be58]/15"></div>
