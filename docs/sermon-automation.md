@@ -52,7 +52,7 @@ Consistent with [`docs/sanity-foundation.md`](./sanity-foundation.md):
 - `WHATSAPP_TEMPLATE_LANG` (defaults to `en_US`)
 
 **Repository Secrets** (`Settings → Secrets and variables → Actions → Secrets`):
-- **Recommended (1Password centralized):** Store **`OP_SERVICE_ACCOUNT_TOKEN`** (a read-only Service Account scoped strictly to the `Cornerstone Website` vault; see [`docs/secrets-1password.md`](./secrets-1password.md) and `.env.1password`). When set, GitHub Actions loads Sanity, Gemini, Nightmail, and optional WhatsApp secrets directly from 1Password instead of duplicating them in GitHub.
+- **Recommended (1Password Environments):** Store **`OP_SERVICE_ACCOUNT_TOKEN`** (a read-only Service Account scoped strictly to the `Churchmain Prod` / `Churchmain dev` 1Password Environments; see [`docs/secrets-1password.md`](./secrets-1password.md)). When set, GitHub Actions runs the pipeline inside `op run --environment` instead of duplicating secrets in GitHub.
 - **Direct fallback secrets (used when `OP_SERVICE_ACCOUNT_TOKEN` is unset):**
   - `SANITY_API_WRITE_TOKEN` (Sanity Editor/Write token—never expose to Astro/Vercel frontend builds)
   - `GEMINI_API_KEY` (Google AI Studio key linked to your Gemini developer credits — powers audio transcription, slicing, and editorial writing!)
