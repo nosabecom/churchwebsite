@@ -2,7 +2,7 @@
 import type { MarkProps } from "astro-portabletext/types";
 import { getSafeNewsletterHref, isExternalNewsletterHref } from "@churchwebsite/newsletters";
 
-interface LinkMark { href?: string | null }
+type LinkMark = { href?: string | null };
 
 const { node } = Astro.props as MarkProps<LinkMark>;
 const safeHref = getSafeNewsletterHref(node.markDef.href);

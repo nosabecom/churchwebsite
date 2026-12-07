@@ -1,26 +1,50 @@
 ---
+import {
+  getSanityImageDimensions,
+  getSanityImageSrcSet,
+  getSanityImageUrl,
+  type SanityImageSource,
+} from "../../data/sanity-image";
+
 interface Props {
-  node: {
-    url?: string | null;
+  node: SanityImageSource & {
     alt?: string | null;
     decorative?: boolean | null;
     dimensions?: { width?: number | null; height?: number | null } | null;
   };
 }
 
-const { node } = Astro.props;
+const BODY_IMAGE_WIDTH = 1200;
+const BODY_IMAGE_WIDTHS = [480, 800, 1200] as const;
+
+const { node } = Astro.props as Props;
+const alt = node.decorative ? "" : (node.alt ?? "");
+const url = getSanityImageUrl(node, { width: BODY_IMAGE_WIDTH });
+const srcSet = url ? getSanityImageSrcSet(node, BODY_IMAGE_WIDTHS) : undefined;
+const dimensions = getSanityImageDimensions(node, {
+  width: BODY_IMAGE_WIDTH,
+});
 ---
 
 {
-  node.url && (
+  url ? (
     <figure>
       <img
-        src={node.url}
-        alt={node.decorative ? "" : (node.alt ?? "")}
-        width={node.dimensions?.width}
-        height={node.dimensions?.height}
+        src={url}
+        srcset={srcSet}
+        sizes="(max-width: 768px) 100vw, 48rem"
+        alt={alt}
+        width={dimensions.width}
+        height={dimensions.height}
         loading="lazy"
+        decoding="async"
       />
+    </figure>
+  ) : (
+    <figure class="cew-newsletter-image-fallback">
+      <figcaption>
+        {alt ? `Image unavailable: ${alt}` : "Image unavailable"}
+      </figcaption>
     </figure>
   )
 }

@@ -23,10 +23,14 @@ const formatDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { month: "lo
                     {latest.coverImage && (
                         <img
                             src={latest.coverImage.url}
+                            srcset={latest.coverImage.srcSet}
+                            sizes="(max-width: 760px) 100vw, 50vw"
                             alt={latest.coverImage.alt}
                             width={latest.coverImage.width}
                             height={latest.coverImage.height}
+                            style={{ objectPosition: latest.coverImage.objectPosition }}
                             fetchpriority="high"
+                            decoding="async"
                             data-image-with-fallback
                         />
                     )}
@@ -73,10 +77,14 @@ const formatDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { month: "lo
                                             {entry.coverImage && (
                                                 <img
                                                     src={entry.coverImage.url}
+                                                    srcset={entry.coverImage.srcSet}
+                                                    sizes="(max-width: 760px) 100vw, 33vw"
                                                     alt={entry.coverImage.alt}
                                                     width={entry.coverImage.width}
                                                     height={entry.coverImage.height}
+                                                    style={{ objectPosition: entry.coverImage.objectPosition }}
                                                     loading="lazy"
+                                                    decoding="async"
                                                     data-image-with-fallback
                                                 />
                                             )}
