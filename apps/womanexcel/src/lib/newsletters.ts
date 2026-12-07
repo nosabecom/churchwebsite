@@ -1,41 +1,63 @@
 import {
-  enforceSanityProductionConfig,
   getSafeNewsletterHref,
   isExternalNewsletterHref,
   memoizePromise,
 } from "@churchwebsite/newsletters";
-import { createClient } from "@sanity/client";
 import { defineQuery } from "groq";
 
+import { getWomanExcelSanityClient, WOMAN_EXCEL_SITE } from "../data/sanity";
+import {
+  getSanityImageDimensions,
+  getSanityImageObjectPosition,
+  getSanityImageSrcSet,
+  getSanityImageUrl,
+} from "../data/sanity-image";
 import type { WOMAN_EXCEL_NEWSLETTERS_QUERY_RESULT } from "../sanity.types";
 
-export const WOMAN_EXCEL_NEWSLETTERS_QUERY = defineQuery(`
-  *[_type == "newsletterIssue" && site == "womanExcel" && defined(slug.current) && defined(publishedAt)]
-    | order(issue desc, publishedAt desc, slug.current asc) {
-      _id,
+const COVER_IMAGE_WIDTH = 1536;
+const COVER_IMAGE_WIDTHS = [640, 1024, 1536] as const;
+
+export const WOMAN_EXCEL_NEWSLETTERS_QUERY = defineQuery(/* groq */ `
+  *[
+    _type == "newsletterIssue" &&
+    site == "womanExcel" &&
+    defined(slug.current) &&
+    defined(publishedAt)
+  ] | order(issue desc, publishedAt desc, slug.current asc) {
+    _id,
+    title,
+    "slug": slug.current,
+    publishedAt,
+    issue,
+    excerpt,
+    coverImage {
+      alt,
+      decorative,
+      "asset": { "_ref": asset->_id },
+      crop,
+      hotspot,
+      "dimensions": asset->metadata.dimensions
+    },
+    relatedLink {
+      label,
+      href
+    },
+    seo {
       title,
-      "slug": slug.current,
-      publishedAt,
-      issue,
-      excerpt,
-      coverImage {
+      description
+    },
+    body[] {
+      ...,
+      _type == "editorialImage" => {
         alt,
         decorative,
-        "url": asset->url,
+        "asset": { "_ref": asset->_id },
+        crop,
+        hotspot,
         "dimensions": asset->metadata.dimensions
-      },
-      relatedLink { label, href },
-      seo { title, description },
-      body[] {
-        ...,
-        _type == "editorialImage" => {
-          alt,
-          decorative,
-          "url": asset->url,
-          "dimensions": asset->metadata.dimensions
-        }
       }
     }
+  }
 `);
 
 type SanityNewsletter = WOMAN_EXCEL_NEWSLETTERS_QUERY_RESULT[number];
@@ -49,10 +71,12 @@ export type Newsletter = {
   excerpt: string;
   coverImage?: {
     url: string;
+    srcSet?: string;
     alt: string;
     decorative: boolean;
     width?: number;
     height?: number;
+    objectPosition: string;
   };
   relatedLink?: { label?: string; href: string };
   seo?: { title?: string; description?: string };
@@ -68,13 +92,38 @@ function fromSanity(newsletter: SanityNewsletter): Newsletter | undefined {
     !newsletter.body?.length
   ) {
     console.warn(
-      `Skipping incomplete Woman Excel newsletter ${newsletter._id}`,
+      `Skipping incomplete ${WOMAN_EXCEL_SITE} newsletter ${newsletter._id}.`,
     );
     return undefined;
   }
 
-  const dimensions = newsletter.coverImage?.dimensions;
+  const coverUrl = newsletter.coverImage
+    ? getSanityImageUrl(newsletter.coverImage, { width: COVER_IMAGE_WIDTH })
+    : undefined;
+  const coverDimensions = newsletter.coverImage
+    ? getSanityImageDimensions(newsletter.coverImage, {
+        width: COVER_IMAGE_WIDTH,
+      })
+    : {};
+  const coverImage =
+    coverUrl && newsletter.coverImage
+      ? {
+          url: coverUrl,
+          srcSet: getSanityImageSrcSet(
+            newsletter.coverImage,
+            COVER_IMAGE_WIDTHS,
+          ),
+          alt: newsletter.coverImage.decorative
+            ? ""
+            : (newsletter.coverImage.alt ?? ""),
+          decorative: newsletter.coverImage.decorative ?? false,
+          width: coverDimensions.width,
+          height: coverDimensions.height,
+          objectPosition: getSanityImageObjectPosition(newsletter.coverImage),
+        }
+      : undefined;
   const relatedHref = getSafeNewsletterHref(newsletter.relatedLink?.href);
+
   return {
     id: newsletter._id,
     title: newsletter.title,
@@ -82,17 +131,7 @@ function fromSanity(newsletter: SanityNewsletter): Newsletter | undefined {
     publishedAt: new Date(newsletter.publishedAt),
     issue: newsletter.issue ?? undefined,
     excerpt: newsletter.excerpt,
-    coverImage: newsletter.coverImage?.url
-      ? {
-          url: newsletter.coverImage.url,
-          alt: newsletter.coverImage.decorative
-            ? ""
-            : (newsletter.coverImage.alt ?? ""),
-          decorative: newsletter.coverImage.decorative ?? false,
-          width: dimensions?.width,
-          height: dimensions?.height,
-        }
-      : undefined,
+    coverImage,
     relatedLink: relatedHref
       ? {
           label: newsletter.relatedLink?.label ?? undefined,
@@ -110,33 +149,12 @@ function fromSanity(newsletter: SanityNewsletter): Newsletter | undefined {
 }
 
 async function loadWomanExcelNewsletters(): Promise<Newsletter[]> {
-  const projectId = import.meta.env.PUBLIC_SANITY_PROJECT_ID;
-  const dataset = import.meta.env.PUBLIC_SANITY_DATASET;
-  const token = import.meta.env.SANITY_API_READ_TOKEN;
-  enforceSanityProductionConfig({
-    deployment: import.meta.env.VERCEL_ENV,
-    projectId,
-    dataset,
-    token,
-    label: "Woman Excel",
-  });
-
-  if (!projectId || !dataset) {
-    throw new Error(
-      "Woman Excel requires PUBLIC_SANITY_PROJECT_ID and PUBLIC_SANITY_DATASET.",
-    );
-  }
+  const client = getWomanExcelSanityClient();
 
   try {
-    const client = createClient({
-      projectId,
-      dataset,
-      apiVersion: "2026-08-13",
-      useCdn: false,
-      perspective: "published",
-      token,
-    });
-    const result = await client.fetch(WOMAN_EXCEL_NEWSLETTERS_QUERY);
+    const result: WOMAN_EXCEL_NEWSLETTERS_QUERY_RESULT = await client.fetch(
+      WOMAN_EXCEL_NEWSLETTERS_QUERY,
+    );
     return result.flatMap((newsletter) => {
       const normalized = fromSanity(newsletter);
       return normalized ? [normalized] : [];

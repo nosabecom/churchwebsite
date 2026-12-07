@@ -21,7 +21,18 @@ const formatDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { month: "lo
                 <div class="cew-newsletters__cover">
                     <div class="cew-newsletters__cover-fallback"><span>{formatMonth(latest.publishedAt)}</span></div>
                     {latest.coverImage && (
-                        <img src={latest.coverImage.url} alt={latest.coverImage.alt} width={latest.coverImage.width} height={latest.coverImage.height} fetchpriority="high" data-image-with-fallback />
+                        <img
+                            src={latest.coverImage.url}
+                            srcset={latest.coverImage.srcSet}
+                            sizes="(max-width: 760px) 100vw, 50vw"
+                            alt={latest.coverImage.alt}
+                            width={latest.coverImage.width}
+                            height={latest.coverImage.height}
+                            style={{ objectPosition: latest.coverImage.objectPosition }}
+                            fetchpriority="high"
+                            decoding="async"
+                            data-image-with-fallback
+                        />
                     )}
                     <span>{latest.issue ? `Issue ${String(latest.issue).padStart(2, "0")}` : "Latest edition"}</span>
                 </div>
@@ -59,7 +70,20 @@ const formatDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { month: "lo
                                     <article>
                                         <div class="cew-newsletters__archive-cover">
                                             <div aria-hidden="true"><span>{String(index + 1).padStart(2, "0")}</span></div>
-                                            {entry.coverImage && <img src={entry.coverImage.url} alt={entry.coverImage.alt} width={entry.coverImage.width} height={entry.coverImage.height} loading="lazy" data-image-with-fallback />}
+                                            {entry.coverImage && (
+                                                <img
+                                                    src={entry.coverImage.url}
+                                                    srcset={entry.coverImage.srcSet}
+                                                    sizes="(max-width: 760px) 100vw, 33vw"
+                                                    alt={entry.coverImage.alt}
+                                                    width={entry.coverImage.width}
+                                                    height={entry.coverImage.height}
+                                                    style={{ objectPosition: entry.coverImage.objectPosition }}
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                    data-image-with-fallback
+                                                />
+                                            )}
                                             <span>{entry.issue ? `Issue ${String(entry.issue).padStart(2, "0")}` : "Newsletter"}</span>
                                         </div>
                                         <div class="cew-newsletters__archive-copy">
