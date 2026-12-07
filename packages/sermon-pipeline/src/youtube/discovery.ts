@@ -197,6 +197,32 @@ function parseUploadDate(raw?: string): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+const MONTHS: Record<string, string> = {
+  january: "01",
+  february: "02",
+  march: "03",
+  april: "04",
+  may: "05",
+  june: "06",
+  july: "07",
+  august: "08",
+  september: "09",
+  october: "10",
+  november: "11",
+  december: "12",
+};
+
+export function parseDateFromTitle(title: string): string | undefined {
+  const match = title.match(
+    /\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2}),?\s+(20\d{2})\b/i,
+  );
+  if (!match) return undefined;
+  const month = MONTHS[match[1].toLowerCase()];
+  const day = match[2].padStart(2, "0");
+  const year = match[3];
+  return month ? `${year}-${month}-${day}` : undefined;
+}
+
 export function parseIso8601DurationSeconds(iso: string): number {
   const match = iso.trim().match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
   if (!match) return 0;
@@ -267,8 +293,13 @@ async function fetchPublicVideoMetadataFallback(
       } else if (approxMsMatch?.[1]) {
         durationSeconds = Math.max(0, Math.round(Number(approxMsMatch[1]) / 1000));
       }
-      const dateMatch = html.match(/"publishDate":"(\d{4}-\d{2}-\d{2})"/);
-      if (dateMatch?.[1]) {
+      const dateMatch =
+        html.match(/"publishDate":"(\d{4}-\d{2}-\d{2})"/) ??
+        html.match(/itemprop="datePublished"\s+content="(\d{4}-\d{2}-\d{2})/i);
+      const titleDate = parseDateFromTitle(title);
+      if (titleDate) {
+        publishedAt = titleDate;
+      } else if (dateMatch?.[1]) {
         publishedAt = dateMatch[1];
       }
       const descMatch = html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
@@ -282,6 +313,11 @@ async function fetchPublicVideoMetadataFallback(
     }
   } catch {
     // Non-fatal.
+  }
+
+  if (publishedAt === new Date().toISOString().slice(0, 10)) {
+    const titleDate = parseDateFromTitle(title);
+    if (titleDate) publishedAt = titleDate;
   }
 
   return {

@@ -59,6 +59,7 @@ interface CliArgs {
   backfill: boolean;
   force: boolean;
   dryRun: boolean;
+  noNotify: boolean;
 }
 
 function parseCliArgs(argv: string[]): CliArgs {
@@ -69,6 +70,7 @@ function parseCliArgs(argv: string[]): CliArgs {
     backfill: false,
     force: false,
     dryRun: false,
+    noNotify: false,
   };
 
   for (let i = 0; i < rest.length; i += 1) {
@@ -89,6 +91,8 @@ function parseCliArgs(argv: string[]): CliArgs {
       parsed.force = true;
     } else if (arg === "--dry-run") {
       parsed.dryRun = true;
+    } else if (arg === "--no-notify") {
+      parsed.noNotify = true;
     }
   }
 
@@ -526,16 +530,37 @@ async function main(): Promise<void> {
     if (!args.url) {
       throw new Error("ingest-video requires --url <youtube-url-or-id>.");
     }
-    const summary = await processSingleVideo({
-      youtubeUrlOrId: args.url,
-      audioUrlOverride: args.audioUrl,
-      force: args.force,
-      dryRun: args.dryRun,
-      people,
-      seriesCatalog,
-      sanityClient,
-    });
-    if (summary) summaries.push(summary);
+    const targets = args.url
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+    const failures: Array<{ youtubeId: string; message: string }> = [];
+    for (const target of targets) {
+      try {
+        const summary = await processSingleVideo({
+          youtubeUrlOrId: target,
+          audioUrlOverride: targets.length === 1 ? args.audioUrl : undefined,
+          force: args.force,
+          dryRun: args.dryRun,
+          people,
+          seriesCatalog,
+          sanityClient,
+        });
+        if (summary) summaries.push(summary);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`Failed to process ${target}: ${message}`);
+        failures.push({ youtubeId: target, message });
+      }
+    }
+    if (failures.length > 0) {
+      console.warn(
+        `Completed targeted batch with ${failures.length} failed video(s): ${failures.map((f) => f.youtubeId).join(", ")}`,
+      );
+      if (summaries.length === 0) {
+        process.exitCode = 1;
+      }
+    }
   } else {
     const channelId = args.channelId || process.env.YOUTUBE_CHANNEL_ID || DEFAULT_CHANNEL_ID;
     const entries = args.backfill
@@ -575,7 +600,7 @@ async function main(): Promise<void> {
   }
 
   console.log(`\n${formatMarkdownSummary(summaries)}`);
-  if (!args.dryRun) {
+  if (!args.dryRun && !args.noNotify) {
     await notifyReviewers(summaries);
   }
 }
