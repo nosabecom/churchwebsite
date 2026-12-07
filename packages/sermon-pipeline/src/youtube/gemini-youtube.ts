@@ -14,6 +14,7 @@ import { classifyServiceType, formatSeconds } from "../utils/format.js";
  * without requiring yt-dlp or YouTube cookies on CI runners.
  */
 export const DEFAULT_GEMINI_YOUTUBE_MODEL = "gemini-3.5-flash";
+export const DEFAULT_GEMINI_YOUTUBE_SCAN_MODEL = "gemini-3.5-flash-lite";
 
 interface GeminiApiResponse {
   candidates?: Array<{
@@ -66,6 +67,8 @@ async function callGeminiWithYouTubePart<T>(options: {
   startOffsetSeconds?: number;
   endOffsetSeconds?: number;
   fps?: number;
+  mediaResolution?: "MEDIA_RESOLUTION_LOW" | "MEDIA_RESOLUTION_MEDIUM" | "MEDIA_RESOLUTION_HIGH";
+  thinkingBudget?: number;
   temperature?: number;
   responseSchema?: Record<string, unknown>;
   maxOutputTokens?: number;
@@ -108,6 +111,10 @@ async function callGeminiWithYouTubePart<T>(options: {
       generationConfig: {
         temperature: options.temperature ?? 0.1,
         responseMimeType: "application/json",
+        ...(options.mediaResolution ? { mediaResolution: options.mediaResolution } : {}),
+        ...(typeof options.thinkingBudget === "number"
+          ? { thinkingConfig: { thinkingBudget: options.thinkingBudget } }
+          : {}),
         ...(options.responseSchema ? { responseSchema: options.responseSchema } : {}),
         ...(options.maxOutputTokens ? { maxOutputTokens: options.maxOutputTokens } : {}),
       },
@@ -142,8 +149,12 @@ export async function segmentYouTubeVideoWithGemini(options: {
   model?: string;
   fetchImpl?: typeof fetch;
 }): Promise<GeminiYouTubeSegmentationResult> {
-  const model =
-    options.model || process.env.GEMINI_YOUTUBE_MODEL || DEFAULT_GEMINI_YOUTUBE_MODEL;
+  const scanModel =
+    options.model ||
+    process.env.GEMINI_YOUTUBE_SCAN_MODEL?.trim() ||
+    DEFAULT_GEMINI_YOUTUBE_SCAN_MODEL;
+  const synthModel =
+    options.model || process.env.GEMINI_YOUTUBE_MODEL?.trim() || DEFAULT_GEMINI_YOUTUBE_MODEL;
   const directorySummary = options.people
     .map((p) => {
       const aliases = [...new Set([...p.aliases, ...p.learnedAliases])];
@@ -178,12 +189,14 @@ export async function segmentYouTubeVideoWithGemini(options: {
     try {
       scan = await callGeminiWithYouTubePart<WindowScanRaw>({
         apiKey: options.apiKey,
-        model,
+        model: scanModel,
         youtubeUrl: options.video.url,
         prompt: scanPrompt,
         startOffsetSeconds: start,
         endOffsetSeconds: end,
-        fps: 0.03,
+        fps: 0.02,
+        mediaResolution: "MEDIA_RESOLUTION_LOW",
+        thinkingBudget: 0,
         fetchImpl: options.fetchImpl,
       });
     } catch (error) {
@@ -216,7 +229,7 @@ export async function segmentYouTubeVideoWithGemini(options: {
   const totalDuration = knownDuration || Math.max(maxObservedEnd, 3600);
 
   // Synthesize exact sermon boundaries and speaker/contributor windows from the scanned timeline.
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(synthModel)}:generateContent`;
   const synthResponse = await (options.fetchImpl ?? fetch)(endpoint, {
     method: "POST",
     headers: {
@@ -322,7 +335,7 @@ export async function transcribeYouTubeRangeWithGemini(options: {
   fetchImpl?: typeof fetch;
 }): Promise<TimedCue[]> {
   const model =
-    options.model || process.env.GEMINI_YOUTUBE_MODEL || DEFAULT_GEMINI_YOUTUBE_MODEL;
+    options.model || process.env.GEMINI_YOUTUBE_MODEL?.trim() || DEFAULT_GEMINI_YOUTUBE_MODEL;
   const chunkSize = options.chunkDurationSeconds ?? 360; // 6-minute slices ensure complete, non-truncated verbatim output.
   const overlap = 5;
   const vocabHint = buildWhisperPrompt(options.speakerNames);
@@ -373,7 +386,9 @@ export async function transcribeYouTubeRangeWithGemini(options: {
       prompt,
       startOffsetSeconds: chunkStart,
       endOffsetSeconds: chunkEnd,
-      fps: 0.03,
+      fps: 0.01,
+      mediaResolution: "MEDIA_RESOLUTION_LOW",
+      thinkingBudget: 0,
       temperature: 0,
       responseSchema: transcriptSchema,
       maxOutputTokens: 8192,

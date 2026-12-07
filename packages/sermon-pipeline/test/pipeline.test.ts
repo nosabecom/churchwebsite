@@ -492,6 +492,7 @@ test("transcribes audio chunks via GeminiAudioProvider and tiers fast vs editori
     assert.equal(result.source, "gemini_audio");
     assert.match(capturedUrl, /models\/gemini-3\.8-flash:generateContent/);
     assert.match(capturedBody, /audio\/ogg/);
+    assert.match(capturedBody, /"thinkingBudget":0/);
     assert.match(capturedBody, /Pastor Reuben Adeleye/);
     assert.equal(result.cues.length, 2);
     assert.equal(result.cues[0].startSeconds, 2402);
