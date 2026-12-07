@@ -374,7 +374,8 @@ button {
 .cs-nav__links a {
     display: inline-flex;
     align-items: center;
-    padding: 0.45rem 0.9rem;
+    white-space: nowrap;
+    padding: 0.45rem 0.85rem;
     border-radius: 999px;
     color: inherit;
     font-size: 0.88rem;
@@ -590,9 +591,14 @@ body.motion-paused .cs-motion-btn__dot {
     transition: color 180ms var(--ease-expo), padding-left 220ms var(--ease-expo);
 }
 
-.cs-drawer li a:hover {
+.cs-drawer li a:hover,
+.cs-drawer li a[aria-current="page"] {
     color: var(--amber-glow);
     padding-left: 0.4rem;
+}
+
+.cs-drawer li a[aria-current="page"] small {
+    color: var(--amber-glow);
 }
 
 .cs-drawer li small {
@@ -602,12 +608,20 @@ body.motion-paused .cs-motion-btn__dot {
 }
 
 .cs-drawer__foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-top: 1.75rem;
+    display: grid;
+    gap: 1.15rem;
+    padding-top: 1.5rem;
+}
+
+.cs-drawer__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+}
+
+.cs-drawer__actions .cs-btn {
+    width: 100%;
+    padding-inline: 1rem;
 }
 
 .cs-drawer__foot p {
@@ -898,11 +912,17 @@ body.motion-paused .cs-motion-btn__dot {
     overflow-x: auto;
     max-width: 100%;
     scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
     padding: 0.25rem;
     border: 1px solid var(--border-light);
     border-radius: 999px;
     background: rgb(15 31 26 / 5%);
     gap: 0.1rem;
+}
+
+.cs-seg-track.is-scrollable:not(.is-scrolled-end) {
+    mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 2.4rem), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 2.4rem), transparent 100%);
 }
 
 .cs-seg-track::-webkit-scrollbar {
@@ -1231,8 +1251,8 @@ body.motion-paused .cs-motion-btn__dot {
     text-align: left;
     vertical-align: bottom;
     overflow: hidden;
-    padding-bottom: 0.08em;
-    margin-bottom: -0.08em;
+    padding-block: 0.14em;
+    margin-block: -0.14em;
 }
 
 .cs-word-slot__item {
@@ -1506,6 +1526,10 @@ body.motion-paused .cs-scrub-word {
 }
 
 .cs-scrubber-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.32rem;
     flex-shrink: 0;
     white-space: nowrap;
     padding: 0.42rem 0.9rem;
@@ -1516,7 +1540,11 @@ body.motion-paused .cs-scrub-word {
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 200ms var(--ease-expo), color 200ms var(--ease-expo);
+    transition: background-color 200ms var(--ease-expo), color 200ms var(--ease-expo), transform 140ms ease;
+}
+
+.cs-scrubber-btn:active {
+    transform: scale(0.97);
 }
 
 .cs-scrubber-btn.is-active {
@@ -1823,6 +1851,43 @@ body.motion-paused .cs-scrub-word {
     width: 100%;
     height: 100%;
     border: 0;
+}
+
+.cs-map-guard {
+    display: none;
+}
+
+@media (hover: none) {
+    .cs-map-stage:not(.is-interactive) .cs-map-iframe {
+        pointer-events: none;
+    }
+
+    .cs-map-guard {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+        padding: 0.65rem;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    .cs-map-guard span {
+        padding: 0.36rem 0.72rem;
+        border-radius: 999px;
+        background: rgb(10 23 20 / 82%);
+        color: var(--white);
+        font-size: 0.75rem;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgb(0 0 0 / 24%);
+    }
+
+    .cs-map-guard[hidden] {
+        display: none;
+    }
 }
 
 .cs-tab-panels h3 em {
@@ -2419,7 +2484,10 @@ body.motion-paused .cs-scrub-word {
     background: var(--sanctuary);
     overflow: hidden;
     cursor: pointer;
-    transition: flex-grow 580ms var(--ease-expo), box-shadow 360ms var(--ease-expo);
+    transition:
+        flex-grow 540ms var(--ease-expo),
+        min-height 420ms var(--ease-expo),
+        box-shadow 360ms var(--ease-expo);
 }
 
 .cs-acc-panel.is-expanded {
@@ -3754,6 +3822,95 @@ body.motion-paused .cs-scrub-word {
     }
 }
 
+/* Progressive Compositor-Only Scroll Reveals (Zero Flash-Pop on Mobile) */
+html.cs-anim-ready [data-animate] {
+    opacity: 0;
+    translate: 0 18px;
+}
+
+html.cs-anim-ready [data-animate].is-visible {
+    opacity: 1;
+    translate: none;
+    transition:
+        opacity 520ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+        translate 520ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+        transform 320ms var(--ease-expo),
+        box-shadow 320ms var(--ease-expo),
+        border-color 220ms var(--ease-expo),
+        background-color 220ms var(--ease-expo);
+}
+
+@media (hover: none) {
+    .cs-hero,
+    .cs-portrait {
+        will-change: auto;
+    }
+
+    .cs-hero__media img {
+        animation: none;
+    }
+
+    .cs-btn:active,
+    .cs-pill-link:active,
+    .cs-nav__give:active,
+    .cs-ics-btn:active {
+        transform: scale(0.975);
+    }
+
+    .cs-hero__aura {
+        filter: none;
+        mix-blend-mode: normal;
+        background: radial-gradient(circle, rgb(245 190 88 / 18%) 0%, rgb(245 190 88 / 5%) 44%, transparent 72%);
+        animation: none;
+    }
+
+    .cs-pastors__glow {
+        filter: none;
+        opacity: 0.7;
+    }
+
+    .cs-pastors__glow--left {
+        background: radial-gradient(circle, rgb(245 190 88 / 16%) 0%, transparent 68%);
+    }
+
+    .cs-pastors__glow--right {
+        background: radial-gradient(circle, rgb(22 55 107 / 28%) 0%, transparent 68%);
+    }
+
+    .cs-header--overlay.is-scrolled {
+        background: rgb(10 23 20 / 94%);
+        backdrop-filter: blur(8px);
+    }
+
+    .cs-hero__glass-card,
+    .cs-sunday-scrubber,
+    .cs-btn--glass,
+    .cs-pill-link--ghost,
+    .cs-pray-counter {
+        backdrop-filter: none;
+    }
+
+    .cs-hero__glass-card {
+        background: rgb(14 31 27 / 86%);
+    }
+
+    .cs-sunday-scrubber {
+        background: rgb(8 19 16 / 82%);
+    }
+
+    .cs-btn--glass {
+        background: rgb(12 28 24 / 62%);
+    }
+
+    .cs-pill-link--ghost {
+        background: rgb(12 28 24 / 68%);
+    }
+
+    .cs-pray-counter {
+        background: rgb(8 19 16 / 84%);
+    }
+}
+
 body.motion-paused *,
 body.motion-paused *::before,
 body.motion-paused *::after {
@@ -3762,6 +3919,11 @@ body.motion-paused *::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    html.cs-anim-ready [data-animate] {
+        opacity: 1 !important;
+        translate: none !important;
+    }
+
     *,
     *::before,
     *::after {
@@ -3774,7 +3936,7 @@ body.motion-paused *::after {
    14. Responsive Breakpoints
    ========================================================================== */
 
-@media (max-width: 66rem) {
+@media (max-width: 72rem) {
     .cs-nav {
         grid-template-columns: 1fr auto;
     }
@@ -3786,6 +3948,9 @@ body.motion-paused *::after {
     .cs-burger:not([hidden]) {
         display: grid;
     }
+}
+
+@media (max-width: 66rem) {
 
     .cs-tile--sunday,
     .cs-tile--countdown,
@@ -3889,6 +4054,53 @@ body.motion-paused *::after {
         justify-content: space-between;
     }
 
+    .cs-sunday-scrubber {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+        overflow: visible;
+        border-radius: 1.15rem;
+        padding: 0.25rem;
+        gap: 0.2rem;
+    }
+
+    .cs-scrubber-btn {
+        flex-direction: column;
+        gap: 0.08rem;
+        padding: 0.45rem 0.35rem;
+        border-radius: 0.9rem;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.15;
+    }
+
+    .cs-scrubber-btn__time {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+    }
+
+    .cs-scrubber-btn__label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        opacity: 0.88;
+    }
+
+    .cs-prayer-top {
+        gap: 0.5rem;
+    }
+
+    .cs-heartbeat {
+        width: 6.5rem;
+        flex-shrink: 1;
+    }
+
+    .cs-pray-counter {
+        white-space: nowrap;
+        font-size: 0.75rem;
+        padding: 0.32rem 0.68rem;
+    }
+
     .cs-tile--map {
         grid-template-columns: 1fr;
     }
@@ -3942,6 +4154,16 @@ body.motion-paused *::after {
 
     .cs-pastors__grid {
         grid-template-columns: 1fr;
+    }
+
+    .cs-portrait__stage {
+        aspect-ratio: 4 / 4.2;
+        max-height: 22rem;
+    }
+
+    .cs-drawer li a {
+        font-size: 1.5rem;
+        padding: 0.78rem 0;
     }
 
     .cs-footer__cols {

@@ -39,7 +39,10 @@ const [latest, ...recent] = messages;
                     <img
                         src={`https://i.ytimg.com/vi/${latest.youtubeId}/hqdefault.jpg`}
                         alt=""
+                        width="480"
+                        height="360"
                         loading="eager"
+                        decoding="async"
                         onerror="this.style.display='none'"
                     />
                     <div class="cs-sermon-card__overlay" aria-hidden="true"></div>
@@ -113,7 +116,10 @@ const [latest, ...recent] = messages;
                             <img
                                 src={`https://i.ytimg.com/vi/${msg.youtubeId}/hqdefault.jpg`}
                                 alt=""
+                                width="480"
+                                height="360"
                                 loading="lazy"
+                                decoding="async"
                                 onerror="this.style.display='none'"
                             />
                             <div class="cs-sermon-card__overlay" aria-hidden="true"></div>

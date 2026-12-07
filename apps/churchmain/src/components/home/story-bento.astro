@@ -30,9 +30,18 @@ const manifestoWords =
                 />
                 <div class="cs-tile__scrim" aria-hidden="true"></div>
                 <div class="cs-sunday-scrubber" role="tablist" aria-label="Experience a Sunday morning step by step" data-sunday-scrubber>
-                    <button type="button" role="tab" class="cs-scrubber-btn is-active" aria-selected="true" data-moment-btn="arrive">8:50 AM Arrival</button>
-                    <button type="button" role="tab" class="cs-scrubber-btn" aria-selected="false" data-moment-btn="worship">9:00 AM Worship</button>
-                    <button type="button" role="tab" class="cs-scrubber-btn" aria-selected="false" data-moment-btn="fellowship">11:00 AM Fellowship</button>
+                    <button type="button" role="tab" class="cs-scrubber-btn is-active" aria-selected="true" data-moment-btn="arrive">
+                        <span class="cs-scrubber-btn__time">8:50 AM</span>
+                        <span class="cs-scrubber-btn__label">Arrival</span>
+                    </button>
+                    <button type="button" role="tab" class="cs-scrubber-btn" aria-selected="false" data-moment-btn="worship">
+                        <span class="cs-scrubber-btn__time">9:00 AM</span>
+                        <span class="cs-scrubber-btn__label">Worship</span>
+                    </button>
+                    <button type="button" role="tab" class="cs-scrubber-btn" aria-selected="false" data-moment-btn="fellowship">
+                        <span class="cs-scrubber-btn__time">11:00 AM</span>
+                        <span class="cs-scrubber-btn__label">Fellowship</span>
+                    </button>
                 </div>
                 <div class="cs-tile__content">
                     <span class="cs-micro-tag cs-micro-tag--light" data-sunday-tag>Sunday morning, step by step</span>
@@ -138,7 +147,7 @@ const manifestoWords =
                         <ArrowIcon />
                     </a>
                 </div>
-                <div class="cs-map-stage">
+                <div class="cs-map-stage" data-map-stage>
                     <iframe
                         class="cs-map-iframe"
                         title="Map showing RCCG Cornerstone Assembly at 70-3904 Millar Avenue, Saskatoon, SK"
@@ -146,6 +155,9 @@ const manifestoWords =
                         loading="lazy"
                         referrerpolicy="no-referrer-when-downgrade"
                     ></iframe>
+                    <button type="button" class="cs-map-guard" data-map-guard aria-label="Tap to interact with map">
+                        <span>Tap to explore map</span>
+                    </button>
                 </div>
             </article>
 

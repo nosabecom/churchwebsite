@@ -27,8 +27,15 @@ const navLinks = [
     { label: "I’m New", href: "/new-to-church" },
     { label: "Messages", href: "/messages" },
     { label: "Ministries", href: "/ministries" },
+    { label: "Service Units", href: "/service-units" },
     { label: "Events", href: "/events" },
     { label: "Contact", href: "/contact" },
+];
+
+const drawerLinks = [
+    { label: "Home", href: "/" },
+    ...navLinks,
+    { label: "Newsletters", href: "/newsletters" },
 ];
 
 const ministryLinks = [
@@ -55,6 +62,11 @@ const ministryLinks = [
         />
         <title>{title}</title>
         <meta name="description" content={description} />
+        <script is:inline>
+            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                document.documentElement.classList.add("cs-anim-ready");
+            }
+        </script>
     </head>
     <body class={`cs-body ${isHome ? "cs-body--home" : "cs-body--inner"}`}>
         <Analytics />
@@ -127,16 +139,20 @@ const ministryLinks = [
 
                 <nav aria-label="Mobile navigation">
                     <ul>
-                        <li><a href="/"><span>Home</span><small>01</small></a></li>
-                        {navLinks.map((link, idx) => (
-                            <li>
-                                <a href={link.href}>
-                                    <span>{link.label}</span>
-                                    <small>{String(idx + 2).padStart(2, "0")}</small>
-                                </a>
-                            </li>
-                        ))}
-                        <li><a href="/give"><span>Give</span><small>07</small></a></li>
+                        {drawerLinks.map((link, idx) => {
+                            const isCurrent =
+                                link.href === "/"
+                                    ? currentPath === "/"
+                                    : currentPath === link.href || currentPath.startsWith(`${link.href}/`);
+                            return (
+                                <li>
+                                    <a href={link.href} aria-current={isCurrent ? "page" : undefined}>
+                                        <span>{link.label}</span>
+                                        <small>{String(idx + 1).padStart(2, "0")}</small>
+                                    </a>
+                                </li>
+                            );
+                        })}
                     </ul>
                 </nav>
 
@@ -145,9 +161,14 @@ const ministryLinks = [
                         <span class="cs-micro-tag cs-micro-tag--amber">Sundays at 9:00 AM</span>
                         <p>70–3904 Millar Avenue · Saskatoon</p>
                     </div>
-                    <a class="cs-btn cs-btn--amber" href="/new-to-church">
-                        <span>Plan Your Visit</span>
-                    </a>
+                    <div class="cs-drawer__actions">
+                        <a class="cs-btn cs-btn--amber" href="/give">
+                            <span>Give</span>
+                        </a>
+                        <a class="cs-btn cs-btn--glass" href="/new-to-church">
+                            <span>Plan Your Visit</span>
+                        </a>
+                    </div>
                 </div>
             </div>
         </dialog>
@@ -319,10 +340,12 @@ const ministryLinks = [
         <script>
             const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
             const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
-            const isPaused = () => reducedMotion.matches;
+            const mobileViewport = window.matchMedia("(max-width: 48rem)");
+            const isPaused = () => reducedMotion.matches || document.body.classList.contains("motion-paused");
+            const canvasDpr = () => Math.min(window.devicePixelRatio || 1, finePointer.matches ? 2 : 1.5);
 
             // =========================================================================
-            // 1. Floating Golden Atmospheric Motes (Hero Canvas)
+            // 1. Floating Golden Atmospheric Motes (Visibility-Gated Hero Canvas)
             // =========================================================================
             const beamCanvas = document.querySelector<HTMLCanvasElement>("[data-sunbeams-canvas]");
             if (beamCanvas) {
@@ -330,20 +353,23 @@ const ministryLinks = [
                 let bw = 0;
                 let bh = 0;
                 let beamVisible = true;
+                let beamRaf = 0;
+                let beamLastTime = 0;
 
-                const motes = Array.from({ length: 42 }, (_, i) => ({
+                const moteCount = finePointer.matches ? 34 : 18;
+                const motes = Array.from({ length: moteCount }, (_, i) => ({
                     x: Math.random(),
                     y: Math.random(),
-                    r: 1.4 + (i % 5) * 1.15,
-                    vy: 0.00028 + (i % 5) * 0.00012,
-                    vx: ((i % 5) - 2) * 0.00008,
-                    a: 0.28 + (i % 5) * 0.11,
+                    r: 1.4 + (i % 5) * 1.1,
+                    vy: 0.00026 + (i % 5) * 0.00011,
+                    vx: ((i % 5) - 2) * 0.00007,
+                    a: 0.26 + (i % 5) * 0.1,
                     phase: i * 0.7,
                 }));
 
                 const resizeBeams = () => {
                     const rect = beamCanvas.getBoundingClientRect();
-                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    const dpr = canvasDpr();
                     bw = rect.width;
                     bh = rect.height;
                     beamCanvas.width = Math.max(1, Math.floor(bw * dpr));
@@ -351,49 +377,69 @@ const ministryLinks = [
                     bCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
                 };
 
+                let beamT = 0;
+                const drawBeams = (now: number) => {
+                    beamRaf = 0;
+                    if (!bCtx || !beamVisible || document.hidden || isPaused() || bw <= 0 || bh <= 0) {
+                        beamLastTime = 0;
+                        return;
+                    }
+                    const dt = beamLastTime ? Math.min(0.05, (now - beamLastTime) / 1000) : 1 / 60;
+                    beamLastTime = now;
+                    const stepScale = dt * 60;
+                    beamT += 0.012 * stepScale;
+                    bCtx.clearRect(0, 0, bw, bh);
+
+                    for (const m of motes) {
+                        m.y -= m.vy * stepScale;
+                        m.x += (m.vx + Math.sin(beamT * 1.1 + m.y * 7 + m.phase) * 0.00016) * stepScale;
+                        if (m.y < -0.05) {
+                            m.y = 1.05;
+                            m.x = Math.random();
+                        }
+                        if (m.x < -0.05) m.x = 1.05;
+                        if (m.x > 1.05) m.x = -0.05;
+                        const px = m.x * bw;
+                        const py = m.y * bh;
+                        const twinkle = 0.55 + Math.sin(beamT * 2.4 + m.phase) * 0.45;
+                        const alpha = Math.min(0.88, m.a * twinkle);
+                        const mg = bCtx.createRadialGradient(px, py, 0, px, py, m.r * 5);
+                        mg.addColorStop(0, `rgba(255, 240, 192, ${alpha.toFixed(3)})`);
+                        mg.addColorStop(0.35, `rgba(247, 195, 92, ${(alpha * 0.55).toFixed(3)})`);
+                        mg.addColorStop(1, "rgba(247, 195, 92, 0)");
+                        bCtx.fillStyle = mg;
+                        bCtx.beginPath();
+                        bCtx.arc(px, py, m.r * 5, 0, Math.PI * 2);
+                        bCtx.fill();
+                    }
+                    beamRaf = requestAnimationFrame(drawBeams);
+                };
+
+                const syncBeamsLoop = () => {
+                    if (beamVisible && !document.hidden && !isPaused()) {
+                        if (!beamRaf) {
+                            beamLastTime = 0;
+                            beamRaf = requestAnimationFrame(drawBeams);
+                        }
+                    } else if (beamRaf) {
+                        cancelAnimationFrame(beamRaf);
+                        beamRaf = 0;
+                        beamLastTime = 0;
+                    }
+                };
+
                 if ("IntersectionObserver" in window) {
                     new IntersectionObserver((entries) => {
                         beamVisible = entries[0]?.isIntersecting ?? true;
+                        syncBeamsLoop();
                     }).observe(beamCanvas);
                 }
 
                 resizeBeams();
                 window.addEventListener("resize", resizeBeams, { passive: true });
-
-                let beamT = 0;
-                const drawBeams = () => {
-                    if (bCtx && beamVisible && bw > 0 && bh > 0) {
-                        if (!isPaused()) beamT += 0.012;
-                        bCtx.clearRect(0, 0, bw, bh);
-
-                        for (const m of motes) {
-                            if (!isPaused()) {
-                                m.y -= m.vy;
-                                m.x += m.vx + Math.sin(beamT * 1.1 + m.y * 7 + m.phase) * 0.00016;
-                                if (m.y < -0.05) {
-                                    m.y = 1.05;
-                                    m.x = Math.random();
-                                }
-                                if (m.x < -0.05) m.x = 1.05;
-                                if (m.x > 1.05) m.x = -0.05;
-                            }
-                            const px = m.x * bw;
-                            const py = m.y * bh;
-                            const twinkle = 0.55 + Math.sin(beamT * 2.4 + m.phase) * 0.45;
-                            const alpha = Math.min(0.9, m.a * twinkle);
-                            const mg = bCtx.createRadialGradient(px, py, 0, px, py, m.r * 5);
-                            mg.addColorStop(0, `rgba(255, 240, 192, ${alpha.toFixed(3)})`);
-                            mg.addColorStop(0.35, `rgba(247, 195, 92, ${(alpha * 0.55).toFixed(3)})`);
-                            mg.addColorStop(1, "rgba(247, 195, 92, 0)");
-                            bCtx.fillStyle = mg;
-                            bCtx.beginPath();
-                            bCtx.arc(px, py, m.r * 5, 0, Math.PI * 2);
-                            bCtx.fill();
-                        }
-                    }
-                    requestAnimationFrame(drawBeams);
-                };
-                requestAnimationFrame(drawBeams);
+                document.addEventListener("visibilitychange", syncBeamsLoop);
+                reducedMotion.addEventListener?.("change", syncBeamsLoop);
+                syncBeamsLoop();
             }
 
             // =========================================================================
@@ -405,7 +451,7 @@ const ministryLinks = [
                 let current = 0;
                 if (items.length > 1) {
                     window.setInterval(() => {
-                        if (isPaused()) return;
+                        if (isPaused() || document.hidden) return;
                         const prev = items[current];
                         current = (current + 1) % items.length;
                         const next = items[current];
@@ -414,7 +460,7 @@ const ministryLinks = [
                         next.classList.remove("is-leaving");
                         next.classList.add("is-active");
                         window.setTimeout(() => prev.classList.remove("is-leaving"), 650);
-                    }, 2200);
+                    }, 2400);
                 }
             }
 
@@ -477,34 +523,40 @@ const ministryLinks = [
                 document.documentElement.style.setProperty("--scroll", String(Math.min(1, y / max)));
                 header?.classList.toggle("is-scrolled", y > 40);
 
+                const allowDesktopScrollFx = !isPaused() && !mobileViewport.matches && finePointer.matches;
+
                 if (heroAperture) {
-                    if (isPaused()) {
+                    if (!allowDesktopScrollFx) {
                         heroAperture.style.setProperty("--hero-scale", "1");
                         heroAperture.style.setProperty("--hero-radius", "0px");
                     } else {
                         const hp = Math.max(0, Math.min(1, y / Math.max(1, window.innerHeight * 0.9)));
-                        heroAperture.style.setProperty("--hero-scale", (1 - hp * 0.048).toFixed(4));
-                        heroAperture.style.setProperty("--hero-radius", `${(hp * 26).toFixed(1)}px`);
+                        heroAperture.style.setProperty("--hero-scale", (1 - hp * 0.042).toFixed(4));
+                        heroAperture.style.setProperty("--hero-radius", `${(hp * 24).toFixed(1)}px`);
                     }
                 }
 
                 const vh = window.innerHeight;
-                if (!isPaused()) {
+                if (allowDesktopScrollFx) {
                     for (const el of parallaxEls) {
                         const speed = Number(el.dataset.parallax ?? 0);
                         const rect = el.getBoundingClientRect();
                         if (rect.bottom < -120 || rect.top > vh + 120) continue;
                         const pct = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
-                        const px = Math.max(-46, Math.min(46, pct * speed * 140));
+                        const px = Math.max(-40, Math.min(40, pct * speed * 120));
                         el.style.setProperty("--py", `${px.toFixed(1)}px`);
+                    }
+                } else {
+                    for (const el of parallaxEls) {
+                        el.style.setProperty("--py", "0px");
                     }
                 }
 
                 if (manifestoBox && scrubWords.length > 0) {
                     const rect = manifestoBox.getBoundingClientRect();
                     const startTop = vh * 0.86;
-                    const endTop = Math.min(vh * 0.34, vh * 0.58 - rect.height);
-                    const travel = Math.max(120, startTop - endTop);
+                    const endTop = Math.min(vh * 0.3, vh * 0.54 - rect.height);
+                    const travel = Math.max(140, startTop - endTop);
                     scrubTarget = isPaused()
                         ? 1
                         : Math.max(0, Math.min(1, (startTop - rect.top) / travel));
@@ -551,6 +603,7 @@ const ministryLinks = [
                         p: "Meet Pastors Reuben & Toyin, connect with Saskatoon families, and discover a ministry circle that fits your season.",
                     },
                 };
+                const sContent = sundayTile.querySelector<HTMLElement>(".cs-tile__content");
                 const sTag = sundayTile.querySelector<HTMLElement>("[data-sunday-tag]");
                 const sH3 = sundayTile.querySelector<HTMLElement>("[data-sunday-h3]");
                 const sP = sundayTile.querySelector<HTMLElement>("[data-sunday-p]");
@@ -560,7 +613,7 @@ const ministryLinks = [
                     btn.addEventListener("click", () => {
                         const key = btn.dataset.momentBtn ?? "arrive";
                         const m = MOMENTS[key];
-                        if (!m) return;
+                        if (!m || sundayTile.dataset.moment === key) return;
                         sundayTile.dataset.moment = key;
                         btns.forEach((b) => {
                             const active = b === btn;
@@ -570,6 +623,15 @@ const ministryLinks = [
                         if (sTag) sTag.textContent = m.tag;
                         if (sH3) sH3.innerHTML = m.h3;
                         if (sP) sP.textContent = m.p;
+                        if (sContent && !isPaused() && typeof sContent.animate === "function") {
+                            sContent.animate(
+                                [
+                                    { opacity: 0.45, transform: "translate3d(0, 8px, 0)" },
+                                    { opacity: 1, transform: "translate3d(0, 0, 0)" },
+                                ],
+                                { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+                            );
+                        }
                     });
                 });
             }
@@ -648,14 +710,39 @@ const ministryLinks = [
                             b.setAttribute("aria-selected", String(active));
                         });
                         placeSlider(btn);
+                        if (track.scrollWidth > track.clientWidth + 2) {
+                            btn.scrollIntoView({ behavior: isPaused() ? "auto" : "smooth", inline: "center", block: "nearest" });
+                        }
                         onSelect(btn);
                     });
                 });
 
+                const syncScrollFade = () => {
+                    const overflow = track.scrollWidth > track.clientWidth + 4;
+                    track.classList.toggle("is-scrollable", overflow);
+                    if (overflow) {
+                        track.classList.toggle("is-scrolled-end", track.scrollLeft + track.clientWidth >= track.scrollWidth - 4);
+                    } else {
+                        track.classList.remove("is-scrolled-end");
+                    }
+                };
+
                 syncActive();
-                window.addEventListener("resize", syncActive, { passive: true });
+                syncScrollFade();
+                track.addEventListener("scroll", syncScrollFade, { passive: true });
+                window.addEventListener(
+                    "resize",
+                    () => {
+                        syncActive();
+                        syncScrollFade();
+                    },
+                    { passive: true },
+                );
                 if ("fonts" in document) {
-                    document.fonts.ready.then(syncActive);
+                    document.fonts.ready.then(() => {
+                        syncActive();
+                        syncScrollFade();
+                    });
                 }
             };
 
@@ -695,7 +782,9 @@ const ministryLinks = [
                 initSlidingTrack(seriesFilter, (btn) => {
                     const seriesName = btn.dataset.seriesBtn ?? "All";
                     cards.forEach((card) => {
-                        card.hidden = !(seriesName === "All" || card.dataset.series === seriesName);
+                        const show = seriesName === "All" || card.dataset.series === seriesName;
+                        card.hidden = !show;
+                        if (show) card.classList.add("is-visible");
                     });
                 });
             }
@@ -708,13 +797,15 @@ const ministryLinks = [
                 initSlidingTrack(eventFilter, (btn) => {
                     const cat = btn.dataset.eventCat ?? "All";
                     rows.forEach((row) => {
-                        row.hidden = !(cat === "All" || row.dataset.cat === cat);
+                        const show = cat === "All" || row.dataset.cat === cat;
+                        row.hidden = !show;
+                        if (show) row.classList.add("is-visible");
                     });
                 });
             }
 
             // =========================================================================
-            // 7. Interactive Tap-to-Pray Water-Ripple Canvas
+            // 7. Interactive Tap-to-Pray Water-Ripple Canvas (On-Demand rAF)
             // =========================================================================
             const prayerTile = document.querySelector<HTMLElement>("[data-prayer-tile]");
             const prayCanvas = prayerTile?.querySelector<HTMLCanvasElement>("[data-prayer-canvas]");
@@ -725,11 +816,12 @@ const ministryLinks = [
                 let pw = 0;
                 let ph = 0;
                 let prayCount = 14;
+                let rippleRaf = 0;
                 const ripples: Array<{ x: number; y: number; r: number; maxR: number; a: number }> = [];
 
                 const resizePray = () => {
                     const r = prayCanvas.getBoundingClientRect();
-                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    const dpr = canvasDpr();
                     pw = r.width;
                     ph = r.height;
                     prayCanvas.width = Math.max(1, Math.floor(pw * dpr));
@@ -739,9 +831,37 @@ const ministryLinks = [
                 resizePray();
                 window.addEventListener("resize", resizePray, { passive: true });
 
+                const drawRipples = () => {
+                    rippleRaf = 0;
+                    if (!pCtx || pw <= 0 || ph <= 0) return;
+                    pCtx.clearRect(0, 0, pw, ph);
+                    for (let i = ripples.length - 1; i >= 0; i--) {
+                        const rp = ripples[i];
+                        rp.r += 3.2;
+                        rp.a *= 0.958;
+                        if (rp.a < 0.015 || rp.r > rp.maxR) {
+                            ripples.splice(i, 1);
+                            continue;
+                        }
+                        pCtx.strokeStyle = `rgba(247, 195, 92, ${rp.a.toFixed(3)})`;
+                        pCtx.lineWidth = 2;
+                        pCtx.beginPath();
+                        pCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+                        pCtx.stroke();
+                    }
+                    if (ripples.length > 0 && !isPaused()) {
+                        rippleRaf = requestAnimationFrame(drawRipples);
+                    } else {
+                        pCtx.clearRect(0, 0, pw, ph);
+                    }
+                };
+
                 const spawnRipple = (x: number, y: number) => {
+                    if (isPaused()) return;
+                    if (pw === 0 || ph === 0) resizePray();
                     ripples.push({ x, y, r: 6, maxR: Math.max(pw, ph) * 0.58, a: 0.72 });
                     ripples.push({ x, y, r: 2, maxR: Math.max(pw, ph) * 0.36, a: 0.45 });
+                    if (!rippleRaf) rippleRaf = requestAnimationFrame(drawRipples);
                 };
 
                 tapPrayBtn?.addEventListener("click", (e) => {
@@ -757,84 +877,88 @@ const ministryLinks = [
                     const rect = prayCanvas.getBoundingClientRect();
                     spawnRipple(e.clientX - rect.left, e.clientY - rect.top);
                 });
-
-                const drawRipples = () => {
-                    if (pCtx && pw > 0 && ph > 0) {
-                        pCtx.clearRect(0, 0, pw, ph);
-                        for (let i = ripples.length - 1; i >= 0; i--) {
-                            const rp = ripples[i];
-                            rp.r += 3.2;
-                            rp.a *= 0.962;
-                            if (rp.a < 0.015 || rp.r > rp.maxR) {
-                                ripples.splice(i, 1);
-                                continue;
-                            }
-                            pCtx.strokeStyle = `rgba(247, 195, 92, ${rp.a.toFixed(3)})`;
-                            pCtx.lineWidth = 2;
-                            pCtx.beginPath();
-                            pCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-                            pCtx.stroke();
-                        }
-                    }
-                    requestAnimationFrame(drawRipples);
-                };
-                requestAnimationFrame(drawRipples);
             }
 
             // =========================================================================
-            // 8. 60fps Live Harmonic Audio Waveform Canvas (Featured Sermon)
+            // 8. Live Harmonic Audio Waveform Canvas (Visibility-Gated Featured Sermon)
             // =========================================================================
             const waveCanvas = document.querySelector<HTMLCanvasElement>("[data-wave-canvas]");
             if (waveCanvas) {
                 const wCtx = waveCanvas.getContext("2d");
                 let ww = 0;
                 let wh = 0;
-                let waveVisible = true;
+                let waveVisible = false;
+                let waveRaf = 0;
+                let waveLastTime = 0;
                 const resizeWave = () => {
                     const r = waveCanvas.getBoundingClientRect();
-                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    const dpr = canvasDpr();
                     ww = r.width;
                     wh = r.height;
                     waveCanvas.width = Math.max(1, Math.floor(ww * dpr));
                     waveCanvas.height = Math.max(1, Math.floor(wh * dpr));
                     wCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
                 };
+
+                let wt = 0;
+                const drawWave = (now: number) => {
+                    waveRaf = 0;
+                    if (!wCtx || !waveVisible || document.hidden || isPaused() || ww <= 0 || wh <= 0) {
+                        waveLastTime = 0;
+                        return;
+                    }
+                    const dt = waveLastTime ? Math.min(0.05, (now - waveLastTime) / 1000) : 1 / 60;
+                    waveLastTime = now;
+                    wt += 0.032 * (dt * 60);
+                    wCtx.clearRect(0, 0, ww, wh);
+                    const layers = [
+                        { amp: 11, freq: 0.013, speed: 1, color: "rgba(247, 195, 92, 0.78)", width: 1.8 },
+                        { amp: 7, freq: 0.02, speed: -1.25, color: "rgba(255, 255, 255, 0.32)", width: 1.2 },
+                    ];
+                    for (const layer of layers) {
+                        wCtx.beginPath();
+                        for (let x = 0; x <= ww; x += 8) {
+                            const env = Math.sin((x / ww) * Math.PI);
+                            const y =
+                                wh * 0.56 +
+                                Math.sin(x * layer.freq + wt * layer.speed) * layer.amp * env +
+                                Math.cos(x * layer.freq * 1.9 - wt * 0.7) * (layer.amp * 0.35) * env;
+                            if (x === 0) wCtx.moveTo(x, y);
+                            else wCtx.lineTo(x, y);
+                        }
+                        wCtx.strokeStyle = layer.color;
+                        wCtx.lineWidth = layer.width;
+                        wCtx.stroke();
+                    }
+                    waveRaf = requestAnimationFrame(drawWave);
+                };
+
+                const syncWaveLoop = () => {
+                    if (waveVisible && !document.hidden && !isPaused()) {
+                        if (!waveRaf) {
+                            waveLastTime = 0;
+                            waveRaf = requestAnimationFrame(drawWave);
+                        }
+                    } else if (waveRaf) {
+                        cancelAnimationFrame(waveRaf);
+                        waveRaf = 0;
+                        waveLastTime = 0;
+                    }
+                };
+
                 if ("IntersectionObserver" in window) {
                     new IntersectionObserver((entries) => {
-                        waveVisible = entries[0]?.isIntersecting ?? true;
+                        waveVisible = entries[0]?.isIntersecting ?? false;
+                        syncWaveLoop();
                     }).observe(waveCanvas);
+                } else {
+                    waveVisible = true;
                 }
                 resizeWave();
                 window.addEventListener("resize", resizeWave, { passive: true });
-
-                let wt = 0;
-                const drawWave = () => {
-                    if (wCtx && waveVisible && ww > 0 && wh > 0) {
-                        if (!isPaused()) wt += 0.032;
-                        wCtx.clearRect(0, 0, ww, wh);
-                        const layers = [
-                            { amp: 11, freq: 0.013, speed: 1, color: "rgba(247, 195, 92, 0.78)", width: 1.8 },
-                            { amp: 7, freq: 0.02, speed: -1.25, color: "rgba(255, 255, 255, 0.32)", width: 1.2 },
-                        ];
-                        for (const layer of layers) {
-                            wCtx.beginPath();
-                            for (let x = 0; x <= ww; x += 6) {
-                                const env = Math.sin((x / ww) * Math.PI);
-                                const y =
-                                    wh * 0.56 +
-                                    Math.sin(x * layer.freq + wt * layer.speed) * layer.amp * env +
-                                    Math.cos(x * layer.freq * 1.9 - wt * 0.7) * (layer.amp * 0.35) * env;
-                                if (x === 0) wCtx.moveTo(x, y);
-                                else wCtx.lineTo(x, y);
-                            }
-                            wCtx.strokeStyle = layer.color;
-                            wCtx.lineWidth = layer.width;
-                            wCtx.stroke();
-                        }
-                    }
-                    requestAnimationFrame(drawWave);
-                };
-                requestAnimationFrame(drawWave);
+                document.addEventListener("visibilitychange", syncWaveLoop);
+                reducedMotion.addEventListener?.("change", syncWaveLoop);
+                syncWaveLoop();
             }
 
             // =========================================================================
@@ -1041,7 +1165,7 @@ const ministryLinks = [
             }
 
             // =========================================================================
-            // 13. Interactive 3D-Parallax Cathedral Light-Tunnel Canvas (Footer Finale)
+            // 13. Interactive 3D-Parallax Cathedral Light-Tunnel Canvas (Visibility-Gated)
             // =========================================================================
             const tunnelCanvas = document.querySelector<HTMLCanvasElement>("[data-tunnel-canvas]");
             if (tunnelCanvas) {
@@ -1049,6 +1173,8 @@ const ministryLinks = [
                 let tw = 0;
                 let th = 0;
                 let tunnelVisible = false;
+                let tunnelRaf = 0;
+                let tunnelLastTime = 0;
                 let txTarget = 0;
                 let tyTarget = 0;
                 let txSmooth = 0;
@@ -1056,7 +1182,7 @@ const ministryLinks = [
 
                 const resizeTunnel = () => {
                     const r = tunnelCanvas.getBoundingClientRect();
-                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    const dpr = canvasDpr();
                     tw = r.width;
                     th = r.height;
                     tunnelCanvas.width = Math.max(1, Math.floor(tw * dpr));
@@ -1064,79 +1190,112 @@ const ministryLinks = [
                     tCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
                 };
 
+                if (finePointer.matches) {
+                    const finaleStage = document.querySelector<HTMLElement>("#finale-stage");
+                    finaleStage?.addEventListener(
+                        "pointermove",
+                        (e) => {
+                            const r = finaleStage.getBoundingClientRect();
+                            txTarget = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 44;
+                            tyTarget = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 28;
+                        },
+                        { passive: true },
+                    );
+                }
+
+                let tt = 0;
+                const drawTunnel = (now: number) => {
+                    tunnelRaf = 0;
+                    if (!tCtx || !tunnelVisible || document.hidden || isPaused() || tw <= 0 || th <= 0) {
+                        tunnelLastTime = 0;
+                        return;
+                    }
+                    const dt = tunnelLastTime ? Math.min(0.05, (now - tunnelLastTime) / 1000) : 1 / 60;
+                    tunnelLastTime = now;
+                    const stepScale = dt * 60;
+                    tt += 0.004 * stepScale;
+                    txSmooth += (txTarget - txSmooth) * Math.min(1, 0.06 * stepScale);
+                    tySmooth += (tyTarget - tySmooth) * Math.min(1, 0.06 * stepScale);
+                    tCtx.clearRect(0, 0, tw, th);
+
+                    const ringCount = finePointer.matches ? 11 : 8;
+                    for (let i = 0; i < ringCount; i++) {
+                        const phase = (i / ringCount + tt) % 1;
+                        const rad = 40 + Math.pow(phase, 1.75) * Math.max(tw, th) * 0.65;
+                        const depth = 1 - phase;
+                        const cx = tw * 0.5 + txSmooth * depth;
+                        const cy = th * 0.5 + tySmooth * depth;
+                        const alpha = Math.sin(phase * Math.PI) * 0.24;
+
+                        tCtx.strokeStyle = `rgba(247, 195, 92, ${alpha.toFixed(3)})`;
+                        tCtx.lineWidth = 1.1;
+                        tCtx.beginPath();
+                        tCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+                        tCtx.stroke();
+                    }
+                    tunnelRaf = requestAnimationFrame(drawTunnel);
+                };
+
+                const syncTunnelLoop = () => {
+                    if (tunnelVisible && !document.hidden && !isPaused()) {
+                        if (!tunnelRaf) {
+                            tunnelLastTime = 0;
+                            tunnelRaf = requestAnimationFrame(drawTunnel);
+                        }
+                    } else if (tunnelRaf) {
+                        cancelAnimationFrame(tunnelRaf);
+                        tunnelRaf = 0;
+                        tunnelLastTime = 0;
+                    }
+                };
+
                 if ("IntersectionObserver" in window) {
                     new IntersectionObserver((entries) => {
                         tunnelVisible = entries[0]?.isIntersecting ?? false;
+                        syncTunnelLoop();
                     }).observe(tunnelCanvas);
                 }
                 resizeTunnel();
                 window.addEventListener("resize", resizeTunnel, { passive: true });
-
-                const finaleStage = document.querySelector<HTMLElement>("#finale-stage");
-                finaleStage?.addEventListener(
-                    "pointermove",
-                    (e) => {
-                        const r = finaleStage.getBoundingClientRect();
-                        txTarget = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 44;
-                        tyTarget = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 28;
-                    },
-                    { passive: true },
-                );
-
-                let tt = 0;
-                const drawTunnel = () => {
-                    if (tCtx && tunnelVisible && tw > 0 && th > 0) {
-                        if (!isPaused()) tt += 0.004;
-                        txSmooth += (txTarget - txSmooth) * 0.06;
-                        tySmooth += (tyTarget - tySmooth) * 0.06;
-                        tCtx.clearRect(0, 0, tw, th);
-
-                        const ringCount = 11;
-                        for (let i = 0; i < ringCount; i++) {
-                            const phase = (i / ringCount + tt) % 1;
-                            const rad = 40 + Math.pow(phase, 1.75) * Math.max(tw, th) * 0.65;
-                            const depth = 1 - phase;
-                            const cx = tw * 0.5 + txSmooth * depth;
-                            const cy = th * 0.5 + tySmooth * depth;
-                            const alpha = Math.sin(phase * Math.PI) * 0.24;
-
-                            tCtx.strokeStyle = `rgba(247, 195, 92, ${alpha.toFixed(3)})`;
-                            tCtx.lineWidth = 1.1;
-                            tCtx.beginPath();
-                            tCtx.arc(cx, cy, rad, 0, Math.PI * 2);
-                            tCtx.stroke();
-                        }
-                    }
-                    requestAnimationFrame(drawTunnel);
-                };
-                requestAnimationFrame(drawTunnel);
+                document.addEventListener("visibilitychange", syncTunnelLoop);
+                reducedMotion.addEventListener?.("change", syncTunnelLoop);
+                syncTunnelLoop();
             }
 
             // =========================================================================
-            // 14. Choreographed WAAPI Scroll Entrances + Odometers + SVG Signature
+            // 14. Smooth Progressive Scroll Entrances + Odometers + SVG Signature
             // =========================================================================
-            if ("IntersectionObserver" in window) {
+            const animatedEls = [...document.querySelectorAll<HTMLElement>("[data-animate]")];
+            if ("IntersectionObserver" in window && !isPaused()) {
+                const vhNow = window.innerHeight;
+                const revealEl = (el: HTMLElement) => {
+                    const rawDelay = Number(el.dataset.delay ?? 0);
+                    const effectiveDelay = mobileViewport.matches ? 0 : Math.min(rawDelay, 160);
+                    el.style.setProperty("--reveal-delay", `${effectiveDelay}ms`);
+                    el.classList.add("is-visible");
+                };
+
                 const animObserver = new IntersectionObserver(
                     (entries) => {
                         for (const entry of entries) {
                             if (!entry.isIntersecting) continue;
                             const el = entry.target as HTMLElement;
-                            if (!isPaused() && typeof el.animate === "function") {
-                                const delay = Number(el.dataset.delay ?? 0);
-                                el.animate(
-                                    [
-                                        { opacity: 0.2, transform: "translate3d(0, 30px, 0) scale(0.985)" },
-                                        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
-                                    ],
-                                    { duration: 820, delay, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "backwards" },
-                                );
-                            }
+                            revealEl(el);
                             animObserver.unobserve(el);
                         }
                     },
-                    { threshold: 0.06 },
+                    { threshold: 0.01, rootMargin: "0px 0px -3% 0px" },
                 );
-                document.querySelectorAll<HTMLElement>("[data-animate]").forEach((el) => animObserver.observe(el));
+
+                for (const el of animatedEls) {
+                    const rect = el.getBoundingClientRect();
+                    if (rect.top < vhNow * 0.96) {
+                        el.style.setProperty("--reveal-delay", "0ms");
+                        el.classList.add("is-visible");
+                    } else {
+                        animObserver.observe(el);
+                    }
+                }
 
                 const countObserver = new IntersectionObserver(
                     (entries) => {
@@ -1144,20 +1303,21 @@ const ministryLinks = [
                             if (!entry.isIntersecting) continue;
                             const el = entry.target as HTMLElement;
                             const target = Number(el.dataset.countTo ?? 0);
-                            if (!isPaused() && target > 0) {
+                            if (!isPaused() && target > 1) {
                                 const start = performance.now();
                                 const step = (now: number) => {
-                                    const t = Math.min(1, (now - start) / 900);
+                                    const t = Math.min(1, (now - start) / 480);
                                     const eased = 1 - Math.pow(1 - t, 3);
-                                    el.textContent = String(Math.max(1, Math.round(eased * target)));
+                                    el.textContent = String(Math.max(1, Math.round(1 + eased * (target - 1))));
                                     if (t < 1) requestAnimationFrame(step);
+                                    else el.textContent = String(target);
                                 };
                                 requestAnimationFrame(step);
                             }
                             countObserver.unobserve(el);
                         }
                     },
-                    { threshold: 0.3 },
+                    { threshold: 0.35 },
                 );
                 document.querySelectorAll<HTMLElement>("[data-count-to]").forEach((el) => countObserver.observe(el));
 
@@ -1170,8 +1330,8 @@ const ministryLinks = [
                                 const len = path.getTotalLength();
                                 path.style.strokeDasharray = `${len}`;
                                 path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], {
-                                    duration: 1450,
-                                    easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                                    duration: 1100,
+                                    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                                     fill: "backwards",
                                 });
                             }
@@ -1181,6 +1341,8 @@ const ministryLinks = [
                     { threshold: 0.25 },
                 );
                 document.querySelectorAll<SVGElement>("[data-swoosh]").forEach((svg) => swooshObserver.observe(svg));
+            } else {
+                animatedEls.forEach((el) => el.classList.add("is-visible"));
             }
 
             // =========================================================================
@@ -1253,10 +1415,22 @@ const ministryLinks = [
                     document.body.classList.remove("nav-open");
                     openBtn.focus();
                 });
-                window.matchMedia("(min-width: 66rem)").addEventListener("change", (ev) => {
+                window.matchMedia("(min-width: 72rem)").addEventListener("change", (ev) => {
                     if (ev.matches && drawer.open) drawer.close();
                 });
             }
+
+            // =========================================================================
+            // 17. Touch-Safe Map Scroll Guard (Prevents Scroll Hijack on Mobile)
+            // =========================================================================
+            document.querySelectorAll<HTMLElement>("[data-map-stage]").forEach((stage) => {
+                const guard = stage.querySelector<HTMLButtonElement>("[data-map-guard]");
+                if (!guard) return;
+                guard.addEventListener("click", () => {
+                    stage.classList.add("is-interactive");
+                    guard.hidden = true;
+                });
+            });
         </script>
     </body>
 </html>
