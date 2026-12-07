@@ -167,6 +167,27 @@ export async function segmentYouTubeVideoWithGemini(options: {
   const maxScanDuration = knownDuration || 14400; // Scan up to 4h dynamically if duration metadata is hidden.
   const windowSize = 1800; // 30-minute windows stay well within Gemini's video context cap.
 
+  const scanSchema = {
+    type: "OBJECT",
+    properties: {
+      sections: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            startSeconds: { type: "NUMBER" },
+            endSeconds: { type: "NUMBER" },
+            kind: { type: "STRING" },
+            speakerName: { type: "STRING", nullable: true },
+            summary: { type: "STRING" },
+          },
+          required: ["startSeconds", "endSeconds", "kind", "summary"],
+        },
+      },
+    },
+    required: ["sections"],
+  };
+
   const timelineEntries: string[] = [];
   let maxObservedEnd = 0;
 
@@ -180,9 +201,8 @@ export async function segmentYouTubeVideoWithGemini(options: {
       `Known Cornerstone People & Speakers:\n${directorySummary || "(empty)"}`,
       "List the major service segments inside this slice (e.g., countdown_banner, sunday_school, opening_prayer, praise_worship, choir_ministration, announcements, offering, testimonies, sermon_intro, main_sermon, altar_call, benediction).",
       "Distinguish early Sunday School teaching (usually in the first hour before Praise & Worship / Offering / Announcements) as 'sunday_school', and the main Sunday/service preaching (typically after worship/announcements and matching the video title theme) as 'main_sermon'.",
-      "For each segment, report startSeconds and endSeconds RELATIVE to this slice (0 to slice length), any spoken or on-screen speaker/leader name, and a 1-sentence summary.",
+      "For each segment, report startSeconds and endSeconds RELATIVE to this slice (0 to slice length), any spoken or on-screen speaker/leader name, and a brief 1-sentence summary (no unescaped quotes).",
       "If the video ended before this slice or ends partway through, stop at the actual end of the video (or return an empty sections list if past the end).",
-      'Return ONLY JSON: {"sections": [{"startSeconds": 0, "endSeconds": 600, "kind": "praise_worship", "speakerName": null, "summary": "..."}]}',
     ].join("\n");
 
     let scan: WindowScanRaw;
@@ -196,14 +216,33 @@ export async function segmentYouTubeVideoWithGemini(options: {
         endOffsetSeconds: end,
         fps: 0.02,
         mediaResolution: "MEDIA_RESOLUTION_LOW",
+        responseSchema: scanSchema,
+        maxOutputTokens: 4096,
         fetchImpl: options.fetchImpl,
       });
     } catch (error) {
-      // When total duration was unknown, a 400/out-of-range error past the first window means we reached the end.
-      if (!knownDuration && start > 0) {
+      // Retry once if the fast scan model returned malformed JSON; break if out-of-range on unknown duration.
+      const msg = error instanceof Error ? error.message : String(error);
+      if (!knownDuration && start > 0 && (msg.includes("(400)") || msg.includes("INVALID_ARGUMENT"))) {
         break;
       }
-      throw error;
+      if (msg.includes("JSON")) {
+        scan = await callGeminiWithYouTubePart<WindowScanRaw>({
+          apiKey: options.apiKey,
+          model: synthModel,
+          youtubeUrl: options.video.url,
+          prompt: scanPrompt,
+          startOffsetSeconds: start,
+          endOffsetSeconds: end,
+          fps: 0.02,
+          mediaResolution: "MEDIA_RESOLUTION_LOW",
+          responseSchema: scanSchema,
+          maxOutputTokens: 4096,
+          fetchImpl: options.fetchImpl,
+        });
+      } else {
+        throw error;
+      }
     }
 
     const sections = scan.sections ?? [];
