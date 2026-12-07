@@ -4353,6 +4353,17 @@ html { overflow-x: clip; }
     text-underline-offset: 0.2em;
 }
 
+.newsletter-prose .cew-newsletter-image-fallback {
+    margin-block: 1.5rem;
+    padding: 2rem 1.25rem;
+    border: 1px solid rgb(47 33 56 / 18%);
+    border-radius: 0.75rem;
+    background: var(--color-cream-soft);
+    color: var(--cew-muted);
+    font-size: 0.9rem;
+    text-align: center;
+}
+
 @media (min-width: 768px) {
     .newsletter-prose {
         font-size: 1.25rem;

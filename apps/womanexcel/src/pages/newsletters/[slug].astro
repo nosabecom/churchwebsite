@@ -27,7 +27,19 @@ const isExternal = newsletter.relatedLink ? isExternalNewsletterLink(newsletter.
 
             <div class="cew-newsletter-article__cover">
                 <div><span>{newsletter.title}</span></div>
-                {newsletter.coverImage && <img src={newsletter.coverImage.url} alt={newsletter.coverImage.alt} width={newsletter.coverImage.width} height={newsletter.coverImage.height} data-image-with-fallback />}
+                {newsletter.coverImage && (
+                    <img
+                        src={newsletter.coverImage.url}
+                        srcset={newsletter.coverImage.srcSet}
+                        sizes="(max-width: 760px) 100vw, 45vw"
+                        alt={newsletter.coverImage.alt}
+                        width={newsletter.coverImage.width}
+                        height={newsletter.coverImage.height}
+                        style={{ objectPosition: newsletter.coverImage.objectPosition }}
+                        decoding="async"
+                        data-image-with-fallback
+                    />
+                )}
             </div>
         </header>
 
