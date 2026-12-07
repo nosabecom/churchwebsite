@@ -31,13 +31,19 @@ jobs:
     env:
       SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
       SANITY_DATASET: ${{ inputs.dataset || 'development' }}
-      SANITY_API_WRITE_TOKEN: ${{ secrets.SANITY_API_WRITE_TOKEN }}
-      YOUTUBE_COOKIES_B64: ${{ secrets.YOUTUBE_COOKIES_B64 }}
       VOICE_EMBED_MODEL_PATH: /tmp/voice-models/wespeaker_en_voxceleb_resnet34_LM.onnx
 
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Load Sanity write token from 1Password
+        id: op_core
+        if: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN != '' }}
+        uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          SANITY_API_WRITE_TOKEN: op://${{ vars.OP_VAULT_NAME || 'Cornerstone Website' }}/Sanity/write-token
 
       - name: Install pnpm
         uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
@@ -69,6 +75,8 @@ jobs:
 
       - name: Compute and save Sanity voice embeddings
         env:
+          SANITY_API_WRITE_TOKEN: ${{ steps.op_core.outputs.SANITY_API_WRITE_TOKEN || secrets.SANITY_API_WRITE_TOKEN }}
+          YOUTUBE_COOKIES_B64: ${{ secrets.YOUTUBE_COOKIES_B64 }}
           INPUT_PERSON: ${{ inputs.person }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
