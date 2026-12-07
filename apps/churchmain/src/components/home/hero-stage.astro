@@ -1,10 +1,11 @@
 ---
 import { Image } from "astro:assets";
 import HeroWorship from "../../assets/community/hero-worship.jpg";
-import { messages } from "../../data/messages";
+import { getLatestMessage } from "../../data/messages";
+import { CHURCH_LINKS } from "../../data/church-links";
 import ArrowIcon from "../arrow-icon.astro";
 
-const latestMessage = messages[0];
+const latestMessage = await getLatestMessage();
 ---
 
 <div class="cs-hero-stage">
@@ -48,22 +49,38 @@ const latestMessage = messages[0];
                             <button type="button" class="cs-btn cs-btn--amber" data-open-visit data-magnetic>
                                 <span>Plan your first Sunday</span>
                             </button>
-                            <button
-                                type="button"
-                                class="cs-btn cs-btn--glass"
-                                data-open-sermon
-                                data-youtube-id={latestMessage.youtubeId}
-                                data-sermon-title={latestMessage.title}
-                                data-sermon-meta={`${latestMessage.series} · ${latestMessage.scripture} · ${latestMessage.duration}`}
-                                data-sermon-href={`/messages/${latestMessage.slug}`}
-                                data-sermon-points={JSON.stringify(latestMessage.keyPoints)}
-                                data-magnetic
-                            >
-                                <span class="cs-play-pulse" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 5.5v13l10.5-6.5-10.5-6.5Z" /></svg>
-                                </span>
-                                <span>Watch latest message</span>
-                            </button>
+                            {latestMessage ? (
+                                <button
+                                    type="button"
+                                    class="cs-btn cs-btn--glass"
+                                    data-open-sermon
+                                    data-youtube-id={latestMessage.youtubeId}
+                                    data-sermon-start={String(latestMessage.sermonStartSeconds)}
+                                    data-sermon-title={latestMessage.title}
+                                    data-sermon-meta={`${latestMessage.series} · ${latestMessage.scripture} · ${latestMessage.duration}`}
+                                    data-sermon-href={`/messages/${latestMessage.slug}`}
+                                    data-sermon-points={JSON.stringify(latestMessage.keyPoints)}
+                                    data-magnetic
+                                >
+                                    <span class="cs-play-pulse" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 5.5v13l10.5-6.5-10.5-6.5Z" /></svg>
+                                    </span>
+                                    <span>Watch latest message</span>
+                                </button>
+                            ) : (
+                                <a
+                                    class="cs-btn cs-btn--glass"
+                                    href={CHURCH_LINKS.social.youtube}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    data-magnetic
+                                >
+                                    <span class="cs-play-pulse" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 5.5v13l10.5-6.5-10.5-6.5Z" /></svg>
+                                    </span>
+                                    <span>Watch on YouTube</span>
+                                </a>
+                            )}
                         </div>
                     </div>
 

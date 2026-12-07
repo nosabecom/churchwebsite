@@ -35,6 +35,10 @@
     "build:womanexcel": "pnpm --filter @churchwebsite/womanexcel build",
     "b/w": "pnpm --filter @churchwebsite/womanexcel build",
     "verify:routes": "node scripts/verify-static-routes.mjs",
+    "sermons:ingest": "pnpm --filter @churchwebsite/sermon-pipeline ingest",
+    "sermons:ingest:video": "pnpm --filter @churchwebsite/sermon-pipeline ingest:video",
+    "sermons:enroll-voices": "pnpm --filter @churchwebsite/sermon-pipeline enroll-voices",
+    "sermons:test": "pnpm --filter @churchwebsite/sermon-pipeline test",
     "build": "pnpm -r build",
     "b": "pnpm -r build"
   },

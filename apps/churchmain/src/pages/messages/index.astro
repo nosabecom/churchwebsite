@@ -1,15 +1,16 @@
 ---
 import Layout from "../../layouts/layout.astro";
-import { messages } from "../../data/messages";
+import { getMessages } from "../../data/messages";
 import { CHURCH_LINKS } from "../../data/church-links";
 import ArrowIcon from "../../components/arrow-icon.astro";
 
+const messages = await getMessages();
 const [latest, ...recent] = messages;
 ---
 
 <Layout
     title="Messages | RCCG Cornerstone Assembly"
-    description="Watch recent Sunday messages and explore biblical teaching from RCCG Cornerstone Assembly."
+    description="Watch recent Sunday, Mid-week, and Power Night messages and explore biblical teaching from RCCG Cornerstone Assembly."
 >
     <section class="cs-page-hero" aria-labelledby="messages-heading">
         <div class="cs-shell cs-page-hero__inner">
@@ -26,109 +27,39 @@ const [latest, ...recent] = messages;
                     </h1>
                 </div>
                 <p class="cs-page-lead">
-                    Watch recent Sunday teaching from RCCG Cornerstone Assembly in Saskatoon, complete with key scriptures, takeaways, and full transcripts.
+                    Watch recent Sunday, Mid-week, and Power Night teaching from RCCG Cornerstone Assembly in Saskatoon, complete with key scriptures, takeaways, and full transcripts.
                 </p>
             </div>
         </div>
     </section>
 
-    <section class="cs-cinema" aria-label="Featured Sunday message">
-        <div class="cs-shell">
-            <article class="cs-sermon-card cs-sermon-card--featured" data-animate data-spotlight>
-                <div class="cs-sermon-card__visual">
-                    <img
-                        src={`https://i.ytimg.com/vi/${latest.youtubeId}/hqdefault.jpg`}
-                        alt=""
-                        loading="eager"
-                        onerror="this.style.display='none'"
-                    />
-                    <div class="cs-sermon-card__overlay" aria-hidden="true"></div>
-                    <canvas class="cs-wave-canvas" data-wave-canvas aria-hidden="true"></canvas>
-                    <span class="cs-sermon-card__dur">{latest.duration}</span>
-
-                    <button
-                        type="button"
-                        class="cs-sermon-play"
-                        data-open-sermon
-                        data-youtube-id={latest.youtubeId}
-                        data-sermon-title={latest.title}
-                        data-sermon-meta={`${latest.series} · ${latest.scripture} · ${latest.duration}`}
-                        data-sermon-href={`/messages/${latest.slug}`}
-                        data-sermon-points={JSON.stringify(latest.keyPoints)}
-                        aria-label={`Play ${latest.title}`}
-                        data-magnetic
-                    >
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path d="M8.5 5.2v13.6L19.5 12 8.5 5.2Z" />
-                        </svg>
-                    </button>
-                </div>
-
-                <div class="cs-sermon-card__body">
-                    <p class="cs-sermon-card__scripture">Latest Sunday · {latest.series} · {latest.scripture}</p>
-                    <h3>
-                        <a href={`/messages/${latest.slug}`}>{latest.title}</a>
-                    </h3>
-                    <p class="cs-sermon-card__quote">“{latest.quote}”</p>
-                    {latest.keyPoints.length > 0 && (
-                        <ul class="cs-sermon-takeaways">
-                            {latest.keyPoints.map((pt) => <li>{pt}</li>)}
-                        </ul>
-                    )}
-                    <div class="cs-sermon-card__foot">
-                        <span>{latest.speaker} · {latest.date}</span>
-                        <a class="cs-sermon-link" href={`/messages/${latest.slug}`}>
-                            <span>Watch &amp; transcript</span>
-                        </a>
-                    </div>
-                </div>
-            </article>
-        </div>
-    </section>
-
-    <section class="cs-page-band" aria-labelledby="recent-messages-heading">
-        <div class="cs-shell">
-            <div class="mb-8 flex flex-wrap items-end justify-between gap-4" data-animate>
-                <div>
-                    <span class="cs-micro-tag">Recent teaching</span>
-                    <h2 class="cs-section-h2 mt-1" id="recent-messages-heading">
-                        Sunday by <em>Sunday.</em>
-                    </h2>
-                </div>
-                <div class="flex flex-wrap gap-3">
-                    <a class="cs-btn cs-btn--amber" href={CHURCH_LINKS.social.youtube} target="_blank" rel="noreferrer" data-magnetic>
-                        <span>Subscribe on YouTube</span>
-                        <span class="cs-btn__arrow"><ArrowIcon /></span>
-                    </a>
-                    <a class="cs-btn cs-btn--dark" href="/messages/archive" data-magnetic>
-                        <span>Browse full archive</span>
-                    </a>
-                </div>
-            </div>
-
-            <div class="cs-three-col">
-                {recent.slice(0, 6).map((msg, idx) => (
-                    <article class="cs-sermon-card" style="background:var(--white); color:var(--ink); border-color:var(--border-light);" data-animate data-delay={(idx % 3) * 65} data-spotlight>
+    {latest ? (
+        <>
+            <section class="cs-cinema" aria-label="Featured message">
+                <div class="cs-shell">
+                    <article class="cs-sermon-card cs-sermon-card--featured" data-animate data-spotlight>
                         <div class="cs-sermon-card__visual">
                             <img
-                                src={`https://i.ytimg.com/vi/${msg.youtubeId}/hqdefault.jpg`}
+                                src={`https://i.ytimg.com/vi/${latest.youtubeId}/hqdefault.jpg`}
                                 alt=""
-                                loading="lazy"
+                                loading="eager"
                                 onerror="this.style.display='none'"
                             />
                             <div class="cs-sermon-card__overlay" aria-hidden="true"></div>
-                            <span class="cs-sermon-card__dur" style="color:var(--white);">{msg.duration}</span>
+                            <canvas class="cs-wave-canvas" data-wave-canvas aria-hidden="true"></canvas>
+                            <span class="cs-sermon-card__dur">{latest.duration}</span>
 
                             <button
                                 type="button"
                                 class="cs-sermon-play"
                                 data-open-sermon
-                                data-youtube-id={msg.youtubeId}
-                                data-sermon-title={msg.title}
-                                data-sermon-meta={`${msg.series} · ${msg.scripture} · ${msg.duration}`}
-                                data-sermon-href={`/messages/${msg.slug}`}
-                                data-sermon-points={JSON.stringify(msg.keyPoints)}
-                                aria-label={`Play ${msg.title}`}
+                                data-youtube-id={latest.youtubeId}
+                                data-sermon-start={String(latest.sermonStartSeconds)}
+                                data-sermon-title={latest.title}
+                                data-sermon-meta={`${latest.series} · ${latest.scripture} · ${latest.duration}`}
+                                data-sermon-href={`/messages/${latest.slug}`}
+                                data-sermon-points={JSON.stringify(latest.keyPoints)}
+                                aria-label={`Play ${latest.title}`}
                                 data-magnetic
                             >
                                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -138,21 +69,132 @@ const [latest, ...recent] = messages;
                         </div>
 
                         <div class="cs-sermon-card__body">
-                            <p class="cs-sermon-card__scripture" style="color:var(--sapphire);">{msg.series} · {msg.scripture}</p>
+                            <p class="cs-sermon-card__scripture">
+                                Latest · {latest.series}{latest.scripture ? ` · ${latest.scripture}` : ""}
+                            </p>
                             <h3>
-                                <a href={`/messages/${msg.slug}`} style="color:var(--ink);">{msg.title}</a>
+                                <a href={`/messages/${latest.slug}`}>{latest.title}</a>
                             </h3>
-                            <p class="cs-sermon-card__quote" style="color:var(--ink-muted);">“{msg.quote}”</p>
-                            <div class="cs-sermon-card__foot" style="border-top-color:var(--border-light); color:var(--ink-muted);">
-                                <span>{msg.speaker}</span>
-                                <a class="cs-sermon-link" href={`/messages/${msg.slug}`} style="color:var(--sanctuary);">
-                                    <span>Read notes</span>
+                            <p class="cs-sermon-card__quote">“{latest.quote}”</p>
+                            {latest.keyPoints.length > 0 && (
+                                <ul class="cs-sermon-takeaways">
+                                    {latest.keyPoints.map((pt) => <li>{pt}</li>)}
+                                </ul>
+                            )}
+                            <div class="cs-sermon-card__foot">
+                                <span>{latest.speaker} · {latest.date}</span>
+                                <a class="cs-sermon-link" href={`/messages/${latest.slug}`}>
+                                    <span>Watch &amp; transcript</span>
                                 </a>
                             </div>
                         </div>
                     </article>
-                ))}
+                </div>
+            </section>
+
+            <section class="cs-page-band" aria-labelledby="recent-messages-heading">
+                <div class="cs-shell">
+                    <div class="mb-8 flex flex-wrap items-end justify-between gap-4" data-animate>
+                        <div>
+                            <span class="cs-micro-tag">Recent teaching</span>
+                            <h2 class="cs-section-h2 mt-1" id="recent-messages-heading">
+                                Service by <em>service.</em>
+                            </h2>
+                        </div>
+                        <div class="flex flex-wrap gap-3">
+                            <a class="cs-btn cs-btn--amber" href={CHURCH_LINKS.social.youtube} target="_blank" rel="noreferrer" data-magnetic>
+                                <span>Subscribe on YouTube</span>
+                                <span class="cs-btn__arrow"><ArrowIcon /></span>
+                            </a>
+                            <a class="cs-btn cs-btn--dark" href="/messages/archive" data-magnetic>
+                                <span>Browse full archive</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    {recent.length > 0 ? (
+                        <div class="cs-three-col">
+                            {recent.slice(0, 6).map((msg, idx) => (
+                                <article class="cs-sermon-card" style="background:var(--white); color:var(--ink); border-color:var(--border-light);" data-animate data-delay={(idx % 3) * 65} data-spotlight>
+                                    <div class="cs-sermon-card__visual">
+                                        <img
+                                            src={`https://i.ytimg.com/vi/${msg.youtubeId}/hqdefault.jpg`}
+                                            alt=""
+                                            loading="lazy"
+                                            onerror="this.style.display='none'"
+                                        />
+                                        <div class="cs-sermon-card__overlay" aria-hidden="true"></div>
+                                        <span class="cs-sermon-card__dur" style="color:var(--white);">{msg.duration}</span>
+
+                                        <button
+                                            type="button"
+                                            class="cs-sermon-play"
+                                            data-open-sermon
+                                            data-youtube-id={msg.youtubeId}
+                                            data-sermon-start={String(msg.sermonStartSeconds)}
+                                            data-sermon-title={msg.title}
+                                            data-sermon-meta={`${msg.series} · ${msg.scripture} · ${msg.duration}`}
+                                            data-sermon-href={`/messages/${msg.slug}`}
+                                            data-sermon-points={JSON.stringify(msg.keyPoints)}
+                                            aria-label={`Play ${msg.title}`}
+                                            data-magnetic
+                                        >
+                                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                                <path d="M8.5 5.2v13.6L19.5 12 8.5 5.2Z" />
+                                            </svg>
+                                        </button>
+                                    </div>
+
+                                    <div class="cs-sermon-card__body">
+                                        <p class="cs-sermon-card__scripture" style="color:var(--sapphire);">
+                                            {msg.series}{msg.scripture ? ` · ${msg.scripture}` : ""}
+                                        </p>
+                                        <h3>
+                                            <a href={`/messages/${msg.slug}`} style="color:var(--ink);">{msg.title}</a>
+                                        </h3>
+                                        <p class="cs-sermon-card__quote" style="color:var(--ink-muted);">“{msg.quote}”</p>
+                                        <div class="cs-sermon-card__foot" style="border-top-color:var(--border-light); color:var(--ink-muted);">
+                                            <span>{msg.speaker}</span>
+                                            <a class="cs-sermon-link" href={`/messages/${msg.slug}`} style="color:var(--sanctuary);">
+                                                <span>Read notes</span>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                    ) : (
+                        <div class="cs-surface-card text-center">
+                            <p class="m-0 text-base" style="color:var(--ink-muted);">
+                                More recent messages will appear here automatically as each service is published.
+                            </p>
+                        </div>
+                    )}
+                </div>
+            </section>
+        </>
+    ) : (
+        <section class="cs-page-band" aria-labelledby="messages-empty-heading">
+            <div class="cs-shell">
+                <div class="cs-surface-card mx-auto max-w-2xl text-center" data-animate>
+                    <span class="cs-micro-tag">Messages library</span>
+                    <h2 class="cs-section-h2 mt-2 mb-3" id="messages-empty-heading">
+                        Check back soon for new <em>messages.</em>
+                    </h2>
+                    <p class="mx-auto mb-6 max-w-lg text-base" style="color:var(--ink-muted);">
+                        Sermon notes, key scriptures, and full transcripts are published here after each service. In the meantime, catch every livestream on YouTube.
+                    </p>
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <a class="cs-btn cs-btn--amber" href={CHURCH_LINKS.social.youtube} target="_blank" rel="noreferrer" data-magnetic>
+                            <span>Watch on YouTube</span>
+                            <span class="cs-btn__arrow"><ArrowIcon /></span>
+                        </a>
+                        <a class="cs-btn cs-btn--dark" href="/messages/archive" data-magnetic>
+                            <span>View message archive</span>
+                        </a>
+                    </div>
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
+    )}
 </Layout>

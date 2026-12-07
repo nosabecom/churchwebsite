@@ -5,7 +5,7 @@ import type { SanityClient } from "@sanity/client";
 import type { FunctionContext } from "@sanity/functions";
 
 import { handleDeploymentEvent } from "../index.js";
-import { getDeploymentRoute } from "../routing.js";
+import { getDeploymentRoute, getDeploymentRoutes } from "../routing.js";
 
 const context = {
   clientOptions: {
@@ -80,6 +80,33 @@ test("routes newsletter changes to the owning site", () => {
       site: "womanExcel",
     })?.hookEnvironmentVariable,
     "WOMAN_EXCEL_VERCEL_DEPLOY_HOOK_URL",
+  );
+  assert.equal(
+    getDeploymentRoute({
+      _id: "sermon-1",
+      _type: "sermon",
+      operation: "create",
+      site: "churchMain",
+    })?.hookEnvironmentVariable,
+    "CHURCH_MAIN_VERCEL_DEPLOY_HOOK_URL",
+  );
+  assert.equal(
+    getDeploymentRoute({
+      _id: "series-1",
+      _type: "sermonSeries",
+      operation: "update",
+      site: "churchMain",
+    })?.hookEnvironmentVariable,
+    "CHURCH_MAIN_VERCEL_DEPLOY_HOOK_URL",
+  );
+  assert.deepEqual(
+    getDeploymentRoutes({
+      _id: "person-reuben",
+      _type: "person",
+      operation: "update",
+      sites: ["churchMain", "womanExcel"],
+    }).map((route) => route.site),
+    ["churchMain", "womanExcel"],
   );
   assert.equal(
     getDeploymentRoute({

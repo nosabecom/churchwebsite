@@ -1,0 +1,113 @@
+name: Enroll speaker voice profiles
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: "Target Sanity dataset"
+        required: false
+        default: "development"
+        type: choice
+        options:
+          - development
+          - production
+      person:
+        description: "Optional person name or document ID to enroll (blank = all people with reference clips)"
+        required: false
+        type: string
+      dry_run:
+        description: "Compute embeddings without patching Sanity"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  enroll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
+      SANITY_DATASET: ${{ inputs.dataset || 'development' }}
+      VOICE_EMBED_MODEL_PATH: /tmp/voice-models/wespeaker_en_voxceleb_resnet34_LM.onnx
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Check if 1Password Service Account is configured
+        id: check_op
+        env:
+          OP_TOKEN_PRESENT: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN != '' }}
+        run: |
+          if [ "$OP_TOKEN_PRESENT" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install 1Password CLI
+        if: ${{ steps.check_op.outputs.enabled == 'true' }}
+        uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+        with:
+          version: 11.9.0
+          standalone: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install ffmpeg, yt-dlp, and CPU voice-embedding runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-pip
+          python3 -m pip install --quiet --upgrade yt-dlp sherpa-onnx
+
+      - name: Download ONNX speaker-embedding model
+        run: |
+          mkdir -p "$(dirname "$VOICE_EMBED_MODEL_PATH")"
+          curl -fsSL \
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/wespeaker_en_voxceleb_resnet34_LM.onnx" \
+            -o "$VOICE_EMBED_MODEL_PATH"
+
+      - name: Compute and save Sanity voice embeddings
+        env:
+          OP_ENABLED: ${{ steps.check_op.outputs.enabled }}
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          OP_ENVIRONMENT_PROD_ID: ${{ vars.OP_ENVIRONMENT_PROD_ID || 'bnca7yansnk3k3czubwqxdweiu' }}
+          OP_ENVIRONMENT_DEV_ID: ${{ vars.OP_ENVIRONMENT_DEV_ID || '43wg3st2ejmv634bgixd2ehcdy' }}
+          SANITY_API_WRITE_TOKEN: ${{ secrets.SANITY_API_WRITE_TOKEN }}
+          YOUTUBE_COOKIES_B64: ${{ secrets.YOUTUBE_COOKIES_B64 }}
+          INPUT_PERSON: ${{ inputs.person }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          ARGS=(enroll-voices)
+          if [ -n "$INPUT_PERSON" ]; then
+            ARGS+=(--person "$INPUT_PERSON")
+          fi
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+
+          if [ "$OP_ENABLED" = "true" ]; then
+            if [ "$SANITY_DATASET" = "production" ]; then
+              OP_ENV_ID="$OP_ENVIRONMENT_PROD_ID"
+            else
+              OP_ENV_ID="$OP_ENVIRONMENT_DEV_ID"
+            fi
+            echo "Injecting secrets from 1Password Environment: $OP_ENV_ID (dataset=$SANITY_DATASET)"
+            op run --environment "$OP_ENV_ID" -- \
+              pnpm --filter @churchwebsite/sermon-pipeline exec tsx src/cli.ts "${ARGS[@]}"
+          else
+            pnpm --filter @churchwebsite/sermon-pipeline exec tsx src/cli.ts "${ARGS[@]}"
+          fi

@@ -1,8 +1,9 @@
 ---
 import Layout from "../../layouts/layout.astro";
-import { messages, type Message } from "../../data/messages";
+import { getMessages, type Message } from "../../data/messages";
 
-export function getStaticPaths() {
+export async function getStaticPaths() {
+    const messages = await getMessages();
     return messages.map((message) => ({
         params: { slug: message.slug },
         props: { message },
@@ -10,12 +11,11 @@ export function getStaticPaths() {
 }
 
 const { message } = Astro.props as { message: Message };
-const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
 ---
 
 <Layout
-    title={`${message.title} | RCCG Cornerstone Assembly`}
-    description={`${message.summary} Watch the message and read the complete transcript.`}
+    title={message.seo.title}
+    description={message.seo.description}
 >
     <article>
         <section class="cs-page-hero" aria-labelledby="message-title">
@@ -32,7 +32,12 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
                 <p class="cs-page-lead">{message.summary}</p>
 
                 <div class="pt-4">
-                    <div class="cs-video-stage" data-video-stage data-youtube-id={message.youtubeId}>
+                    <div
+                        class="cs-video-stage"
+                        data-video-stage
+                        data-youtube-id={message.youtubeId}
+                        data-sermon-start={String(message.sermonStartSeconds)}
+                    >
                         <img
                             class="cs-video-stage__bg"
                             src={`https://i.ytimg.com/vi/${message.youtubeId}/hqdefault.jpg`}
@@ -66,14 +71,19 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
                     <div class="cs-meta-strip__item">
                         <span>Speaker</span>
                         <strong>{message.speaker}</strong>
+                        {message.speakerProfile.role && (
+                            <span class="mt-0.5 block text-xs" style="color:var(--ink-muted); text-transform:none; letter-spacing:0;">
+                                {message.speakerProfile.role}
+                            </span>
+                        )}
                     </div>
                     <div class="cs-meta-strip__item">
-                        <span>Published</span>
+                        <span>{message.serviceType}</span>
                         <strong>{message.date}</strong>
                     </div>
                     <div class="cs-meta-strip__item">
                         <span>Primary scripture</span>
-                        <strong>{message.scripture}</strong>
+                        <strong>{message.scripture || "Scripture notes below"}</strong>
                     </div>
                     <div>
                         <button class="cs-btn cs-btn--dark" type="button" data-message-share data-magnetic>
@@ -81,6 +91,20 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
                         </button>
                     </div>
                 </div>
+
+                {message.contributors.length > 0 && (
+                    <section class="cs-surface-card" aria-label="Service contributors" data-animate>
+                        <span class="cs-micro-tag">Service contributors</span>
+                        <ul class="m-0 mt-3 flex list-none flex-wrap gap-3 p-0">
+                            {message.contributors.map((contributor) => (
+                                <li class="rounded-full border border-black/10 bg-[#f4f6f3] px-4 py-2 text-sm" style="color:var(--ink);">
+                                    <strong>{contributor.displayName}</strong>
+                                    <span style="color:var(--ink-muted);"> · {contributor.role}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
                 <div class="cs-two-col">
                     <section class="cs-surface-card" aria-labelledby="transcript-heading" data-animate>
@@ -96,13 +120,20 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
                         </blockquote>
 
                         <div data-transcript-copy>
-                            {message.transcript.map((paragraph, index) => (
+                            {message.transcriptSegments.map((segment) => (
                                 <div class="border-t border-black/10 py-6">
-                                    <time class="mb-2 block text-xs font-bold tracking-wider" style="color:var(--sapphire);">
-                                        {transcriptTimes[index] ?? ""}
-                                    </time>
+                                    <div class="mb-2 flex flex-wrap items-baseline gap-2.5">
+                                        <time class="text-xs font-bold tracking-wider" style="color:var(--sapphire);">
+                                            {segment.timestamp}
+                                        </time>
+                                        {segment.heading && (
+                                            <h3 class="m-0 text-sm font-bold" style="color:var(--ink);">
+                                                {segment.heading}
+                                            </h3>
+                                        )}
+                                    </div>
                                     <p class="m-0 text-[1.05rem] leading-[1.82]" style="color:var(--ink-muted);">
-                                        {paragraph}
+                                        {segment.text}
                                     </p>
                                 </div>
                             ))}
@@ -110,31 +141,35 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
                     </section>
 
                     <aside class="grid gap-5 lg:sticky lg:top-24" data-animate data-delay="90">
-                        <section class="cs-surface-card cs-surface-card--dark" data-spotlight>
-                            <span class="cs-micro-tag cs-micro-tag--amber">Key scriptures</span>
-                            <div class="mt-4 grid gap-4">
-                                {message.keyScriptures.map((item, index) => (
-                                    <div class:list={["pt-4 border-t border-white/15", { "border-t-0 pt-0": index === 0 }]}>
-                                        <strong class="block text-base text-white" style="font-family:var(--font-display);">{item.reference}</strong>
-                                        <span class="mt-1 block text-sm text-white/75">{item.note}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </section>
+                        {message.keyScriptures.length > 0 && (
+                            <section class="cs-surface-card cs-surface-card--dark" data-spotlight>
+                                <span class="cs-micro-tag cs-micro-tag--amber">Key scriptures</span>
+                                <div class="mt-4 grid gap-4">
+                                    {message.keyScriptures.map((item, index) => (
+                                        <div class:list={["pt-4 border-t border-white/15", { "border-t-0 pt-0": index === 0 }]}>
+                                            <strong class="block text-base text-white" style="font-family:var(--font-display);">{item.reference}</strong>
+                                            <span class="mt-1 block text-sm text-white/75">{item.note}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </section>
+                        )}
 
-                        <section class="cs-surface-card" data-spotlight>
-                            <span class="cs-micro-tag">Key takeaways</span>
-                            <ol class="m-0 mt-4 grid list-none gap-4 p-0">
-                                {message.keyPoints.map((point, index) => (
-                                    <li class="grid grid-cols-[2rem_1fr] gap-3 border-t border-black/10 pt-4 first:border-t-0 first:pt-0 text-[0.95rem] leading-relaxed" style="color:var(--ink-muted);">
-                                        <span class="font-extrabold" style="font-family:var(--font-display); color:var(--amber);">
-                                            {String(index + 1).padStart(2, "0")}
-                                        </span>
-                                        <span>{point}</span>
-                                    </li>
-                                ))}
-                            </ol>
-                        </section>
+                        {message.keyPoints.length > 0 && (
+                            <section class="cs-surface-card" data-spotlight>
+                                <span class="cs-micro-tag">Key takeaways</span>
+                                <ol class="m-0 mt-4 grid list-none gap-4 p-0">
+                                    {message.keyPoints.map((point, index) => (
+                                        <li class="grid grid-cols-[2rem_1fr] gap-3 border-t border-black/10 pt-4 first:border-t-0 first:pt-0 text-[0.95rem] leading-relaxed" style="color:var(--ink-muted);">
+                                            <span class="font-extrabold" style="font-family:var(--font-display); color:var(--amber);">
+                                                {String(index + 1).padStart(2, "0")}
+                                            </span>
+                                            <span>{point}</span>
+                                        </li>
+                                    ))}
+                                </ol>
+                            </section>
+                        )}
 
                         <button
                             class="cs-btn cs-btn--dark w-full"
@@ -159,8 +194,12 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
 
         play?.addEventListener("click", () => {
             if (!stage || stage.querySelector("iframe")) return;
+            const ytId = stage.dataset.youtubeId;
+            if (!ytId) return;
+            const startSeconds = Number(stage.dataset.sermonStart ?? "0");
+            const startParam = Number.isFinite(startSeconds) && startSeconds > 0 ? `&start=${Math.floor(startSeconds)}` : "";
             const iframe = document.createElement("iframe");
-            iframe.src = `https://www.youtube-nocookie.com/embed/${stage.dataset.youtubeId}?autoplay=1&rel=0`;
+            iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?autoplay=1&rel=0${startParam}`;
             iframe.title = "Message video";
             iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
             iframe.allowFullscreen = true;
@@ -188,8 +227,17 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
 
         document.querySelector<HTMLButtonElement>("[data-download-transcript]")?.addEventListener("click", (event) => {
             const button = event.currentTarget as HTMLButtonElement;
-            const paragraphs = Array.from(document.querySelectorAll<HTMLElement>("[data-transcript-copy] p"));
-            const text = paragraphs.map((paragraph) => paragraph.textContent ?? "").join("\n\n");
+            const segments = Array.from(document.querySelectorAll<HTMLElement>("[data-transcript-copy] > div"));
+            const text = segments
+                .map((seg) => {
+                    const ts = seg.querySelector("time")?.textContent?.trim() ?? "";
+                    const heading = seg.querySelector("h3")?.textContent?.trim() ?? "";
+                    const body = seg.querySelector("p")?.textContent?.trim() ?? "";
+                    const header = [ts, heading].filter(Boolean).join(" — ");
+                    return header ? `${header}\n${body}` : body;
+                })
+                .filter(Boolean)
+                .join("\n\n");
             const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");

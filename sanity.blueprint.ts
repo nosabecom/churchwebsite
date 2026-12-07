@@ -1,6 +1,7 @@
 import { defineBlueprint, defineDocumentFunction } from "@sanity/blueprints";
 
 import {
+  MULTI_SITE_DOCUMENT_TYPES,
   SITE_DEPLOY_ROUTES,
   SITE_OWNED_DOCUMENT_TYPES,
 } from "./functions/route-site-deploy/routing.js";
@@ -13,6 +14,9 @@ if (!projectId || !dataset) {
   );
 }
 const quotedTypes = SITE_OWNED_DOCUMENT_TYPES.map((type) =>
+  JSON.stringify(type),
+).join(", ");
+const quotedMultiSiteTypes = MULTI_SITE_DOCUMENT_TYPES.map((type) =>
   JSON.stringify(type),
 ).join(", ");
 const quotedSites = Object.keys(SITE_DEPLOY_ROUTES)
@@ -32,8 +36,9 @@ export default defineBlueprint({
       timeout: 30,
       event: {
         on: ["create", "update", "delete"],
-        filter: `sanity::dataset() == ${JSON.stringify(dataset)} && _type in [${quotedTypes}] && site in [${quotedSites}]`,
-        projection: '{_id, _rev, _type, site, "operation": delta::operation()}',
+        filter: `sanity::dataset() == ${JSON.stringify(dataset)} && ((_type in [${quotedTypes}] && site in [${quotedSites}]) || (_type in [${quotedMultiSiteTypes}] && count((sites[])[@ in [${quotedSites}]]) > 0))`,
+        projection:
+          '{_id, _rev, _type, site, sites, "operation": delta::operation()}',
         includeDrafts: false,
         resource: { type: "dataset", id: "$.values.datasetResource" },
       },

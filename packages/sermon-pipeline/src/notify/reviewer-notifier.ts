@@ -1,0 +1,337 @@
+import { appendFile } from "node:fs/promises";
+
+import type { PipelineDraftSummary } from "../types.js";
+import { formatSeconds } from "../utils/format.js";
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+export function buildWhatsAppForwardText(summary: PipelineDraftSummary): string {
+  const lines = [
+    `*New Cornerstone Sermon Draft Ready for Review*`,
+    `Title: ${summary.title}`,
+    `Service: ${summary.serviceType} (${summary.publishedAt})`,
+    `Speaker: ${summary.speakerDisplayName} (${Math.round(summary.speakerConfidence * 100)}% confidence)`,
+    `Sermon starts at: ${formatSeconds(summary.sermonStartSeconds)} (Duration ${summary.duration})`,
+  ];
+
+  if (summary.contributors.length > 0) {
+    lines.push(
+      `Contributors: ${summary.contributors.map((c) => `${c.displayName} (${c.role})`).join(", ")}`,
+    );
+  }
+  if (summary.warnings.length > 0) {
+    lines.push(`Needs attention: ${summary.warnings.join(" | ")}`);
+  }
+  if (summary.studioUrl) {
+    lines.push(`Review & Publish in Studio: ${summary.studioUrl}`);
+  } else {
+    lines.push(`YouTube: ${summary.youtubeUrl}`);
+  }
+
+  return lines.join("\n");
+}
+
+export function buildWhatsAppShareUrl(summary: PipelineDraftSummary): string {
+  return `https://wa.me/?text=${encodeURIComponent(buildWhatsAppForwardText(summary))}`;
+}
+
+function sanitizeTemplateParam(value: string): string {
+  return value.replace(/[\r\n\t]+/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, 240);
+}
+
+/**
+ * Meta WhatsApp Utility Template body parameters:
+ * {{1}} Sermon title
+ * {{2}} Service type + date
+ * {{3}} Detected speaker + confidence
+ * {{4}} Sanity Studio review URL (or YouTube URL fallback)
+ */
+export function buildWhatsAppTemplateParameters(
+  summary: PipelineDraftSummary,
+): [string, string, string, string] {
+  return [
+    sanitizeTemplateParam(summary.title),
+    sanitizeTemplateParam(`${summary.serviceType} (${summary.publishedAt})`),
+    sanitizeTemplateParam(
+      `${summary.speakerDisplayName} (${Math.round(summary.speakerConfidence * 100)}%)`,
+    ),
+    sanitizeTemplateParam(summary.studioUrl ?? summary.youtubeUrl),
+  ];
+}
+
+export function formatMarkdownSummary(summaries: readonly PipelineDraftSummary[]): string {
+  if (summaries.length === 0) {
+    return "## Sermon Ingestion Run\n\nNo new completed service recordings found on YouTube.\n";
+  }
+
+  const lines = ["## Sermon Ingestion Run", ""];
+  for (const item of summaries) {
+    const statusLabel =
+      item.reviewStatus === "needs_speaker" ? "Needs speaker confirmation" : "Ready for review";
+    lines.push(`### ${item.title}`);
+    lines.push(`- **Action:** \`${item.action}\` (${statusLabel})`);
+    lines.push(`- **Service:** ${item.serviceType} · ${item.publishedAt}`);
+    lines.push(
+      `- **Speaker:** ${item.speakerDisplayName} (${Math.round(item.speakerConfidence * 100)}% confidence)`,
+    );
+    lines.push(
+      `- **Sermon slice:** starts at \`${formatSeconds(item.sermonStartSeconds)}\` · duration \`${item.duration}\` · source \`${item.transcriptSource}\``,
+    );
+    if (item.contributors.length > 0) {
+      lines.push(
+        `- **Contributors:** ${item.contributors.map((c) => `${c.displayName} (${c.role})`).join(", ")}`,
+      );
+    }
+    lines.push(`- **Quote:** “${item.quote}”`);
+    if (item.studioUrl) {
+      lines.push(`- **Sanity Studio:** [Open draft to review & publish](${item.studioUrl})`);
+    }
+    lines.push(`- **WhatsApp:** [Forward review card to WhatsApp](${buildWhatsAppShareUrl(item)})`);
+    if (item.warnings.length > 0) {
+      lines.push(`- **Warnings:**`);
+      for (const warning of item.warnings) {
+        lines.push(`  - ${warning}`);
+      }
+    }
+    lines.push("");
+  }
+
+  return lines.join("\n");
+}
+
+function buildReviewEmailHtml(summary: PipelineDraftSummary): string {
+  const warningsHtml =
+    summary.warnings.length > 0
+      ? `<div style="margin:16px 0;padding:12px 14px;border-left:4px solid #d97706;background:#fffbeb;color:#92400e;">
+          <strong>Needs attention:</strong>
+          <ul style="margin:6px 0 0;padding-left:18px;">${summary.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}</ul>
+        </div>`
+      : "";
+
+  const contributorsHtml =
+    summary.contributors.length > 0
+      ? `<p><strong>Contributors:</strong> ${escapeHtml(
+          summary.contributors.map((c) => `${c.displayName} (${c.role})`).join(", "),
+        )}</p>`
+      : "";
+
+  const studioCta = summary.studioUrl
+    ? `<a href="${escapeHtml(summary.studioUrl)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#0c4a6e;color:#ffffff;text-decoration:none;font-weight:700;">Edit this in Sanity</a>`
+    : `<p style="margin:0;font-size:14px;color:#475569;">Open Sanity Studio to review and publish this sermon draft.</p>`;
+
+  return `
+    <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:620px;margin:0 auto;color:#0f172a;line-height:1.55;">
+      <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#b91c1c;font-weight:700;margin:0 0 8px;">RCCG Cornerstone Assembly · Sermon Review</p>
+      <h2 style="margin:0 0 12px;color:#0c4a6e;">${escapeHtml(summary.title)}</h2>
+      <p style="margin:0 0 6px;"><strong>Service:</strong> ${escapeHtml(summary.serviceType)} · ${escapeHtml(summary.publishedAt)}</p>
+      <p style="margin:0 0 6px;"><strong>Detected speaker:</strong> ${escapeHtml(summary.speakerDisplayName)} (${Math.round(summary.speakerConfidence * 100)}% confidence)</p>
+      <p style="margin:0 0 6px;"><strong>Sermon segment:</strong> Starts at ${escapeHtml(formatSeconds(summary.sermonStartSeconds))} · Duration ${escapeHtml(summary.duration)}</p>
+      ${contributorsHtml}
+      <blockquote style="margin:16px 0;padding:12px 16px;border-left:4px solid #0c4a6e;background:#f8fafc;font-style:italic;">“${escapeHtml(summary.quote)}”</blockquote>
+      ${warningsHtml}
+      <div style="margin-top:20px;">
+        ${studioCta}
+      </div>
+      <p style="margin-top:18px;font-size:12px;color:#64748b;">Source video: <a href="${escapeHtml(summary.youtubeUrl)}">${escapeHtml(summary.youtubeUrl)}</a></p>
+    </div>
+  `.trim();
+}
+
+export interface NotificationEnv {
+  githubStepSummaryPath?: string;
+  nightmailApiKey?: string;
+  nightmailApiUrl?: string;
+  resendApiKey?: string;
+  emailFrom?: string;
+  emailTo?: string;
+  emailReplyTo?: string;
+  whatsappAccessToken?: string;
+  whatsappPhoneNumberId?: string;
+  whatsappRecipients?: string;
+  whatsappTemplateName?: string;
+  whatsappTemplateLang?: string;
+  webhookUrl?: string;
+  fetchImpl?: typeof fetch;
+}
+
+export async function notifyReviewers(
+  summaries: readonly PipelineDraftSummary[],
+  env: NotificationEnv = {},
+): Promise<void> {
+  const fetchImpl = env.fetchImpl ?? fetch;
+  const markdown = formatMarkdownSummary(summaries);
+
+  const stepSummaryPath = env.githubStepSummaryPath ?? process.env.GITHUB_STEP_SUMMARY;
+  if (stepSummaryPath) {
+    await appendFile(stepSummaryPath, `${markdown}\n`, "utf8");
+  }
+
+  const actionable = summaries.filter(
+    (item) => item.action === "created_draft" || item.action === "updated_draft",
+  );
+  if (actionable.length === 0) return;
+
+  const nightmailApiKey = env.nightmailApiKey?.trim() || process.env.NIGHTMAIL_API_KEY?.trim();
+  const nightmailApiUrl = (
+    env.nightmailApiUrl?.trim() ||
+    process.env.NIGHTMAIL_API_URL?.trim() ||
+    "https://nightmail.dev"
+  ).replace(/\/+$/, "");
+  const resendApiKey = env.resendApiKey?.trim() || process.env.RESEND_API_KEY?.trim();
+  const emailFrom = env.emailFrom?.trim() || process.env.SERMON_ALERT_EMAIL_FROM?.trim();
+  const emailToRaw = env.emailTo?.trim() || process.env.SERMON_ALERT_EMAIL_TO?.trim();
+  const emailReplyToRaw =
+    env.emailReplyTo?.trim() ||
+    process.env.SERMON_ALERT_REPLY_TO?.trim() ||
+    (emailFrom?.toLowerCase().includes("@rccgcornerstonesk.ca")
+      ? "nosa@rccgcornerstonesk.ca"
+      : undefined);
+
+  if (emailFrom && emailToRaw) {
+    const recipients = emailToRaw
+      .split(",")
+      .map((addr) => addr.trim())
+      .filter(Boolean);
+    const replyToAddresses = (emailReplyToRaw ?? "")
+      .split(",")
+      .map((addr) => addr.trim())
+      .filter(Boolean);
+
+    if (nightmailApiKey) {
+      for (const summary of actionable) {
+        const html = buildReviewEmailHtml(summary);
+        const text = buildWhatsAppForwardText(summary);
+        const subject = `[Sermon Review] ${summary.title} (${summary.publishedAt})`;
+
+        for (const recipient of recipients) {
+          const response = await fetchImpl(`${nightmailApiUrl}/v1/emails/send`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${nightmailApiKey}`,
+              "Content-Type": "application/json",
+              "Idempotency-Key": `sermon-review-${summary.action}-${summary.youtubeId}-${summary.sermonStartSeconds}-${recipient}`,
+            },
+            body: JSON.stringify({
+              from: emailFrom,
+              to: recipient,
+              ...(replyToAddresses.length > 0 ? { replyTo: replyToAddresses } : {}),
+              subject,
+              html,
+              text,
+            }),
+          });
+          if (!response.ok) {
+            const body = await response.text().catch(() => "");
+            console.warn(`Nightmail email alert failed (${response.status}): ${body.slice(0, 200)}`);
+          }
+        }
+      }
+    } else if (resendApiKey) {
+      for (const summary of actionable) {
+        const response = await fetchImpl("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${resendApiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: emailFrom,
+            to: recipients,
+            ...(replyToAddresses.length > 0 ? { reply_to: replyToAddresses } : {}),
+            subject: `[Sermon Review] ${summary.title} (${summary.publishedAt})`,
+            html: buildReviewEmailHtml(summary),
+            text: buildWhatsAppForwardText(summary),
+          }),
+        });
+        if (!response.ok) {
+          const body = await response.text().catch(() => "");
+          console.warn(`Resend email alert failed (${response.status}): ${body.slice(0, 200)}`);
+        }
+      }
+    }
+  }
+
+  const waToken = env.whatsappAccessToken?.trim() || process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const waPhoneId = env.whatsappPhoneNumberId?.trim() || process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const waRecipientsRaw = env.whatsappRecipients?.trim() || process.env.WHATSAPP_ALERT_RECIPIENTS?.trim();
+  const waTemplateName = env.whatsappTemplateName?.trim() || process.env.WHATSAPP_TEMPLATE_NAME?.trim();
+  const waTemplateLang =
+    env.whatsappTemplateLang?.trim() || process.env.WHATSAPP_TEMPLATE_LANG?.trim() || "en_US";
+
+  if (waToken && waPhoneId && waRecipientsRaw) {
+    const recipients = waRecipientsRaw
+      .split(",")
+      .map((num) => num.replace(/[^\d]/g, ""))
+      .filter((num) => num.length >= 10);
+
+    for (const summary of actionable) {
+      const bodyText = buildWhatsAppForwardText(summary);
+      const templateParams = buildWhatsAppTemplateParameters(summary);
+      for (const recipient of recipients) {
+        const payload = waTemplateName
+          ? {
+              messaging_product: "whatsapp",
+              to: recipient,
+              type: "template",
+              template: {
+                name: waTemplateName,
+                language: { code: waTemplateLang },
+                components: [
+                  {
+                    type: "body",
+                    parameters: templateParams.map((text) => ({ type: "text", text })),
+                  },
+                ],
+              },
+            }
+          : {
+              messaging_product: "whatsapp",
+              to: recipient,
+              type: "text",
+              text: { preview_url: true, body: bodyText },
+            };
+
+        const response = await fetchImpl(
+          `https://graph.facebook.com/v21.0/${encodeURIComponent(waPhoneId)}/messages`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${waToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          },
+        );
+        if (!response.ok) {
+          const body = await response.text().catch(() => "");
+          console.warn(`WhatsApp Cloud API alert failed (${response.status}): ${body.slice(0, 200)}`);
+        }
+      }
+    }
+  }
+
+  const webhookUrl = env.webhookUrl ?? process.env.SERMON_REVIEW_WEBHOOK_URL;
+  if (webhookUrl) {
+    for (const summary of actionable) {
+      const text = buildWhatsAppForwardText(summary);
+      const response = await fetchImpl(webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content: text,
+          text,
+          summary,
+        }),
+      });
+      if (!response.ok) {
+        console.warn(`Reviewer webhook failed (${response.status}).`);
+      }
+    }
+  }
+}
