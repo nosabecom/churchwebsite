@@ -14,7 +14,7 @@ Consistent with [`docs/sanity-foundation.md`](./sanity-foundation.md):
 | Owner | Responsibility |
 | :--- | :--- |
 | **GitHub Actions (`sermon-ingest.yml`)** | Runs daily (plus Sunday afternoons) for **$0/month** on public GitHub runners. Discovers new Sunday, Mid-week, Power Night, and special service recordings, slices the sermon out of the full livestream, transcribes & attributes speakers/contributors, and creates a **Sanity Draft** (`drafts.sermon-yt-<youtubeId>`). Never auto-publishes. |
-| **Media / Comms Reviewer** | Receives an Email (with a one-tap **Forward to WhatsApp** button) and/or direct WhatsApp Cloud API alert. Opens **Church Main → Sermons — Needs review** in Sanity Studio, checks the detected speaker, contributors, title, series, and `sermonStartSeconds` (~1 minute), sets review status to `Approved` if desired, and clicks **Publish**. |
+| **Media / Comms Reviewer** | Receives an Email (with an **Edit this in Sanity** button) and/or direct WhatsApp Cloud API alert. Opens **Church Main → Sermons — Needs review** in Sanity Studio, checks the detected speaker, contributors, title, series, and `sermonStartSeconds` (~1 minute), sets review status to `Approved` if desired, and clicks **Publish**. |
 | **Sanity Blueprint (`route-site-deploy`)** | Automatically triggers a Church Main Vercel static rebuild whenever a `sermon`, `sermonSeries`, or Church Main `person` document is published, updated, or unpublished. |
 
 ## How the Pipeline Works (Single-Key Gemini + Zero-SPOF)

@@ -522,6 +522,7 @@ test("sends Nightmail review emails and updates speaker voice + cue memory clean
     documentId: "drafts.sermon-yt-tdOSnQMnvqM",
     youtubeId: "tdOSnQMnvqM",
     youtubeUrl: "https://www.youtube.com/watch?v=tdOSnQMnvqM",
+    studioUrl: "https://studio.example.com/structure/sermon;drafts.sermon-yt-tdOSnQMnvqM",
     title: "Bring In The Sickle",
     serviceType: "Sunday Service",
     publishedAt: "2026-12-06",
@@ -563,6 +564,10 @@ test("sends Nightmail review emails and updates speaker voice + cue memory clean
   const nightmailBody0 = JSON.parse(requests[0].body) as Record<string, unknown>;
   assert.equal(nightmailBody0.to, "media@rccgcornerstonesk.ca");
   assert.deepEqual(nightmailBody0.replyTo, ["nosa@rccgcornerstonesk.ca"]);
+  const nightmailHtml = String(nightmailBody0.html ?? "");
+  assert.match(nightmailHtml, /href="https:\/\/studio\.example\.com\/structure\/sermon;drafts\.sermon-yt-tdOSnQMnvqM"[^>]*>Edit this in Sanity<\/a>/);
+  assert.doesNotMatch(nightmailHtml, /Forward to WhatsApp/);
+  assert.doesNotMatch(nightmailHtml, /wa\.me/);
   assert.match(requests[1].body, /pastor@rccgcornerstonesk\.ca/);
 
   assert.equal(requests[2].url, "https://graph.facebook.com/v21.0/9988776655/messages");

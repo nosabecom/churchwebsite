@@ -106,7 +106,6 @@ export function formatMarkdownSummary(summaries: readonly PipelineDraftSummary[]
 }
 
 function buildReviewEmailHtml(summary: PipelineDraftSummary): string {
-  const shareUrl = buildWhatsAppShareUrl(summary);
   const warningsHtml =
     summary.warnings.length > 0
       ? `<div style="margin:16px 0;padding:12px 14px;border-left:4px solid #d97706;background:#fffbeb;color:#92400e;">
@@ -122,9 +121,9 @@ function buildReviewEmailHtml(summary: PipelineDraftSummary): string {
         )}</p>`
       : "";
 
-  const studioButton = summary.studioUrl
-    ? `<a href="${escapeHtml(summary.studioUrl)}" style="display:inline-block;padding:11px 18px;border-radius:999px;background:#0c4a6e;color:#ffffff;text-decoration:none;font-weight:700;margin-right:10px;">Review &amp; Publish in Sanity Studio</a>`
-    : "";
+  const studioCta = summary.studioUrl
+    ? `<a href="${escapeHtml(summary.studioUrl)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#0c4a6e;color:#ffffff;text-decoration:none;font-weight:700;">Edit this in Sanity</a>`
+    : `<p style="margin:0;font-size:14px;color:#475569;">Open Sanity Studio to review and publish this sermon draft.</p>`;
 
   return `
     <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:620px;margin:0 auto;color:#0f172a;line-height:1.55;">
@@ -137,8 +136,7 @@ function buildReviewEmailHtml(summary: PipelineDraftSummary): string {
       <blockquote style="margin:16px 0;padding:12px 16px;border-left:4px solid #0c4a6e;background:#f8fafc;font-style:italic;">“${escapeHtml(summary.quote)}”</blockquote>
       ${warningsHtml}
       <div style="margin-top:20px;">
-        ${studioButton}
-        <a href="${escapeHtml(shareUrl)}" style="display:inline-block;padding:11px 18px;border-radius:999px;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:700;">Forward to WhatsApp</a>
+        ${studioCta}
       </div>
       <p style="margin-top:18px;font-size:12px;color:#64748b;">Source video: <a href="${escapeHtml(summary.youtubeUrl)}">${escapeHtml(summary.youtubeUrl)}</a></p>
     </div>
