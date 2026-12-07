@@ -48,13 +48,9 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Load Sanity write token from 1Password
-        id: op_core
+      - name: Install 1Password CLI
         if: ${{ steps.check_op.outputs.enabled == 'true' }}
-        uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          SANITY_API_WRITE_TOKEN: op://${{ vars.OP_VAULT_NAME || 'Cornerstone Website' }}/Sanity/write-token
+        uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
 
       - name: Install pnpm
         uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
@@ -86,7 +82,11 @@ jobs:
 
       - name: Compute and save Sanity voice embeddings
         env:
-          SANITY_API_WRITE_TOKEN: ${{ steps.op_core.outputs.SANITY_API_WRITE_TOKEN || secrets.SANITY_API_WRITE_TOKEN }}
+          OP_ENABLED: ${{ steps.check_op.outputs.enabled }}
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          OP_ENVIRONMENT_PROD_ID: ${{ vars.OP_ENVIRONMENT_PROD_ID || 'bnca7yansnk3k3czubwqxdweiu' }}
+          OP_ENVIRONMENT_DEV_ID: ${{ vars.OP_ENVIRONMENT_DEV_ID || '43wg3st2ejmv634bgixd2ehcdy' }}
+          SANITY_API_WRITE_TOKEN: ${{ secrets.SANITY_API_WRITE_TOKEN }}
           YOUTUBE_COOKIES_B64: ${{ secrets.YOUTUBE_COOKIES_B64 }}
           INPUT_PERSON: ${{ inputs.person }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
@@ -99,4 +99,15 @@ jobs:
             ARGS+=(--dry-run)
           fi
 
-          pnpm --filter @churchwebsite/sermon-pipeline exec tsx src/cli.ts "${ARGS[@]}"
+          if [ "$OP_ENABLED" = "true" ]; then
+            if [ "$SANITY_DATASET" = "production" ]; then
+              OP_ENV_ID="$OP_ENVIRONMENT_PROD_ID"
+            else
+              OP_ENV_ID="$OP_ENVIRONMENT_DEV_ID"
+            fi
+            echo "Injecting secrets from 1Password Environment: $OP_ENV_ID (dataset=$SANITY_DATASET)"
+            op run --environment "$OP_ENV_ID" -- \
+              pnpm --filter @churchwebsite/sermon-pipeline exec tsx src/cli.ts "${ARGS[@]}"
+          else
+            pnpm --filter @churchwebsite/sermon-pipeline exec tsx src/cli.ts "${ARGS[@]}"
+          fi
