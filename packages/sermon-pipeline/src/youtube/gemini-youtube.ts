@@ -196,7 +196,6 @@ export async function segmentYouTubeVideoWithGemini(options: {
         endOffsetSeconds: end,
         fps: 0.02,
         mediaResolution: "MEDIA_RESOLUTION_LOW",
-        thinkingBudget: 0,
         fetchImpl: options.fetchImpl,
       });
     } catch (error) {
@@ -388,7 +387,7 @@ export async function transcribeYouTubeRangeWithGemini(options: {
       endOffsetSeconds: chunkEnd,
       fps: 0.01,
       mediaResolution: "MEDIA_RESOLUTION_LOW",
-      thinkingBudget: 0,
+      ...(model.includes("lite") ? {} : { thinkingBudget: 0 }),
       temperature: 0,
       responseSchema: transcriptSchema,
       maxOutputTokens: 8192,

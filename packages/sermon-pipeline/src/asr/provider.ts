@@ -299,7 +299,6 @@ export class GeminiAudioProvider implements TranscriptionProvider {
           generationConfig: {
             temperature: 0,
             responseMimeType: "application/json",
-            thinkingConfig: { thinkingBudget: 0 },
           },
         }),
       });
