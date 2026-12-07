@@ -78,7 +78,6 @@ const isExternal = newsletter.relatedLink
                     <div class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-black/10 pt-8">
                         <a class="cs-inline-arrow" href="/newsletters">
                             <span>Back to all newsletters</span>
-                            <ArrowIcon />
                         </a>
 
                         {newsletter.relatedLink && (
@@ -90,7 +89,7 @@ const isExternal = newsletter.relatedLink
                                 data-magnetic
                             >
                                 <span>{newsletter.relatedLink.label}</span>
-                                <span class="cs-btn__arrow"><ArrowIcon /></span>
+                                {isExternal && <span class="cs-btn__arrow"><ArrowIcon /></span>}
                             </a>
                         )}
                     </div>

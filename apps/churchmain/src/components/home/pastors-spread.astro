@@ -2,7 +2,6 @@
 import { Image } from "astro:assets";
 import ReubenAdeleye from "../../assets/pastors/reuben-adeleye.png";
 import ToyinAdeleye from "../../assets/pastors/toyin-adeleye.jpg";
-import ArrowIcon from "../arrow-icon.astro";
 ---
 
 <section class="cs-pastors" id="pastors" aria-labelledby="pastors-heading">
@@ -16,13 +15,13 @@ import ArrowIcon from "../arrow-icon.astro";
                 <Image
                     class="cs-portrait__img cs-portrait__img--cutout"
                     src={ReubenAdeleye}
-                    alt="Co-Lead Pastor Reuben Adeleye smiling warmly"
+                    alt="Senior Pastor Reuben Adeleye smiling warmly"
                     widths={[360, 560, 760]}
                     sizes="(min-width: 1024px) 26vw, 85vw"
                 />
             </div>
             <figcaption>
-                <span class="cs-micro-tag cs-micro-tag--amber">Co-Lead Pastor</span>
+                <span class="cs-micro-tag cs-micro-tag--amber">Senior Pastor</span>
                 <strong>Reuben Adeleye</strong>
             </figcaption>
         </figure>
@@ -55,11 +54,9 @@ import ArrowIcon from "../arrow-icon.astro";
             <div class="cs-pastors__actions">
                 <button type="button" class="cs-btn cs-btn--amber" data-open-visit data-magnetic>
                     <span>Meet us this Sunday</span>
-                    <span class="cs-btn__arrow"><ArrowIcon /></span>
                 </button>
                 <a class="cs-btn cs-btn--glass" href="/contact" data-magnetic>
                     <span>Say hello</span>
-                    <span class="cs-btn__arrow"><ArrowIcon /></span>
                 </a>
             </div>
         </div>
@@ -70,13 +67,13 @@ import ArrowIcon from "../arrow-icon.astro";
                 <Image
                     class="cs-portrait__img"
                     src={ToyinAdeleye}
-                    alt="Co-Lead Pastor Toyin Adeleye smiling warmly"
+                    alt="Associate Pastor Toyin Adeleye smiling warmly"
                     widths={[360, 560, 760]}
                     sizes="(min-width: 1024px) 26vw, 85vw"
                 />
             </div>
             <figcaption>
-                <span class="cs-micro-tag cs-micro-tag--amber">Co-Lead Pastor</span>
+                <span class="cs-micro-tag cs-micro-tag--amber">Associate Pastor</span>
                 <strong>Toyin Adeleye</strong>
             </figcaption>
         </figure>

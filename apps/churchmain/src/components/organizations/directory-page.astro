@@ -1,6 +1,5 @@
 ---
 import Icon from "./icon.astro";
-import ArrowIcon from "../arrow-icon.astro";
 import type { Organization, OrganizationKind } from "../../data/organizations";
 
 interface Props {
@@ -56,7 +55,6 @@ const tones = ["pine", "sapphire", "amber", "burgundy"] as const;
 
                         <span class="cs-org-card__cta">
                             <span>Explore {organization.name}</span>
-                            <ArrowIcon />
                         </span>
                     </a>
                 </li>
@@ -74,7 +72,6 @@ const tones = ["pine", "sapphire", "amber", "burgundy"] as const;
             </div>
             <a class="cs-btn cs-btn--dark" href={isMinistry ? "/service-units" : "/ministries"} data-magnetic>
                 <span>{isMinistry ? "View service units" : "View ministries"}</span>
-                <span class="cs-btn__arrow"><ArrowIcon /></span>
             </a>
         </div>
     </div>

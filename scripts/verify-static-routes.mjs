@@ -13,6 +13,7 @@ const sites = [
     requiredRoutes: [
       "/",
       "/contact/",
+      "/give/",
       "/messages/",
       "/messages/archive/",
       "/ministries/women/",

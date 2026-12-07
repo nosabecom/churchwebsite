@@ -1,7 +1,6 @@
 ---
 import { churchEvents, formatEventDate, formatEventTime, type ChurchEvent } from "../../data/events";
 import { getLatestNewsletter, getNewsletterHref } from "../../data/newsletters";
-import ArrowIcon from "../arrow-icon.astro";
 
 const upcoming: ChurchEvent[] = [];
 const nextPowerNight = churchEvents.find((e) => e.title === "Power Night");
@@ -94,7 +93,6 @@ const issueDate = latestNewsletter
             <div class="cs-gatherings__more" data-animate>
                 <a class="cs-btn cs-btn--dark" href="/events" data-magnetic>
                     <span>Open full church calendar</span>
-                    <span class="cs-btn__arrow"><ArrowIcon /></span>
                 </a>
             </div>
         </div>
@@ -118,11 +116,9 @@ const issueDate = latestNewsletter
             <div class="cs-dispatch__actions">
                 <a class="cs-btn cs-btn--amber" href={latestNewsletterHref} data-magnetic>
                     <span>Read latest issue</span>
-                    <span class="cs-btn__arrow"><ArrowIcon /></span>
                 </a>
                 <a class="cs-dispatch__archive" href="/newsletters">
                     <span>Browse all issues</span>
-                    <ArrowIcon />
                 </a>
             </div>
         </aside>

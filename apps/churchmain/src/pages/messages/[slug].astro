@@ -1,7 +1,6 @@
 ---
 import Layout from "../../layouts/layout.astro";
 import { getMessages, type Message } from "../../data/messages";
-import ArrowIcon from "../../components/arrow-icon.astro";
 
 export async function getStaticPaths() {
     const messages = await getMessages();
@@ -89,7 +88,6 @@ const { message } = Astro.props as { message: Message };
                     <div>
                         <button class="cs-btn cs-btn--dark" type="button" data-message-share data-magnetic>
                             <span>Share message</span>
-                            <span class="cs-btn__arrow"><ArrowIcon /></span>
                         </button>
                     </div>
                 </div>
@@ -181,7 +179,6 @@ const { message } = Astro.props as { message: Message };
                             data-magnetic
                         >
                             <span>Download transcript (.txt)</span>
-                            <span class="cs-btn__arrow"><ArrowIcon /></span>
                         </button>
                     </aside>
                 </div>
