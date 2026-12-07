@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       youtube_url:
-        description: "Optional single YouTube URL or video ID to process (blank = check channel RSS)"
+        description: "Optional single or comma-separated YouTube URL(s)/video ID(s) to process (blank = check channel RSS)"
         required: false
         type: string
       audio_url:
@@ -45,18 +45,23 @@ on:
         required: false
         default: false
         type: boolean
+      skip_notify:
+        description: "Write drafts to Sanity without sending reviewer alert emails/webhooks (recommended for bulk backfills)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: sermon-ingest-${{ inputs.dataset || vars.SERMON_INGEST_DATASET || 'production' }}
+  group: sermon-ingest-${{ github.event_name == 'workflow_dispatch' && github.run_id || inputs.dataset || vars.SERMON_INGEST_DATASET || 'production' }}
   cancel-in-progress: false
 
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 55
     env:
       SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
       SANITY_DATASET: ${{ inputs.dataset || vars.SERMON_INGEST_DATASET || 'production' }}
@@ -130,6 +135,7 @@ jobs:
           INPUT_BACKFILL: ${{ inputs.backfill }}
           INPUT_FORCE: ${{ inputs.force }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_SKIP_NOTIFY: ${{ inputs.skip_notify }}
         run: |
           if [ -n "$INPUT_YOUTUBE_URL" ]; then
             ARGS=(ingest-video --url "$INPUT_YOUTUBE_URL")
@@ -148,6 +154,9 @@ jobs:
           fi
           if [ "$INPUT_DRY_RUN" = "true" ]; then
             ARGS+=(--dry-run)
+          fi
+          if [ "$INPUT_SKIP_NOTIFY" = "true" ]; then
+            ARGS+=(--no-notify)
           fi
 
           pnpm --filter @churchwebsite/sermon-pipeline exec tsx src/cli.ts "${ARGS[@]}"
