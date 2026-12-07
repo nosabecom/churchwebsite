@@ -426,7 +426,49 @@ const ministryLinks = [
             const parallaxEls = [...document.querySelectorAll<HTMLElement>("[data-parallax]")];
             const manifestoBox = document.querySelector<HTMLElement>("[data-scroll-words]");
             const scrubWords = manifestoBox ? [...manifestoBox.querySelectorAll<HTMLElement>(".cs-scrub-word")] : [];
+            const SCRUB_MIN_OPACITY = 0.2;
+            const SCRUB_WAVE_SPAN = 2.6;
+            let scrubTarget = 0;
+            let scrubCurrent = 0;
+            let scrubInitialized = false;
+            let scrubLastTime = 0;
+            let scrubRafId = 0;
             let rafId = 0;
+
+            const renderScrubWords = (progress: number) => {
+                const count = scrubWords.length;
+                if (count === 0) return;
+                if (isPaused()) {
+                    for (const word of scrubWords) {
+                        word.style.setProperty("--word-opacity", "1");
+                    }
+                    return;
+                }
+                const cursor = progress * (count - 1 + SCRUB_WAVE_SPAN);
+                for (let i = 0; i < count; i++) {
+                    const raw = Math.max(0, Math.min(1, (cursor - i) / SCRUB_WAVE_SPAN));
+                    const eased = raw * raw * (3 - 2 * raw);
+                    const opacity = SCRUB_MIN_OPACITY + eased * (1 - SCRUB_MIN_OPACITY);
+                    scrubWords[i].style.setProperty("--word-opacity", opacity.toFixed(3));
+                }
+            };
+
+            const tickScrub = (now: number) => {
+                scrubRafId = 0;
+                const dt = scrubLastTime ? Math.min(0.05, Math.max(0.001, (now - scrubLastTime) / 1000)) : 1 / 60;
+                scrubLastTime = now;
+                const diff = scrubTarget - scrubCurrent;
+                if (isPaused() || Math.abs(diff) < 0.0008) {
+                    scrubCurrent = scrubTarget;
+                    renderScrubWords(scrubCurrent);
+                    scrubLastTime = 0;
+                    return;
+                }
+                const alpha = 1 - Math.exp(-22 * dt);
+                scrubCurrent += diff * alpha;
+                renderScrubWords(scrubCurrent);
+                scrubRafId = requestAnimationFrame(tickScrub);
+            };
 
             const onScrollFrame = () => {
                 rafId = 0;
@@ -460,13 +502,21 @@ const ministryLinks = [
 
                 if (manifestoBox && scrubWords.length > 0) {
                     const rect = manifestoBox.getBoundingClientRect();
-                    const progress = isPaused()
+                    const startTop = vh * 0.86;
+                    const endTop = Math.min(vh * 0.34, vh * 0.58 - rect.height);
+                    const travel = Math.max(120, startTop - endTop);
+                    scrubTarget = isPaused()
                         ? 1
-                        : Math.max(0.24, Math.min(1, (vh * 0.9 - rect.top) / (vh * 0.6)));
-                    const litCount = Math.ceil(progress * scrubWords.length);
-                    scrubWords.forEach((word, i) => {
-                        if (i < litCount) word.classList.add("is-lit");
-                    });
+                        : Math.max(0, Math.min(1, (startTop - rect.top) / travel));
+
+                    if (!scrubInitialized || isPaused()) {
+                        scrubInitialized = true;
+                        scrubCurrent = scrubTarget;
+                        renderScrubWords(scrubCurrent);
+                    } else if (!scrubRafId && Math.abs(scrubTarget - scrubCurrent) >= 0.0008) {
+                        scrubLastTime = performance.now();
+                        scrubRafId = requestAnimationFrame(tickScrub);
+                    }
                 }
             };
 
@@ -475,6 +525,7 @@ const ministryLinks = [
             };
             window.addEventListener("scroll", scheduleScroll, { passive: true });
             window.addEventListener("resize", scheduleScroll, { passive: true });
+            reducedMotion.addEventListener?.("change", scheduleScroll);
             onScrollFrame();
 
             // =========================================================================

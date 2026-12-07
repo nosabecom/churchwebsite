@@ -1383,13 +1383,19 @@ body.motion-paused .cs-motion-btn__dot {
 }
 
 .cs-scrub-word {
-    color: rgb(15 31 26 / 26%);
-    transition: color 400ms var(--ease-expo);
+    color: var(--ink);
+    opacity: var(--word-opacity, 0.2);
+    will-change: opacity;
 }
 
-.cs-scrub-word.is-lit,
 body.motion-paused .cs-scrub-word {
-    color: var(--ink);
+    opacity: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-scrub-word {
+        opacity: 1 !important;
+    }
 }
 
 .cs-bento {
