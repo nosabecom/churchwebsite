@@ -378,21 +378,40 @@ export async function transcribeYouTubeRangeWithGemini(options: {
       "Group spoken sentences into clean ~25-45 second segments with startSeconds and endSeconds relative to this slice (0 to slice length).",
     ].join("\n");
 
-    const parsed = await callGeminiWithYouTubePart<GeminiYouTubeTranscriptRaw>({
-      apiKey: options.apiKey,
-      model,
-      youtubeUrl: options.youtubeUrl,
-      prompt,
-      startOffsetSeconds: chunkStart,
-      endOffsetSeconds: chunkEnd,
-      fps: 0.01,
-      mediaResolution: "MEDIA_RESOLUTION_LOW",
-      ...(model.includes("lite") ? {} : { thinkingBudget: 0 }),
-      temperature: 0,
-      responseSchema: transcriptSchema,
-      maxOutputTokens: 8192,
-      fetchImpl: options.fetchImpl,
-    });
+    let parsed: GeminiYouTubeTranscriptRaw;
+    try {
+      parsed = await callGeminiWithYouTubePart<GeminiYouTubeTranscriptRaw>({
+        apiKey: options.apiKey,
+        model,
+        youtubeUrl: options.youtubeUrl,
+        prompt,
+        startOffsetSeconds: chunkStart,
+        endOffsetSeconds: chunkEnd,
+        fps: 0.01,
+        mediaResolution: "MEDIA_RESOLUTION_LOW",
+        ...(model.includes("lite") ? {} : { thinkingBudget: 0 }),
+        temperature: 0,
+        responseSchema: transcriptSchema,
+        maxOutputTokens: 8192,
+        fetchImpl: options.fetchImpl,
+      });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      // A 400 / empty-media error after we already transcribed earlier chunks usually means
+      // chunkStart/chunkEnd ran past the true end of the YouTube recording.
+      if (
+        index > 0 &&
+        (msg.includes("(400)") ||
+          msg.includes("INVALID_ARGUMENT") ||
+          msg.includes("empty, corrupted, or malformed"))
+      ) {
+        console.warn(
+          `  Stopped YouTube transcription cleanly at ${chunkStart}s (reached end of video media).`,
+        );
+        break;
+      }
+      throw error;
+    }
 
     const cues: TimedCue[] = (parsed.segments ?? [])
       .map((seg) => ({

@@ -545,16 +545,32 @@ async function main(): Promise<void> {
       `Checked YouTube ${args.backfill ? "channel backfill (/streams + /videos)" : "RSS"} for ${channelId}: ${entries.length} video(s).`,
     );
 
+    const failures: Array<{ youtubeId: string; message: string }> = [];
     for (const entry of entries) {
-      const summary = await processSingleVideo({
-        youtubeUrlOrId: entry.youtubeId,
-        force: args.force,
-        dryRun: args.dryRun,
-        people,
-        seriesCatalog,
-        sanityClient,
-      });
-      if (summary) summaries.push(summary);
+      try {
+        const summary = await processSingleVideo({
+          youtubeUrlOrId: entry.youtubeId,
+          force: args.force,
+          dryRun: args.dryRun,
+          people,
+          seriesCatalog,
+          sanityClient,
+        });
+        if (summary) summaries.push(summary);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`Failed to process ${entry.youtubeId}: ${message}`);
+        failures.push({ youtubeId: entry.youtubeId, message });
+      }
+    }
+
+    if (failures.length > 0) {
+      console.warn(
+        `Completed batch with ${failures.length} failed video(s): ${failures.map((f) => f.youtubeId).join(", ")}`,
+      );
+      if (summaries.length === 0) {
+        process.exitCode = 1;
+      }
     }
   }
 
