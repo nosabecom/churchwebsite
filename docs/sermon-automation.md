@@ -52,13 +52,15 @@ Consistent with [`docs/sanity-foundation.md`](./sanity-foundation.md):
 - `WHATSAPP_TEMPLATE_LANG` (defaults to `en_US`)
 
 **Repository Secrets** (`Settings → Secrets and variables → Actions → Secrets`):
-- `SANITY_API_WRITE_TOKEN` (Sanity Editor/Write token—never expose to Astro/Vercel frontend builds)
-- `GEMINI_API_KEY` (Google AI Studio key linked to your Gemini developer credits — powers audio transcription, slicing, and editorial writing!)
-- Optional backup ASR/LLM: `GROQ_API_KEY` (free key from [console.groq.com](https://console.groq.com)) or `DEEPGRAM_API_KEY`
-- Optional email alerts: `NIGHTMAIL_API_KEY` (recommended: [nightmail.dev](https://nightmail.dev) `POST /v1/emails/send`, optional `NIGHTMAIL_API_URL` repo variable for self-hosted instances) or `RESEND_API_KEY` (free 3,000 emails/month from [resend.com](https://resend.com)), plus `SERMON_ALERT_EMAIL_TO` (comma-separated reviewer email addresses)
-- Optional: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALERT_RECIPIENTS` (Meta WhatsApp Cloud API direct reviewer alerts)
-- Optional: `SERMON_REVIEW_WEBHOOK_URL` (Discord/Slack/n8n/Make webhook)
-- Optional: `YOUTUBE_COOKIES_B64` (base64-encoded Netscape cookies if YouTube rate-limits CI downloads)
+- **Recommended (1Password centralized):** Store **`OP_SERVICE_ACCOUNT_TOKEN`** (a read-only Service Account scoped strictly to the `Cornerstone Website` vault; see [`docs/secrets-1password.md`](./secrets-1password.md) and `.env.1password`). When set, GitHub Actions loads Sanity, Gemini, Nightmail, and optional WhatsApp secrets directly from 1Password instead of duplicating them in GitHub.
+- **Direct fallback secrets (used when `OP_SERVICE_ACCOUNT_TOKEN` is unset):**
+  - `SANITY_API_WRITE_TOKEN` (Sanity Editor/Write token—never expose to Astro/Vercel frontend builds)
+  - `GEMINI_API_KEY` (Google AI Studio key linked to your Gemini developer credits — powers audio transcription, slicing, and editorial writing!)
+  - Optional backup ASR/LLM: `GROQ_API_KEY` (free key from [console.groq.com](https://console.groq.com)) or `DEEPGRAM_API_KEY`
+  - Optional email alerts: `NIGHTMAIL_API_KEY` (recommended: [nightmail.dev](https://nightmail.dev) `POST /v1/emails/send`, optional `NIGHTMAIL_API_URL` repo variable for self-hosted instances) or `RESEND_API_KEY` (free 3,000 emails/month from [resend.com](https://resend.com)), plus `SERMON_ALERT_EMAIL_TO` (comma-separated reviewer email addresses)
+  - Optional: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALERT_RECIPIENTS` (Meta WhatsApp Cloud API direct reviewer alerts)
+  - Optional: `SERMON_REVIEW_WEBHOOK_URL` (Discord/Slack/n8n/Make webhook)
+  - Optional: `YOUTUBE_COOKIES_B64` (base64-encoded Netscape cookies if YouTube rate-limits CI downloads)
 
 ### 3. Re-deploy the Sanity Blueprint
 Because `sermon`, `sermonSeries`, and `person` were added to `functions/route-site-deploy/routing.ts`, re-deploy the Blueprint for `development` first and `production` after verification following [`docs/newsletter-deployments.md`](./newsletter-deployments.md).

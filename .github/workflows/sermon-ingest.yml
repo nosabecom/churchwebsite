@@ -74,28 +74,38 @@ jobs:
       GEMINI_AUDIO_MODEL: ${{ vars.GEMINI_AUDIO_MODEL || 'gemini-3.8-flash' }}
       GEMINI_FAST_MODEL: ${{ vars.GEMINI_FAST_MODEL || 'gemini-3.8-flash' }}
       GEMINI_EDITORIAL_MODEL: ${{ vars.GEMINI_EDITORIAL_MODEL || 'gemini-4-neon' }}
-      SANITY_API_WRITE_TOKEN: ${{ secrets.SANITY_API_WRITE_TOKEN }}
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
-      YOUTUBE_COOKIES_B64: ${{ secrets.YOUTUBE_COOKIES_B64 }}
-      NIGHTMAIL_API_KEY: ${{ secrets.NIGHTMAIL_API_KEY }}
       NIGHTMAIL_API_URL: ${{ vars.NIGHTMAIL_API_URL }}
-      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       SERMON_ALERT_EMAIL_FROM: ${{ vars.SERMON_ALERT_EMAIL_FROM }}
-      SERMON_ALERT_EMAIL_TO: ${{ secrets.SERMON_ALERT_EMAIL_TO }}
       SERMON_ALERT_REPLY_TO: ${{ vars.SERMON_ALERT_REPLY_TO || 'nosa@rccgcornerstonesk.ca' }}
-      WHATSAPP_ACCESS_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN }}
-      WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
-      WHATSAPP_ALERT_RECIPIENTS: ${{ secrets.WHATSAPP_ALERT_RECIPIENTS }}
       WHATSAPP_TEMPLATE_NAME: ${{ vars.WHATSAPP_TEMPLATE_NAME }}
       WHATSAPP_TEMPLATE_LANG: ${{ vars.WHATSAPP_TEMPLATE_LANG || 'en_US' }}
-      SERMON_REVIEW_WEBHOOK_URL: ${{ secrets.SERMON_REVIEW_WEBHOOK_URL }}
       VOICE_EMBED_MODEL_PATH: /tmp/voice-models/wespeaker_en_voxceleb_resnet34_LM.onnx
 
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Load core secrets from 1Password
+        id: op_core
+        if: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN != '' }}
+        uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          SANITY_API_WRITE_TOKEN: op://${{ vars.OP_VAULT_NAME || 'Cornerstone Website' }}/Sanity/write-token
+          GEMINI_API_KEY: op://${{ vars.OP_VAULT_NAME || 'Cornerstone Website' }}/Gemini/api-key
+          NIGHTMAIL_API_KEY: op://${{ vars.OP_VAULT_NAME || 'Cornerstone Website' }}/Nightmail/api-key
+          SERMON_ALERT_EMAIL_TO: op://${{ vars.OP_VAULT_NAME || 'Cornerstone Website' }}/Nightmail/alert-recipients
+
+      - name: Load optional WhatsApp secrets from 1Password
+        id: op_whatsapp
+        if: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN != '' && vars.WHATSAPP_TEMPLATE_NAME != '' }}
+        continue-on-error: true
+        uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          WHATSAPP_ACCESS_TOKEN: op://${{ vars.OP_VAULT_NAME || 'Cornerstone Website' }}/WhatsApp/access-token
+          WHATSAPP_PHONE_NUMBER_ID: op://${{ vars.OP_VAULT_NAME || 'Cornerstone Website' }}/WhatsApp/phone-number-id
+          WHATSAPP_ALERT_RECIPIENTS: op://${{ vars.OP_VAULT_NAME || 'Cornerstone Website' }}/WhatsApp/alert-recipients
 
       - name: Install pnpm
         uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
@@ -129,6 +139,18 @@ jobs:
 
       - name: Run sermon ingestion pipeline
         env:
+          SANITY_API_WRITE_TOKEN: ${{ steps.op_core.outputs.SANITY_API_WRITE_TOKEN || secrets.SANITY_API_WRITE_TOKEN }}
+          GEMINI_API_KEY: ${{ steps.op_core.outputs.GEMINI_API_KEY || secrets.GEMINI_API_KEY }}
+          NIGHTMAIL_API_KEY: ${{ steps.op_core.outputs.NIGHTMAIL_API_KEY || secrets.NIGHTMAIL_API_KEY }}
+          SERMON_ALERT_EMAIL_TO: ${{ steps.op_core.outputs.SERMON_ALERT_EMAIL_TO || secrets.SERMON_ALERT_EMAIL_TO }}
+          WHATSAPP_ACCESS_TOKEN: ${{ steps.op_whatsapp.outputs.WHATSAPP_ACCESS_TOKEN || secrets.WHATSAPP_ACCESS_TOKEN }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ steps.op_whatsapp.outputs.WHATSAPP_PHONE_NUMBER_ID || secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          WHATSAPP_ALERT_RECIPIENTS: ${{ steps.op_whatsapp.outputs.WHATSAPP_ALERT_RECIPIENTS || secrets.WHATSAPP_ALERT_RECIPIENTS }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          YOUTUBE_COOKIES_B64: ${{ secrets.YOUTUBE_COOKIES_B64 }}
+          SERMON_REVIEW_WEBHOOK_URL: ${{ secrets.SERMON_REVIEW_WEBHOOK_URL }}
           INPUT_YOUTUBE_URL: ${{ inputs.youtube_url }}
           INPUT_AUDIO_URL: ${{ inputs.audio_url }}
           INPUT_LIMIT: ${{ inputs.limit || '5' }}
