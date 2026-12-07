@@ -1,7 +1,6 @@
 ---
 import Layout from "../../layouts/layout.astro";
 import { messages, type Message } from "../../data/messages";
-import ArrowIcon from "../../components/arrow-icon.astro";
 
 export function getStaticPaths() {
     return messages.map((message) => ({
@@ -79,7 +78,6 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
                     <div>
                         <button class="cs-btn cs-btn--dark" type="button" data-message-share data-magnetic>
                             <span>Share message</span>
-                            <span class="cs-btn__arrow"><ArrowIcon /></span>
                         </button>
                     </div>
                 </div>
@@ -146,7 +144,6 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
                             data-magnetic
                         >
                             <span>Download transcript (.txt)</span>
-                            <span class="cs-btn__arrow"><ArrowIcon /></span>
                         </button>
                     </aside>
                 </div>

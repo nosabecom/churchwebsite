@@ -5,7 +5,6 @@ import MinistryMen from "../../assets/community/ministry-men.jpg";
 import MinistryYouth from "../../assets/community/ministry-youth.jpg";
 import MinistryFamily from "../../assets/community/ministry-family.jpg";
 import { serviceUnits } from "../../data/organizations";
-import ArrowIcon from "../arrow-icon.astro";
 
 const circles = [
     {
@@ -102,7 +101,6 @@ const circles = [
                         <p>{circle.description}</p>
                         <a class="cs-pill-link cs-pill-link--white" href={circle.href}>
                             <span>{circle.ctaLabel}</span>
-                            <ArrowIcon />
                         </a>
                     </div>
                 </article>
@@ -115,7 +113,6 @@ const circles = [
             <span class="cs-micro-tag">Ready to serve?</span>
             <a class="cs-inline-arrow" href="/service-units">
                 <span>View all 7 service units</span>
-                <ArrowIcon />
             </a>
         </div>
 

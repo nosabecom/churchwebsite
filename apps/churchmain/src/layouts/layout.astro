@@ -94,7 +94,6 @@ const ministryLinks = [
                         data-magnetic
                     >
                         <span>Give</span>
-                        <ArrowIcon />
                     </a>
 
                     <button
@@ -148,7 +147,6 @@ const ministryLinks = [
                     </div>
                     <a class="cs-btn cs-btn--amber" href="/new-to-church">
                         <span>Plan Your Visit</span>
-                        <span class="cs-btn__arrow"><ArrowIcon /></span>
                     </a>
                 </div>
             </div>
@@ -232,7 +230,6 @@ const ministryLinks = [
                 <div class="cs-modal__foot">
                     <a class="cs-btn cs-btn--amber" href="/messages" data-modal-link>
                         <span>Read Full Transcript &amp; Notes</span>
-                        <span class="cs-btn__arrow"><ArrowIcon /></span>
                     </a>
                 </div>
             </div>
@@ -255,15 +252,12 @@ const ministryLinks = [
                     <div class="cs-finale__actions">
                         <button type="button" class="cs-btn cs-btn--amber" data-open-visit data-magnetic>
                             <span>Plan your first Sunday</span>
-                            <span class="cs-btn__arrow"><ArrowIcon /></span>
                         </button>
                         <a class="cs-btn cs-btn--glass" href="/contact" data-magnetic>
                             <span>Request prayer</span>
-                            <span class="cs-btn__arrow"><ArrowIcon /></span>
                         </a>
                         <a class="cs-btn cs-btn--glass" href="/give" data-magnetic>
                             <span>Give online</span>
-                            <span class="cs-btn__arrow"><ArrowIcon /></span>
                         </a>
                     </div>
                 </div>
@@ -295,20 +289,20 @@ const ministryLinks = [
                     <p class="cs-footer__info">Sunday Worship · 9:00 AM</p>
                     <p class="cs-footer__info">Wednesday Word · 7:00 PM</p>
                     <p class="cs-footer__info">Power Night · Last Friday, 10:00 PM</p>
-                    <a href="/events">Full calendar <ArrowIcon /></a>
+                    <a href="/events">Full calendar</a>
                 </div>
 
                 <div>
                     <p class="cs-footer__label">Ministries</p>
                     {ministryLinks.map((link) => <a href={link.href}>{link.label}</a>)}
-                    <a href="/service-units">Service units <ArrowIcon /></a>
+                    <a href="/service-units">Service units</a>
                 </div>
 
                 <div>
                     <p class="cs-footer__label">Connect</p>
-                    <a href="/messages">Sunday messages <ArrowIcon /></a>
-                    <a href={latestNewsletterHref}>Latest newsletter <ArrowIcon /></a>
-                    <a href="/contact">Contact, prayer &amp; forms <ArrowIcon /></a>
+                    <a href="/messages">Sunday messages</a>
+                    <a href={latestNewsletterHref}>Latest newsletter</a>
+                    <a href="/contact">Contact, prayer &amp; forms</a>
                     <a href={CHURCH_LINKS.social.youtube} target="_blank" rel="noreferrer">YouTube <ArrowIcon /></a>
                     <a href={CHURCH_LINKS.social.instagram} target="_blank" rel="noreferrer">Instagram <ArrowIcon /></a>
                     <a href={CHURCH_LINKS.social.facebook} target="_blank" rel="noreferrer">Facebook <ArrowIcon /></a>
