@@ -1,7 +1,9 @@
 ---
+import { Image } from "astro:assets";
 import Icon from "./icon.astro";
 import ArrowIcon from "../arrow-icon.astro";
-import type { Organization } from "../../data/organizations";
+import { getOrgVisual } from "./org-visuals";
+import { ministries, serviceUnits, type Organization } from "../../data/organizations";
 
 interface Props {
     organization: Organization;
@@ -13,9 +15,30 @@ const kindLabel = isMinistry ? "Ministry circle" : "Service unit";
 const kindNoun = isMinistry ? "ministry" : "service unit";
 const directoryLabel = isMinistry ? "Ministries" : "Service Units";
 const directoryPath = isMinistry ? "/ministries" : "/service-units";
+const visual = getOrgVisual(organization.slug, organization.name);
+
+const siblings = (isMinistry ? ministries : serviceUnits)
+    .filter((item) => item.slug !== organization.slug)
+    .map((item) => ({
+        item,
+        visual: getOrgVisual(item.slug, item.name),
+    }));
 ---
 
-<section class="cs-page-hero" aria-labelledby="organization-heading">
+<section class={`cs-page-hero cs-page-hero--media cs-page-hero--tone-${visual.tone}`} aria-labelledby="organization-heading">
+    <div class="cs-page-hero__media" aria-hidden="true">
+        <Image
+            src={visual.image}
+            alt=""
+            widths={[768, 1280, 1440]}
+            sizes="100vw"
+            loading="eager"
+            fetchpriority="high"
+            style={`object-position:${visual.position};`}
+        />
+    </div>
+    <div class="cs-page-hero__scrim" aria-hidden="true"></div>
+
     <div class="cs-shell cs-page-hero__inner">
         <nav class="cs-breadcrumb" aria-label="Breadcrumb">
             <a href="/">Home</a>
@@ -27,11 +50,12 @@ const directoryPath = isMinistry ? "/ministries" : "/service-units";
 
         <div class="cs-two-col items-center pt-4">
             <div class="grid gap-5">
-                <div class="flex items-center gap-4">
-                    <span class="cs-org-medallion cs-org-medallion--pine m-0 border border-white/15" aria-hidden="true">
-                        <Icon name={organization.icon} class="size-7" />
+                <div class="flex items-center gap-3.5">
+                    <span class="cs-unit-card__badge" aria-hidden="true">
+                        <Icon name={organization.icon} class="size-4" />
+                        <span>{visual.eyebrow}</span>
                     </span>
-                    <span class="cs-micro-tag cs-micro-tag--amber">{kindLabel}</span>
+                    <span class="cs-micro-tag cs-micro-tag--light">{kindLabel}</span>
                 </div>
 
                 <h1 class="cs-page-h1" id="organization-heading">
@@ -103,8 +127,8 @@ const directoryPath = isMinistry ? "/ministries" : "/service-units";
 </section>
 
 <section class="cs-page-band cs-page-band--white" aria-labelledby="about-organization-heading">
-    <div class="cs-shell">
-        <div class="max-w-3xl" data-animate>
+    <div class="cs-shell cs-two-col items-center">
+        <div data-animate>
             <span class="cs-micro-tag">About this {kindNoun}</span>
             <h2 class="cs-section-h2 mt-2" id="about-organization-heading">
                 Life in <em>{organization.name}.</em>
@@ -113,25 +137,48 @@ const directoryPath = isMinistry ? "/ministries" : "/service-units";
             <div class="mt-6 grid gap-5 text-[1.06rem] leading-[1.75]" style="color:var(--ink-muted);">
                 {organization.description.map((paragraph) => <p class="m-0">{paragraph}</p>)}
             </div>
+
+            <div class="mt-7 flex flex-wrap gap-3">
+                <a class="cs-btn cs-btn--dark" href="/contact" data-magnetic>
+                    <span>Join or ask a question</span>
+                </a>
+                <a class="cs-btn button--outline" href="/new-to-church" data-magnetic>
+                    <span>Plan your Sunday visit</span>
+                </a>
+            </div>
         </div>
+
+        <figure class="cs-detail-photo" data-animate data-delay="80">
+            <Image
+                src={visual.image}
+                alt={visual.alt}
+                widths={[540, 900, 1280]}
+                sizes="(min-width: 1024px) 46vw, 100vw"
+                style={`object-position:${visual.position};`}
+            />
+            <figcaption>
+                <span>{visual.eyebrow}</span>
+                <strong>Sundays at 9:00 AM · Saskatoon</strong>
+            </figcaption>
+        </figure>
     </div>
 </section>
 
-<section class="cs-page-band" aria-labelledby="organization-pictures-heading">
-    <div class="cs-shell">
-        <div class="flex flex-wrap items-end justify-between gap-4" data-animate>
-            <div>
-                <span class="cs-micro-tag">Gallery</span>
-                <h2 class="cs-section-h2 mt-1" id="organization-pictures-heading">
-                    Moments <em>together.</em>
-                </h2>
+{organization.pictures.length > 0 && (
+    <section class="cs-page-band" aria-labelledby="organization-pictures-heading">
+        <div class="cs-shell">
+            <div class="flex flex-wrap items-end justify-between gap-4" data-animate>
+                <div>
+                    <span class="cs-micro-tag">Gallery</span>
+                    <h2 class="cs-section-h2 mt-1" id="organization-pictures-heading">
+                        Moments <em>together.</em>
+                    </h2>
+                </div>
+                <p class="m-0 max-w-md text-[0.98rem]" style="color:var(--ink-muted);">
+                    A look at life in {organization.name}.
+                </p>
             </div>
-            <p class="m-0 max-w-md text-[0.98rem]" style="color:var(--ink-muted);">
-                A look at life in {organization.name}.
-            </p>
-        </div>
 
-        {organization.pictures.length > 0 ? (
             <ul class="cs-three-col mt-8 m-0 list-none p-0">
                 {organization.pictures.map((picture) => (
                     <li data-animate>
@@ -152,20 +199,54 @@ const directoryPath = isMinistry ? "/ministries" : "/service-units";
                     </li>
                 ))}
             </ul>
-        ) : (
-            <div class="cs-surface-card mt-8 grid min-h-60 place-items-center text-center" data-animate>
-                <div>
-                    <span class="cs-org-medallion cs-org-medallion--pine mx-auto mb-4" aria-hidden="true">
-                        <Icon name="image" class="size-7" />
-                    </span>
-                    <p class="m-0 text-xl font-extrabold" style="font-family:var(--font-display); color:var(--ink);">
-                        Pictures coming soon
-                    </p>
-                    <p class="mt-2 mb-0 text-sm" style="color:var(--ink-muted);">
-                        Photos from this {kindNoun} will be added here soon.
-                    </p>
-                </div>
+        </div>
+    </section>
+)}
+
+<section class="cs-page-band" aria-labelledby="more-orgs-heading">
+    <div class="cs-shell">
+        <div class="mb-7 flex flex-wrap items-end justify-between gap-4" data-animate>
+            <div>
+                <span class="cs-micro-tag">Keep exploring</span>
+                <h2 class="cs-section-h2 mt-1" id="more-orgs-heading">
+                    More {isMinistry ? <em>ministries.</em> : <em>service units.</em>}
+                </h2>
             </div>
-        )}
+            <a class="cs-inline-arrow" href={directoryPath}>
+                <span>View all {directoryLabel.toLowerCase()}</span>
+            </a>
+        </div>
+
+        <div class="cs-more-orgs">
+            {siblings.map(({ item, visual: sibVisual }, index) => (
+                <a
+                    class={`cs-unit-card cs-unit-card--compact cs-unit-card--${sibVisual.tone}`}
+                    href={`${directoryPath}/${item.slug}`}
+                    data-animate
+                    data-delay={(index % 3) * 50}
+                    data-spotlight
+                >
+                    <Image
+                        class="cs-unit-card__bg"
+                        src={sibVisual.image}
+                        alt={sibVisual.alt}
+                        widths={[420, 760]}
+                        sizes="(min-width: 1024px) 30vw, 100vw"
+                        style={`object-position:${sibVisual.position};`}
+                    />
+                    <div class="cs-unit-card__wash" aria-hidden="true"></div>
+                    <div class="cs-unit-card__top">
+                        <span class="cs-unit-card__badge">
+                            <Icon name={item.icon} class="size-4" />
+                            <span>{sibVisual.eyebrow}</span>
+                        </span>
+                    </div>
+                    <div class="cs-unit-card__body">
+                        <h3>{item.name}</h3>
+                        <p>{item.summary}</p>
+                    </div>
+                </a>
+            ))}
+        </div>
     </div>
 </section>
