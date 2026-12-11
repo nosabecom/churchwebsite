@@ -1,6 +1,7 @@
 ---
 import Layout from "../../layouts/layout.astro";
 import PortableText from "../../components/newsletters/portable-text.astro";
+import ArrowIcon from "../../components/arrow-icon.astro";
 import {
     getNewsletters,
     isExternalNewsletterLink,
@@ -33,52 +34,67 @@ const isExternal = newsletter.relatedLink
 ---
 
 <Layout title={`${newsletter.seo.title} | RCCG Cornerstone Assembly`} description={newsletter.seo.description}>
-    <article class="bg-white">
-        <header class="border-b border-slate-300 bg-slate-50">
-            <div class="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 md:px-8 md:py-20 lg:grid-cols-[1fr_0.8fr]">
-                <div class="order-2 lg:order-1">
-                    <a class="text-xs font-extrabold tracking-[0.16em] text-red-700 uppercase hover:text-red-600" href="/newsletters">← All newsletters</a>
-                    <p class="mt-8 text-xs font-extrabold tracking-[0.18em] text-red-700 uppercase">
-                        {newsletter.issue ? `Issue ${String(newsletter.issue).padStart(2, "0")}` : "Newsletter"}
-                    </p>
-                    <h1 class="newsletter-serif mt-3 text-5xl leading-none text-balance text-sky-950 md:text-7xl">{newsletter.title}</h1>
-                    <time class="mt-5 block text-xs font-bold tracking-[0.16em] text-slate-500 uppercase" datetime={newsletter.publishedAt.toISOString()}>
-                        {formatDate(newsletter.publishedAt)}
-                    </time>
-                    <p class="mt-6 max-w-2xl text-xl leading-relaxed text-slate-700">{newsletter.excerpt}</p>
-                </div>
+    <article>
+        <header class="cs-page-hero">
+            <div class="cs-shell cs-page-hero__inner">
+                <nav class="cs-breadcrumb" aria-label="Breadcrumb">
+                    <a href="/">Home</a>
+                    <span aria-hidden="true">›</span>
+                    <a href="/newsletters">Newsletters</a>
+                    <span aria-hidden="true">›</span>
+                    <span aria-current="page">{newsletter.issue ? `Issue ${String(newsletter.issue).padStart(2, "0")}` : "Edition"}</span>
+                </nav>
 
-                <div class:list={[
-                    "order-1 overflow-hidden rounded-2xl bg-sky-950 lg:order-2",
-                    newsletter.coverImage ? "self-center" : "aspect-[4/3] lg:aspect-[3/4]",
-                ]}>
-                    {newsletter.coverImage ? (
-                        <img src={newsletter.coverImage.url} alt={newsletter.coverImage.alt} width={newsletter.coverImage.width} height={newsletter.coverImage.height} class="mx-auto block h-auto max-w-full" />
-                    ) : (
-                        <div class="relative grid h-full place-items-center overflow-hidden p-8 text-center text-white">
-                            <div class="absolute -right-20 top-12 size-64 rounded-full border-[2.5rem] border-white/15"></div>
-                            <p class="newsletter-serif relative text-5xl leading-none md:text-6xl">{newsletter.title}</p>
-                        </div>
-                    )}
+                <div class="cs-two-col items-center pt-4">
+                    <div class="grid gap-4">
+                        <span class="cs-micro-tag cs-micro-tag--amber">
+                            <time datetime={newsletter.publishedAt.toISOString()}>{formatDate(newsletter.publishedAt)}</time>
+                        </span>
+                        <h1 class="cs-page-h1 newsletter-serif font-normal">{newsletter.title}</h1>
+                        <p class="cs-page-lead">{newsletter.excerpt}</p>
+                    </div>
+
+                    <div class="overflow-hidden rounded-3xl border border-white/15 bg-[#10231e] shadow-2xl">
+                        {newsletter.coverImage ? (
+                            <img src={newsletter.coverImage.url} alt={newsletter.coverImage.alt} width={newsletter.coverImage.width} height={newsletter.coverImage.height} class="block h-auto w-full object-cover" />
+                        ) : (
+                            <div class="relative grid aspect-[4/3] place-items-center overflow-hidden p-8 text-center text-white">
+                                <div class="absolute -right-16 top-10 size-56 rounded-full border-[2rem] border-[#f5be58]/15"></div>
+                                <p class="newsletter-serif relative text-4xl leading-none md:text-5xl text-[#f5be58]">{newsletter.title}</p>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
         </header>
 
-        <div class="mx-auto w-full max-w-3xl px-4 py-14 md:px-8 md:py-20">
-            <div class="newsletter-prose">
-                <PortableText value={newsletter.body} />
-            </div>
+        <section class="cs-page-band cs-page-band--white">
+            <div class="cs-shell">
+                <div class="mx-auto max-w-3xl">
+                    <div class="newsletter-prose">
+                        <PortableText value={newsletter.body} />
+                    </div>
 
-            {newsletter.relatedLink && (
-                <p class="mt-12 border-t border-slate-300 pt-8">
-                    <a
-                        class="inline-block rounded-full border-2 border-sky-900 px-7 py-3 font-bold text-sky-900 transition-colors hover:bg-sky-900 hover:text-white"
-                        href={newsletter.relatedLink.href}
-                        target={isExternal ? "_blank" : undefined}
-                        rel={isExternal ? "noopener noreferrer" : undefined}
-                    >{newsletter.relatedLink.label}</a>
-                </p>
-            )}
-        </div>
+                    <div class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-black/10 pt-8">
+                        <a class="cs-inline-arrow" href="/newsletters">
+                            <span>Back to all newsletters</span>
+                        </a>
+
+                        {newsletter.relatedLink && (
+                            <a
+                                class="cs-btn cs-btn--dark"
+                                href={newsletter.relatedLink.href}
+                                target={isExternal ? "_blank" : undefined}
+                                rel={isExternal ? "noopener noreferrer" : undefined}
+                                data-magnetic
+                            >
+                                <span>{newsletter.relatedLink.label}</span>
+                                {isExternal && <span class="cs-btn__arrow"><ArrowIcon /></span>}
+                            </a>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </section>
     </article>
 </Layout>

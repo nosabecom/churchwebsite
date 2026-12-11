@@ -1,8 +1,10 @@
 ---
 import Layout from "../layouts/layout.astro";
+import ArrowIcon from "../components/arrow-icon.astro";
+import { CHURCH_LINKS } from "../data/church-links";
 
 const configuredUrl = import.meta.env.PUBLIC_NEW_TO_CHURCH_FORM_URL?.trim();
-let formUrl: string | undefined;
+let formUrl: string = CHURCH_LINKS.forms.membership;
 
 if (configuredUrl) {
     try {
@@ -14,52 +16,115 @@ if (configuredUrl) {
             formUrl = url.toString();
         }
     } catch {
-        // An invalid value falls through to the friendly setup state below.
+        // Fall back to the official Cornerstone membership & connection form.
     }
 }
 ---
 
 <Layout
     title="New to Church? | RCCG Cornerstone Assembly"
-    description="Connect with RCCG Cornerstone Assembly in Saskatoon. Tell us a little about yourself and how we can welcome you."
+    description="Connect with RCCG Cornerstone Assembly in Saskatoon. Fill out our connection and membership form so our welcome team can greet you."
 >
-    <section class="bg-slate-100 px-4 py-10 sm:py-14">
-        <div class="mx-auto max-w-4xl">
-            <div class="mb-8 text-center">
-                <p class="text-sm font-bold tracking-[0.16em] text-red-600 uppercase">Welcome</p>
-                <h1 class="mt-2 text-3xl font-bold text-sky-950 sm:text-4xl">New to Cornerstone?</h1>
-                <p class="mx-auto mt-3 max-w-2xl text-lg leading-relaxed text-slate-600">
-                    We’re glad you’re here. Fill out the form below and our team will help you get connected.
-                </p>
+    <section class="cs-page-hero" aria-labelledby="new-heading">
+        <div class="cs-shell cs-page-hero__inner">
+            <nav class="cs-breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Home</a>
+                <span aria-hidden="true">›</span>
+                <span aria-current="page">I’m New</span>
+            </nav>
+            <h1 id="new-heading" class="cs-page-h1">
+                New to <em>Cornerstone?</em>
+            </h1>
+            <p class="cs-page-lead">
+                We’re glad you’re here. Fill out the connection and membership form below so our welcome team can greet you and help you get connected in Saskatoon.
+            </p>
+        </div>
+    </section>
+
+    <section class="cs-page-band" aria-label="Connection form and Sunday details">
+        <div class="cs-shell cs-two-col">
+            <div class="cs-surface-card grid gap-4" data-animate data-spotlight>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <span class="cs-micro-tag">Connection &amp; membership form</span>
+                    <a class="cs-inline-arrow" href={formUrl} target="_blank" rel="noreferrer">
+                        <span>Open in a new tab</span>
+                        <ArrowIcon />
+                    </a>
+                </div>
+                <iframe
+                    class="block min-h-[38rem] w-full rounded-xl border border-black/10 bg-white"
+                    src={formUrl}
+                    title="RCCG Cornerstone Assembly connection and membership form"
+                    loading="eager"
+                >
+                    Loading…
+                </iframe>
             </div>
 
-            {
-                formUrl ? (
-                    <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-                        <iframe
-                            class="block min-h-300 w-full border-0"
-                            src={formUrl}
-                            title="New to Cornerstone connection form"
-                            loading="eager"
-                        >
-                            Loading…
-                        </iframe>
-                    </div>
-                ) : (
-                    <div class="rounded-2xl bg-white px-6 py-12 text-center shadow-sm ring-1 ring-slate-200 sm:px-10">
-                        <h2 class="text-2xl font-semibold text-sky-950">Our connection form is coming soon.</h2>
-                        <p class="mx-auto mt-3 max-w-xl leading-relaxed text-slate-600">
-                            In the meantime, email us and we’ll be happy to help you get connected.
-                        </p>
+            <aside class="grid gap-5" data-animate data-delay="90">
+                <div class="cs-surface-card cs-surface-card--dark" data-spotlight>
+                    <span class="cs-micro-tag cs-micro-tag--amber">This Sunday in Saskatoon</span>
+                    <h2 style="margin:0.5rem 0 0.75rem; font-family:var(--font-display); font-size:1.65rem; font-weight:800; line-height:1.1;">
+                        Sundays at 9:00 AM
+                    </h2>
+                    <p style="margin:0 0 1.25rem; color:rgb(255 255 255 / 78%); font-size:0.95rem; line-height:1.65;">
+                        70–3904 Millar Avenue, Saskatoon, SK S7P 0B1. Free on-site parking right outside our doors, just minutes off Circle Drive North.
+                    </p>
+                    <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
                         <a
-                            class="mt-6 inline-block rounded-full bg-red-600 px-6 py-3 font-semibold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-                            href="mailto:connect@rccgcornerstoneassembly.com"
+                            class="cs-btn cs-btn--amber"
+                            href="https://www.google.com/maps/search/?api=1&query=70-3904+Millar+Avenue+Saskatoon+SK+S7P+0B1"
+                            target="_blank"
+                            rel="noreferrer"
+                            data-magnetic
                         >
-                            Email us
+                            <span>Get directions</span>
+                            <span class="cs-btn__arrow"><ArrowIcon /></span>
+                        </a>
+                        <button type="button" class="cs-btn cs-btn--glass" data-open-visit>
+                            <span>Sunday itinerary</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="cs-surface-card" data-spotlight>
+                    <span class="cs-micro-tag">More church forms</span>
+                    <h3 style="margin:0.4rem 0 0.6rem; font-family:var(--font-display); font-size:1.35rem; font-weight:800;">
+                        Prayer &amp; testimonies
+                    </h3>
+                    <p style="margin:0 0 1rem; color:var(--ink-muted); font-size:0.94rem; line-height:1.65;">
+                        Need someone to stand with you in prayer, or want to share what God has done?
+                    </p>
+                    <div class="grid gap-2.5">
+                        <a class="cs-inline-arrow" href={CHURCH_LINKS.forms.prayerRequest} target="_blank" rel="noreferrer">
+                            <span>Submit a prayer request</span>
+                            <ArrowIcon />
+                        </a>
+                        <a class="cs-inline-arrow" href={CHURCH_LINKS.forms.testimony} target="_blank" rel="noreferrer">
+                            <span>Share a testimony</span>
+                            <ArrowIcon />
+                        </a>
+                        <a class="cs-inline-arrow" href={`mailto:${CHURCH_LINKS.email}`}>
+                            <span>Email {CHURCH_LINKS.email}</span>
+                            <ArrowIcon />
                         </a>
                     </div>
-                )
-            }
+                </div>
+
+                <div class="cs-surface-card" data-spotlight>
+                    <span class="cs-micro-tag">Mid-week &amp; prayer</span>
+                    <h3 style="margin:0.4rem 0 0.6rem; font-family:var(--font-display); font-size:1.35rem; font-weight:800;">
+                        Other ways to gather
+                    </h3>
+                    <p style="margin:0 0 1rem; color:var(--ink-muted); font-size:0.94rem; line-height:1.65;">
+                        <strong>Bible Study:</strong> Wednesdays at 7:00 PM<br />
+                        <strong>Power Night:</strong> Last Friday of every month at 10:00 PM
+                    </p>
+                    <a class="cs-inline-arrow" href="/events">
+                        <span>View full church calendar</span>
+                    </a>
+                </div>
+            </aside>
         </div>
     </section>
 </Layout>

@@ -1,6 +1,9 @@
 ---
+import { Image } from "astro:assets";
 import Icon from "./icon.astro";
-import type { Organization, OrganizationKind } from "../../data/organizations";
+import ArrowIcon from "../arrow-icon.astro";
+import { getOrgVisual, HERO_VISUALS } from "./org-visuals";
+import { ministries, serviceUnits, type Organization, type OrganizationKind } from "../../data/organizations";
 
 interface Props {
     kind: OrganizationKind;
@@ -9,56 +12,237 @@ interface Props {
 
 const { kind, organizations } = Astro.props;
 const isMinistry = kind === "ministry";
-const title = isMinistry ? "Our ministries" : "Our departments";
-const kicker = isMinistry ? "There is a place for you" : "Serving the house together";
-const basePath = isMinistry ? "/ministries" : "/departments";
+const basePath = isMinistry ? "/ministries" : "/service-units";
+const crumbLabel = isMinistry ? "Ministries" : "Service Units";
+const heroVisual = HERO_VISUALS[kind];
+const leadCopy = isMinistry
+    ? "Every generation has a place to grow in faith, build real friendships, and walk in purpose at Cornerstone Assembly."
+    : "Use your gifts to serve the church family every week — from choir, prayer, and teaching to media, hospitality, and drama.";
+
+const enriched = organizations.map((organization, index) => ({
+    organization,
+    idx: String(index + 1).padStart(2, "0"),
+    visual: getOrgVisual(organization.slug, organization.name),
+}));
+
+const counterpartItems = isMinistry ? serviceUnits : ministries;
+const counterpartBase = isMinistry ? "/service-units" : "/ministries";
 ---
 
-<section class="bg-slate-100 px-4 py-16 sm:py-20" aria-labelledby="directory-heading">
-    <div class="mx-auto max-w-400">
-        <div class="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
+<section class="cs-page-hero cs-page-hero--media" aria-labelledby="directory-heading">
+    <div class="cs-page-hero__media" aria-hidden="true">
+        <Image
+            src={heroVisual.image}
+            alt=""
+            widths={[768, 1280, 1440]}
+            sizes="100vw"
+            loading="eager"
+            fetchpriority="high"
+            style={`object-position:${heroVisual.position};`}
+        />
+    </div>
+    <div class="cs-page-hero__scrim" aria-hidden="true"></div>
+
+    <div class="cs-shell cs-page-hero__inner">
+        <nav class="cs-breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">{crumbLabel}</span>
+        </nav>
+
+        <div class="cs-page-hero__split">
             <div>
-                <p class="text-xs font-extrabold tracking-[0.16em] text-red-700 uppercase">{kicker}</p>
-                <h1 class="mt-4 text-4xl leading-tight font-extrabold tracking-tight text-sky-900 sm:text-5xl lg:text-6xl" id="directory-heading">
-                    {title}
+                <span class="cs-micro-tag cs-micro-tag--amber mb-3">
+                    {isMinistry ? `${organizations.length} Ministry Circles` : `${organizations.length} Service Units`}
+                </span>
+                <h1 class="cs-page-h1" id="directory-heading">
+                    {isMinistry ? (
+                        <>Community for <em>every generation.</em></>
+                    ) : (
+                        <>Serving the house <em>together.</em></>
+                    )}
                 </h1>
-                <p class="mt-5 max-w-2xl text-lg leading-relaxed text-slate-700">
-                    Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean imperdiet etiam ultricies nisi vel augue.
+            </div>
+            <div class="grid gap-5">
+                <p class="cs-page-lead">{leadCopy}</p>
+                <div class="flex flex-wrap gap-2.5">
+                    {enriched.map(({ organization }) => (
+                        <a class="cs-jump-chip" href={`${basePath}/${organization.slug}`}>
+                            {organization.name}
+                        </a>
+                    ))}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{isMinistry ? (
+    <section class="cs-ministries cs-ministries--directory" id="ministries" data-mood={enriched[0]?.visual.tone ?? "pine"} aria-label="Ministry circles">
+        <div class="cs-shell">
+            <header class="cs-ministries__header" data-animate>
+                <div>
+                    <span class="cs-micro-tag mb-2">Interactive showcase</span>
+                    <h2 class="cs-section-h2">
+                        Find your <em>circle.</em>
+                    </h2>
+                </div>
+                <p class="cs-ministries__sub">
+                    Hover or tap any ministry to feel its heartbeat, then step inside to see how to connect in Saskatoon.
+                </p>
+            </header>
+
+            <div class="cs-accordion" data-ministry-accordion>
+                {enriched.map(({ organization, idx, visual }, index) => (
+                    <article
+                        class={`cs-acc-panel cs-acc-panel--${visual.tone} ${index === 0 ? "is-expanded" : ""}`}
+                        data-acc-panel
+                        data-mood={visual.tone}
+                        tabindex="0"
+                    >
+                        <Image
+                            class="cs-acc-panel__bg"
+                            src={visual.image}
+                            alt={visual.alt}
+                            widths={[480, 900, 1280]}
+                            sizes="(min-width: 1024px) 45vw, 100vw"
+                            style={`object-position:${visual.position};`}
+                        />
+                        <div class="cs-acc-panel__wash" aria-hidden="true"></div>
+
+                        <div class="cs-acc-panel__top">
+                            <span class="cs-acc-panel__idx">{idx}</span>
+                            <span class="cs-acc-panel__eyebrow">{visual.eyebrow}</span>
+                        </div>
+
+                        <div class="cs-acc-panel__bottom">
+                            <h3>{organization.name}</h3>
+                            <p>{organization.summary}</p>
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <a class="cs-pill-link cs-pill-link--white" href={`${basePath}/${organization.slug}`}>
+                                    <span>{visual.ctaLabel}</span>
+                                </a>
+                                {organization.websiteUrl && (
+                                    <a
+                                        class="cs-pill-link cs-pill-link--ghost"
+                                        href={organization.websiteUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        <span>Woman Excel</span>
+                                        <ArrowIcon />
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                    </article>
+                ))}
+            </div>
+        </div>
+    </section>
+) : (
+    <section class="cs-page-band" aria-label="Service units">
+        <div class="cs-shell">
+            <header class="cs-ministries__header" data-animate>
+                <div>
+                    <span class="cs-micro-tag mb-2">Every gift matters</span>
+                    <h2 class="cs-section-h2">
+                        Pick a unit and <em>jump in.</em>
+                    </h2>
+                </div>
+                <p class="cs-ministries__sub">
+                    Every Sunday and mid-week gathering comes alive through people who love serving together. Tap any unit to learn more and connect.
+                </p>
+            </header>
+
+            <div class="cs-unit-bento">
+                {enriched.map(({ organization, idx, visual }, index) => (
+                    <article
+                        class={`cs-unit-card cs-unit-card--${visual.tone} cs-unit-card--slot-${index + 1}`}
+                        data-animate
+                        data-delay={(index % 3) * 60}
+                        data-spotlight
+                    >
+                        <Image
+                            class="cs-unit-card__bg"
+                            src={visual.image}
+                            alt={visual.alt}
+                            widths={[480, 900, 1280]}
+                            sizes="(min-width: 1024px) 42vw, 100vw"
+                            style={`object-position:${visual.position};`}
+                        />
+                        <div class="cs-unit-card__wash" aria-hidden="true"></div>
+
+                        <div class="cs-unit-card__top">
+                            <span class="cs-unit-card__badge">
+                                <Icon name={organization.icon} class="size-4" />
+                                <span>{visual.eyebrow}</span>
+                            </span>
+                            <span class="cs-unit-card__idx">{idx}</span>
+                        </div>
+
+                        <div class="cs-unit-card__body">
+                            <h3>
+                                <a class="cs-unit-card__title-link" href={`${basePath}/${organization.slug}`}>
+                                    {organization.name}
+                                </a>
+                            </h3>
+                            <p>{organization.summary}</p>
+                            <a class="cs-pill-link cs-pill-link--white" href={`${basePath}/${organization.slug}`}>
+                                <span>{visual.ctaLabel}</span>
+                            </a>
+                        </div>
+                    </article>
+                ))}
+            </div>
+        </div>
+    </section>
+)}
+
+<section class="cs-teams-band cs-teams-band--flush" aria-label={isMinistry ? "Service units at Cornerstone" : "Ministry circles at Cornerstone"}>
+    <div class="cs-shell cs-teams-band__head">
+        <span class="cs-micro-tag">{isMinistry ? "Ready to serve?" : "Looking for community?"}</span>
+        <a class="cs-inline-arrow" href={counterpartBase}>
+            <span>{isMinistry ? `View all ${serviceUnits.length} service units` : `View all ${ministries.length} ministry circles`}</span>
+        </a>
+    </div>
+
+    <div class="cs-teams-marquee">
+        <div class="cs-teams-marquee__track">
+            {[...counterpartItems, ...counterpartItems].map((item) => (
+                <a class="cs-team-chip" href={`${counterpartBase}/${item.slug}`}>
+                    <span class="cs-team-chip__spark" aria-hidden="true">✦</span>
+                    <span>{item.name}</span>
+                </a>
+            ))}
+        </div>
+    </div>
+
+    <div class="cs-shell mt-10">
+        <div class="cs-org-callout" data-animate data-spotlight>
+            <div>
+                <span class="cs-micro-tag cs-micro-tag--amber">
+                    {isMinistry ? "Want to get connected?" : "Not sure where to start?"}
+                </span>
+                <h2>
+                    {isMinistry
+                        ? "We would love to help you find your people."
+                        : "Tell us your gifts and we’ll connect you with a team."}
+                </h2>
+                <p>
+                    {isMinistry
+                        ? "Fill out our quick connection form or say hello to our team this Sunday at 9:00 AM."
+                        : "No experience required for most units — our team will welcome you warmly and walk alongside you."}
                 </p>
             </div>
-
+            <div class="flex flex-wrap gap-3">
+                <a class="cs-btn cs-btn--amber" href="/contact" data-magnetic>
+                    <span>Connect with our team</span>
+                </a>
+                <a class="cs-btn cs-btn--glass" href={counterpartBase} data-magnetic>
+                    <span>{isMinistry ? "Explore Service Units" : "Explore Ministries"}</span>
+                </a>
+            </div>
         </div>
-
-        <ul class="mt-12 grid list-none gap-5 p-0 sm:grid-cols-2 xl:grid-cols-4">
-            {organizations.map((organization, index) => (
-                <li>
-                    <a
-                        class="group flex min-h-72 flex-col rounded-t-[4.5rem] rounded-b-2xl bg-slate-50 p-7 text-center shadow-xl shadow-sky-950/15 transition duration-200 hover:-translate-y-1 hover:shadow-2xl hover:shadow-sky-950/25 focus-visible:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-red-600 motion-reduce:transition-none"
-                        href={`${basePath}/${organization.slug}`}
-                    >
-                        <span
-                            class:list={[
-                                "mx-auto grid size-20 shrink-0 place-items-center rounded-full text-white",
-                                index % 4 === 0 && "bg-sky-900",
-                                index % 4 === 1 && "bg-sky-700",
-                                index % 4 === 2 && "bg-sky-800",
-                                index % 4 === 3 && "bg-slate-700",
-                            ]}
-                            aria-hidden="true"
-                        >
-                            <Icon name={organization.icon} class="size-9" />
-                        </span>
-
-                        <h2 class="mt-7 text-xl leading-snug font-extrabold text-sky-900">{organization.name}</h2>
-                        <p class="mt-3 text-sm leading-relaxed text-slate-600">{organization.summary}</p>
-
-                        <span class="mt-auto inline-flex items-center justify-center gap-2 pt-6 text-sm font-bold text-sky-900">
-                            Explore
-                            <span class="transition-transform group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:transition-none" aria-hidden="true">→</span>
-                        </span>
-                    </a>
-                </li>
-            ))}
-        </ul>
     </div>
 </section>

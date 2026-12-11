@@ -1,0 +1,126 @@
+---
+import { churchEvents, formatEventDate, formatEventTime, type ChurchEvent } from "../../data/events";
+import { getLatestNewsletter, getNewsletterHref } from "../../data/newsletters";
+
+const upcoming: ChurchEvent[] = [];
+const nextPowerNight = churchEvents.find((e) => e.title === "Power Night");
+const nextFeatured = churchEvents.find((e) => e.featured);
+for (const item of churchEvents) {
+    if (upcoming.length < 3) {
+        upcoming.push(item);
+    }
+}
+if (nextPowerNight && !upcoming.some((e) => e.id === nextPowerNight.id)) {
+    upcoming.push(nextPowerNight);
+}
+if (nextFeatured && !upcoming.some((e) => e.id === nextFeatured.id)) {
+    upcoming.push(nextFeatured);
+}
+upcoming.sort((a, b) => `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`));
+
+const latestNewsletter = await getLatestNewsletter();
+const latestNewsletterHref = getNewsletterHref(latestNewsletter);
+const issueDate = latestNewsletter
+    ? new Intl.DateTimeFormat("en-CA", { month: "long", year: "numeric" }).format(latestNewsletter.publishedAt)
+    : "Monthly dispatch";
+---
+
+<section class="cs-gatherings" id="events" aria-labelledby="gatherings-heading">
+    <div class="cs-shell cs-gatherings__layout">
+        <div class="cs-gatherings__main">
+            <header class="cs-gatherings__head" data-animate>
+                <h2 id="gatherings-heading" class="cs-section-h2">
+                    Come be part of <em>what’s next.</em>
+                </h2>
+
+                <div class="cs-seg-track" role="tablist" aria-label="Filter upcoming gatherings" data-event-filter data-seg-track>
+                    <span class="cs-seg-slider" aria-hidden="true"></span>
+                    <button type="button" role="tab" class="cs-seg-btn is-active" aria-selected="true" data-event-cat="All">All</button>
+                    <button type="button" role="tab" class="cs-seg-btn" aria-selected="false" data-event-cat="Worship">Worship</button>
+                    <button type="button" role="tab" class="cs-seg-btn" aria-selected="false" data-event-cat="Program">Program</button>
+                    <button type="button" role="tab" class="cs-seg-btn" aria-selected="false" data-event-cat="Community">Community</button>
+                </div>
+            </header>
+
+            <div class="cs-timeline" data-event-list>
+                {upcoming.map((event, idx) => (
+                    <article
+                        class="cs-timeline-row"
+                        data-cat={event.category}
+                        data-animate
+                        data-delay={idx * 65}
+                        data-spotlight
+                    >
+                        <div class="cs-timeline-date">
+                            <span>{formatEventDate(event.date, { month: "short" })}</span>
+                            <strong>{formatEventDate(event.date, { day: "2-digit" })}</strong>
+                        </div>
+
+                        <div class="cs-timeline-info">
+                            <p class="cs-timeline-tags">
+                                {event.category} · {formatEventDate(event.date, { weekday: "long" })}
+                            </p>
+                            <h3>
+                                <a href={`/events?view=month&month=${event.date.slice(0, 7)}&event=${event.id}#${event.id}`}>
+                                    {event.title}
+                                </a>
+                            </h3>
+                            <p class="cs-timeline-desc">{event.description}</p>
+                        </div>
+
+                        <div class="cs-timeline-right">
+                            <div class="cs-timeline-time">
+                                <strong>{event.timeLabel ?? formatEventTime(event.startTime)}</strong>
+                                <span>{event.location}</span>
+                            </div>
+                            <button
+                                type="button"
+                                class="cs-ics-btn"
+                                data-ics-title={event.title}
+                                data-ics-date={event.date}
+                                data-ics-start={event.startTime}
+                                data-ics-location={`${event.location}, 70-3904 Millar Avenue, Saskatoon, SK`}
+                                data-ics-desc={event.description}
+                                aria-label={`Download calendar invite for ${event.title}`}
+                            >
+                                + Calendar
+                            </button>
+                        </div>
+                    </article>
+                ))}
+            </div>
+
+            <div class="cs-gatherings__more" data-animate>
+                <a class="cs-btn cs-btn--dark" href="/events" data-magnetic>
+                    <span>Open full church calendar</span>
+                </a>
+            </div>
+        </div>
+
+        <aside class="cs-dispatch" data-animate data-delay="110" data-tilt>
+            <div class="cs-dispatch__shine" aria-hidden="true"></div>
+            <span class="cs-micro-tag cs-micro-tag--amber">The Cornerstone Chronicle</span>
+            <h3>Stories of grace, <em>delivered monthly.</em></h3>
+            <p>
+                Catch up on testimonies, pastor reflections, family milestones, and what God is doing across our Saskatoon church family.
+            </p>
+
+            <div class="cs-dispatch__preview">
+                <span class="cs-dispatch__edition">{issueDate} edition</span>
+                <strong>Faith. Family. Everyday life.</strong>
+                <div class="cs-dispatch__bars" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+
+            <div class="cs-dispatch__actions">
+                <a class="cs-btn cs-btn--amber" href={latestNewsletterHref} data-magnetic>
+                    <span>Read latest issue</span>
+                </a>
+                <a class="cs-dispatch__archive" href="/newsletters">
+                    <span>Browse all issues</span>
+                </a>
+            </div>
+        </aside>
+    </div>
+</section>

@@ -1,428 +1,1436 @@
 ---
-import '../styles/global.css'
-import { Image } from 'astro:assets'
-import Analytics from '@vercel/analytics/astro'
-import { getLatestNewsletter, getNewsletterHref } from '../data/newsletters'
-import Logo from '../assets/logo.png'
-import Wordmark from '../assets/cornerstone-logo-horizontal.png'
+import "../styles/global.css";
+import { Image } from "astro:assets";
+import Analytics from "@vercel/analytics/astro";
+import { getLatestNewsletter, getNewsletterHref } from "../data/newsletters";
+import { CHURCH_LINKS } from "../data/church-links";
+import Logo from "../assets/logo.png";
+import ArrowIcon from "../components/arrow-icon.astro";
 
 interface Props {
     title?: string;
     description?: string;
+    isHome?: boolean;
 }
 
 const {
-    title = "RCCG Cornerstone Assembly",
-    description = "RCCG Cornerstone Assembly in Saskatoon, Saskatchewan.",
+    title = "RCCG Cornerstone Assembly | Saskatoon",
+    description = "A vibrant, Spirit-filled church family in Saskatoon. Join RCCG Cornerstone Assembly Sundays at 9:00 AM.",
+    isHome = false,
 } = Astro.props;
 
 const year = new Date().getFullYear();
 const latestNewsletterHref = getNewsletterHref(await getLatestNewsletter());
-const currentPath = Astro.url.pathname;
+const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
 
-const services = [
-    { title: "Sunday Service", day: "Every Sunday", time: "9:00 AM" },
-    { title: "Mid-week Service", day: "Every Wednesday", time: "7:00 PM" },
-    { title: "Power Night", day: "Last Friday of the month", time: "10:00 PM" },
-];
-
-// The "#" entries are pages that have not been built yet.
-const explore = [
-    { label: "Home", href: "/" },
-    { label: "About Us", href: "#" },
-    { label: "New to Church?", href: "/new-to-church" },
-    { label: "Events", href: "/events" },
-    { label: "Newsletters", href: "/newsletters" },
-    { label: "Sermons", href: "/messages" },
-    { label: "Contact Us", href: "/contact" },
-];
-
-const getInvolved = [
-    { label: "Join the team", href: "/#join" },
-    { label: "Send a prayer request", href: "/contact" },
+const navLinks = [
+    { label: "I’m New", href: "/new-to-church" },
+    { label: "Messages", href: "/messages" },
     { label: "Ministries", href: "/ministries" },
-    { label: "Departments", href: "/departments" },
-];
-
-// One source of truth for the nav, so the desktop bar and the mobile drawer
-// can never drift apart.
-const ministries = [
-    { label: "Men's", href: "/ministries/men" },
-    { label: "Women's", href: "/ministries/women" },
-    { label: "Children", href: "/ministries/children" },
-    { label: "Youths & Teenagers", href: "/ministries/youths-teenagers" },
-];
-
-const departments = [
-    { label: "Music", href: "/departments/music" },
-    { label: "Prayer", href: "/departments/prayer" },
-    { label: "Bible Study", href: "/departments/bible-study" },
-    { label: "Evangelism", href: "/departments/evangelism" },
-    { label: "Welfare", href: "/departments/welfare" },
-    { label: "Multimedia", href: "/departments/multimedia" },
-    { label: "Sanctuary Helpers", href: "/departments/sanctuary-helpers" },
-];
-
-const primaryLinks = [
-    { label: "New to Church?", href: "/new-to-church" },
+    { label: "Service Units", href: "/service-units" },
     { label: "Events", href: "/events" },
-    { label: "Sermons", href: "/messages" },
-    { label: "Contact Us", href: "/contact" },
+    { label: "Contact", href: "/contact" },
+];
+
+const drawerLinks = [
+    { label: "Home", href: "/" },
+    ...navLinks,
+    { label: "Newsletters", href: "/newsletters" },
+];
+
+const ministryLinks = [
+    { label: "Women", href: "/ministries/women" },
+    { label: "Men", href: "/ministries/men" },
+    { label: "Youth & Teenagers", href: "/ministries/youths-teenagers" },
+    { label: "Children", href: "/ministries/children" },
 ];
 ---
 
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="generator" content={Astro.generator} />
-        <link rel="shortcut icon" href={Logo.src} type="image/png">
-		<title>{title}</title>
+        <meta name="theme-color" content="#081310" />
+        <link rel="shortcut icon" href={Logo.src} type="image/png" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <title>{title}</title>
         <meta name="description" content={description} />
-	</head>
-	<body class="bg-sky-900 min-h-dvh flex flex-col">
+        <script is:inline>
+            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                document.documentElement.classList.add("cs-anim-ready");
+            }
+        </script>
+    </head>
+    <body class={`cs-body ${isHome ? "cs-body--home" : "cs-body--inner"}`}>
         <Analytics />
+        <div class="cs-progress" aria-hidden="true"></div>
+        <a class="cs-skip" href="#main-content">Skip to content</a>
 
-        <!-- The bar shares `px-4` + `mx-auto max-w-400` with every page section,
-             so the header, body and footer all sit on one gutter. -->
-        <nav class="bg-white px-4 text-lg" aria-label="Main">
-            <div class="mx-auto flex max-w-400 items-center justify-between gap-4 py-2.5 xl:grid xl:grid-cols-[1fr_auto_1fr]">
-                <a class="shrink-0 xl:justify-self-start" href="/"><Image class="w-18 h-auto" src={Logo} alt="RCCG Cornerstone Assembly — home" /></a>
+        <header class="cs-header cs-header--overlay" data-site-header>
+            <nav class="cs-shell cs-nav" aria-label="Main navigation">
+                <a class="cs-brand" href="/" aria-label="RCCG Cornerstone Assembly home">
+                    <span class="cs-brand__mark">
+                        <Image src={Logo} alt="" widths={[72, 112]} />
+                    </span>
+                    <span class="cs-brand__text">
+                        <strong>Cornerstone Assembly</strong>
+                        <small>Saskatoon</small>
+                    </span>
+                </a>
 
-                <ul class="hidden gap-5 xl:flex xl:items-center xl:justify-self-center">
-                    <li><a href="/">Home</a></li>
-                    <li class="context-menu-trigger">
-                        <button
-                            class="flex cursor-pointer items-center gap-1"
-                            type="button"
-                            aria-expanded="false"
-                            data-menu-trigger
-                        >
-                            Who We Are
-                            <span class="text-sm" aria-hidden="true">▾</span>
-                        </button>
-
-                        <ul class="context-menu left-0 top-full z-10">
-                            <li><a class="context-menu-item" href="#">About Us</a></li>
-                            <li><a class="context-menu-item" href="/newsletters">Newsletters</a></li>
-                            <li class="context-menu-trigger">
-                                <a class="context-menu-item w-full cursor-pointer text-left" href="/ministries">
-                                    Ministries
+                <ul class="cs-nav__links">
+                    {navLinks.map((link) => {
+                        const isCurrent = currentPath === link.href || currentPath.startsWith(`${link.href}/`);
+                        return (
+                            <li>
+                                <a href={link.href} aria-current={isCurrent ? "page" : undefined}>
+                                    {link.label}
                                 </a>
-
-                                <ul class="context-menu left-full -top-2 z-20">
-                                    {ministries.map((item) => (
-                                        <li><a class="context-menu-item whitespace-nowrap" href={item.href}>{item.label}</a></li>
-                                    ))}
-                                </ul>
                             </li>
-                            <li class="context-menu-trigger">
-                                <a class="context-menu-item w-full cursor-pointer text-left" href="/departments">
-                                    Departments
-                                </a>
-
-                                <ul class="context-menu left-full -top-2 z-20 grid w-max grid-cols-2 gap-1 space-y-0">
-                                    {departments.map((item) => (
-                                        <li><a class="context-menu-item whitespace-nowrap" href={item.href}>{item.label}</a></li>
-                                    ))}
-                                </ul>
-                            </li>
-                        </ul>
-                    </li>
-
-                    {primaryLinks.map((link) => (
-                        <li>
-                            <a
-                                class:list={{ "font-semibold text-sky-900": currentPath === link.href }}
-                                href={link.href}
-                                aria-current={currentPath === link.href ? "page" : undefined}
-                            >{link.label}</a>
-                        </li>
-                    ))}
+                        );
+                    })}
                 </ul>
 
-                <div class="flex shrink-0 items-center gap-2 xl:justify-self-end">
+                <div class="cs-nav__right">
                     <a
-                        class="hidden items-center justify-center rounded-lg bg-sky-900 px-4 py-2 text-lg leading-normal font-semibold text-white hover:bg-sky-950 xl:inline-flex"
-                        href={latestNewsletterHref}
-                    >View latest newsletter</a>
-                    <a
-                        class="hidden items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-lg leading-normal font-semibold text-white hover:bg-red-700 xl:inline-flex"
-                        href="#"
-                    >Give</a>
+                        class="cs-nav__give"
+                        href="/give"
+                        aria-current={currentPath === "/give" ? "page" : undefined}
+                        data-magnetic
+                    >
+                        <span>Give</span>
+                    </a>
 
                     <button
-                        class="grid size-11 cursor-pointer place-items-center rounded-lg text-sky-900 hover:bg-slate-100 xl:hidden"
+                        class="cs-burger"
                         type="button"
                         aria-label="Open menu"
+                        aria-haspopup="dialog"
                         aria-expanded="false"
                         aria-controls="mobile-nav"
                         data-nav-open
+                        hidden
                     >
-                        <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-                            <path d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
+                        <span></span><span></span>
                     </button>
                 </div>
-            </div>
-        </nav>
+            </nav>
 
-        <!-- Off-canvas drawer, mirroring the pattern already proven on the
-             Woman Excel site. Fixed and translated off-screen, so it never
-             contributes to page width while closed. -->
-        <div class="group xl:hidden" id="mobile-nav" data-nav>
-            <div
-                class="fixed inset-0 z-30 bg-sky-950/70 opacity-0 pointer-events-none transition-opacity duration-300 group-data-open:opacity-100 group-data-open:pointer-events-auto"
-                data-nav-backdrop
-            ></div>
+            <noscript>
+                <nav class="cs-shell cs-noscript-nav" aria-label="Navigation">
+                    {navLinks.map((link) => <a href={link.href}>{link.label}</a>)}
+                </nav>
+            </noscript>
+        </header>
 
-            <div class="fixed top-0 right-0 z-40 flex h-dvh w-80 max-w-[85vw] translate-x-full flex-col overflow-y-auto bg-white p-6 transition-transform duration-300 ease-in-out group-data-open:translate-x-0">
-                <button
-                    class="grid size-11 shrink-0 cursor-pointer place-items-center self-end rounded-lg text-sky-900 hover:bg-slate-100"
-                    type="button"
-                    aria-label="Close menu"
-                    data-nav-close
-                >
-                    <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-                        <path d="M6 6l12 12M18 6L6 18" />
-                    </svg>
-                </button>
+        <dialog class="cs-drawer" id="mobile-nav" aria-labelledby="mobile-nav-heading">
+            <div class="cs-drawer__wrap">
+                <div class="cs-drawer__top">
+                    <h2 id="mobile-nav-heading">RCCG Cornerstone Assembly</h2>
+                    <button type="button" class="cs-drawer__close" aria-label="Close menu" data-nav-close>×</button>
+                </div>
 
-                <ul class="mt-4 list-none space-y-1 p-0 text-lg text-sky-900">
-                    <li><a class="block rounded-md py-2.5 hover:bg-slate-100" href="/">Home</a></li>
-
-                    <li>
-                        <details class="drawer-group">
-                            <summary class="drawer-summary">Who We Are</summary>
-
-                            <ul class="list-none space-y-1 p-0 pl-3">
-                                <li><a class="block rounded-md py-2.5 hover:bg-slate-100" href="#">About Us</a></li>
-                                <li><a class="block rounded-md py-2.5 hover:bg-slate-100" href="/newsletters">Newsletters</a></li>
-
+                <nav aria-label="Mobile navigation">
+                    <ul>
+                        {drawerLinks.map((link, idx) => {
+                            const isCurrent =
+                                link.href === "/"
+                                    ? currentPath === "/"
+                                    : currentPath === link.href || currentPath.startsWith(`${link.href}/`);
+                            return (
                                 <li>
-                                    <details class="drawer-group">
-                                        <summary class="drawer-summary">Ministries</summary>
-                                        <ul class="list-none space-y-1 p-0 pl-3">
-                                            <li><a class="block rounded-md py-2.5 hover:bg-slate-100" href="/ministries">All Ministries</a></li>
-                                            {ministries.map((item) => (
-                                                <li><a class="block rounded-md py-2.5 hover:bg-slate-100" href={item.href}>{item.label}</a></li>
-                                            ))}
-                                        </ul>
-                                    </details>
+                                    <a href={link.href} aria-current={isCurrent ? "page" : undefined}>
+                                        <span>{link.label}</span>
+                                        <small>{String(idx + 1).padStart(2, "0")}</small>
+                                    </a>
                                 </li>
+                            );
+                        })}
+                    </ul>
+                </nav>
 
-                                <li>
-                                    <details class="drawer-group">
-                                        <summary class="drawer-summary">Departments</summary>
-                                        <ul class="list-none space-y-1 p-0 pl-3">
-                                            <li><a class="block rounded-md py-2.5 hover:bg-slate-100" href="/departments">All Departments</a></li>
-                                            {departments.map((item) => (
-                                                <li><a class="block rounded-md py-2.5 hover:bg-slate-100" href={item.href}>{item.label}</a></li>
-                                            ))}
-                                        </ul>
-                                    </details>
-                                </li>
-                            </ul>
-                        </details>
-                    </li>
-
-                    {primaryLinks.map((link) => (
-                        <li>
-                            <a
-                                class:list={[
-                                    "block rounded-md py-2.5 hover:bg-slate-100",
-                                    { "font-semibold text-sky-900": currentPath === link.href },
-                                ]}
-                                href={link.href}
-                                aria-current={currentPath === link.href ? "page" : undefined}
-                            >{link.label}</a>
-                        </li>
-                    ))}
-                </ul>
-
-                <div class="mt-6 grid gap-3">
-                    <a
-                        class="shrink-0 rounded-lg bg-sky-900 px-4 py-3 text-center text-base font-semibold text-white hover:bg-sky-950"
-                        href={latestNewsletterHref}
-                    >View latest newsletter</a>
-                    <a
-                        class="shrink-0 rounded-lg bg-red-600 px-4 py-3 text-center text-lg text-white hover:bg-red-700"
-                        href="#"
-                    >Give</a>
+                <div class="cs-drawer__foot">
+                    <div>
+                        <span class="cs-micro-tag cs-micro-tag--amber">Sundays at 9:00 AM</span>
+                        <p>70–3904 Millar Avenue · Saskatoon</p>
+                    </div>
+                    <div class="cs-drawer__actions">
+                        <a class="cs-btn cs-btn--amber" href="/give">
+                            <span>Give</span>
+                        </a>
+                        <a class="cs-btn cs-btn--glass" href="/new-to-church">
+                            <span>Plan Your Visit</span>
+                        </a>
+                    </div>
                 </div>
             </div>
-        </div>
+        </dialog>
 
-        <main class="flex-1">
-            <slot/>
+        <!-- Interactive 3-Step Sunday Visit Concierge Modal -->
+        <dialog class="cs-modal" id="visit-modal" aria-labelledby="visit-modal-title">
+            <div class="cs-modal__box">
+                <div class="cs-modal__top">
+                    <div>
+                        <span class="cs-micro-tag cs-micro-tag--amber">Sunday morning concierge</span>
+                        <h2 id="visit-modal-title">Build your first Sunday at Cornerstone</h2>
+                    </div>
+                    <button type="button" class="cs-drawer__close" aria-label="Close visit concierge" data-visit-close>×</button>
+                </div>
+
+                <div class="cs-visit-options" role="radiogroup" aria-label="Who is joining you this Sunday">
+                    <button type="button" class="cs-visit-choice is-active" data-party="solo" aria-checked="true">
+                        <strong>Coming solo</strong>
+                        <span>Easy arrival, warm greeters, zero awkwardness.</span>
+                    </button>
+                    <button type="button" class="cs-visit-choice" data-party="couple" aria-checked="false">
+                        <strong>With partner or friend</strong>
+                        <span>Sit together and enjoy unhurried fellowship.</span>
+                    </button>
+                    <button type="button" class="cs-visit-choice" data-party="family" aria-checked="false">
+                        <strong>Bringing kids or youth</strong>
+                        <span>Smooth children’s check-in and age-tailored rooms.</span>
+                    </button>
+                </div>
+
+                <div class="cs-visit-itinerary">
+                    <span class="cs-micro-tag cs-micro-tag--amber" data-itin-title>Your personalized 9:00 AM Sunday plan</span>
+                    <ul data-itin-list></ul>
+                </div>
+
+                <div class="cs-modal__foot">
+                    <div class="cs-modal__foot-left">
+                        <button type="button" class="cs-btn cs-btn--glass" data-visit-ics>
+                            <span>Download Sunday invite (.ics)</span>
+                        </button>
+                        <a class="cs-modal__guide-link" href="/new-to-church">Full first-visit page</a>
+                    </div>
+                    <a
+                        class="cs-btn cs-btn--amber"
+                        href="https://www.google.com/maps/search/?api=1&query=70-3904+Millar+Avenue+Saskatoon+SK+S7P+0B1"
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        <span>Get directions to Millar Ave</span>
+                        <span class="cs-btn__arrow"><ArrowIcon /></span>
+                    </a>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- In-Page Sermon Cinema Theater Modal -->
+        <dialog class="cs-modal cs-modal--video" id="sermon-modal" aria-labelledby="sermon-modal-title">
+            <div class="cs-modal__box">
+                <div class="cs-modal__top">
+                    <div>
+                        <span class="cs-micro-tag cs-micro-tag--amber" data-modal-meta></span>
+                        <h2 id="sermon-modal-title" data-modal-title>Sunday Message</h2>
+                    </div>
+                    <button type="button" class="cs-drawer__close" aria-label="Close video player" data-modal-close>×</button>
+                </div>
+                <div class="cs-video-layout">
+                    <div class="cs-sermon-modal__frame">
+                        <iframe
+                            data-modal-iframe
+                            title="Cornerstone Assembly Sunday Message"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowfullscreen
+                        ></iframe>
+                    </div>
+                    <div class="cs-video-notes">
+                        <h3>Key takeaways</h3>
+                        <ul data-modal-points></ul>
+                    </div>
+                </div>
+                <div class="cs-modal__foot">
+                    <a class="cs-btn cs-btn--amber" href="/messages" data-modal-link>
+                        <span>Read Full Transcript &amp; Notes</span>
+                    </a>
+                </div>
+            </div>
+        </dialog>
+
+        <main class="cs-main" id="main-content" tabindex="-1">
+            <slot />
         </main>
 
-        <footer class="bg-black px-4 text-white">
-            <div class="mx-auto max-w-400">
-                <div class="grid gap-10 py-12 md:grid-cols-2 lg:grid-cols-4">
-                    <div>
-                        <Image
-                            class="h-auto w-full max-w-64"
-                            src={Wordmark}
-                            alt="RCCG Cornerstone Assembly"
-                            widths={[256, 512]}
-                            sizes="16rem"
-                        />
-
-                        <address class="mt-5 text-base leading-relaxed text-slate-300 not-italic">
-                            70-3904 Millar Avenue<br />
-                            Saskatoon, SK S7P 0B1
-                        </address>
-
-                        <a
-                            class="mt-3 inline-block py-2 text-base text-slate-300 underline-offset-4 hover:text-white hover:underline"
-                            href="https://www.google.com/maps/search/?api=1&query=70-3904+Millar+Avenue+Saskatoon+SK+S7P+0B1"
-                            target="_blank"
-                            rel="noreferrer"
-                        >Find us on the map</a>
-                    </div>
-
-                    <div>
-                        <h2 class="text-sm font-extrabold tracking-[0.16em] uppercase">Service Times</h2>
-
-                        <ul class="mt-5 list-none space-y-4 p-0 text-base text-slate-300">
-                            {services.map((service) => (
-                                <li>
-                                    <span class="block font-semibold text-white">{service.title}</span>
-                                    {service.day}
-                                    <span class="mx-1.5 text-slate-500" aria-hidden="true">•</span>
-                                    {service.time}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-
-                    <div>
-                        <h2 class="text-sm font-extrabold tracking-[0.16em] uppercase">Explore</h2>
-
-                        <ul class="mt-5 list-none space-y-1 p-0 text-base text-slate-300">
-                            {explore.map((link) => (
-                                <li>
-                                    <a
-                                        class="block py-2 underline-offset-4 hover:text-white hover:underline"
-                                        href={link.href}
-                                        aria-current={currentPath === link.href ? "page" : undefined}
-                                    >
-                                        {link.label}
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-
-                    <div>
-                        <h2 class="text-sm font-extrabold tracking-[0.16em] uppercase">Get Involved</h2>
-
-                        <ul class="mt-5 list-none space-y-1 p-0 text-base text-slate-300">
-                            {getInvolved.map((link) => (
-                                <li>
-                                    <a class="block py-2 underline-offset-4 hover:text-white hover:underline" href={link.href}>
-                                        {link.label}
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-
-                        <a
-                            class="mt-6 inline-block rounded-lg bg-sky-900 px-4 py-2 font-semibold text-white ring-1 ring-white/25 hover:bg-sky-800"
-                            href={latestNewsletterHref}
-                        >View latest newsletter</a>
-
-                        <a
-                            class="mt-3 block w-fit rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700"
-                            href="#"
-                        >Give</a>
+        <footer class="cs-footer">
+            <section class="cs-finale" id="finale-stage" aria-labelledby="finale-heading">
+                <canvas class="cs-tunnel-canvas" data-tunnel-canvas aria-hidden="true"></canvas>
+                <div class="cs-shell cs-finale__inner" data-animate>
+                    <h2 id="finale-heading">
+                        Your seat is already <em>waiting.</em>
+                    </h2>
+                    <p>
+                        Sundays at 9:00 AM on Millar Avenue. Bring your questions, your hopes, your family, and your whole self.
+                    </p>
+                    <div class="cs-finale__actions">
+                        <button type="button" class="cs-btn cs-btn--amber" data-open-visit data-magnetic>
+                            <span>Plan your first Sunday</span>
+                        </button>
+                        <a class="cs-btn cs-btn--glass" href="/contact" data-magnetic>
+                            <span>Request prayer</span>
+                        </a>
+                        <a class="cs-btn cs-btn--glass" href="/give" data-magnetic>
+                            <span>Give online</span>
+                        </a>
                     </div>
                 </div>
+            </section>
 
-                <div class="flex flex-wrap items-center justify-between gap-4 border-t border-white/15 py-6">
-                    <div>
-                        <p>© {year} RCCG Cornerstone Assembly</p>
-                    </div>
-
-                    <div class="flex gap-1">
-                        <a class="grid size-11 place-items-center rounded-lg hover:bg-white/10" href="mailto:connect@rccgcornerstoneassembly.com" aria-label="Email connect@rccgcornerstoneassembly.com"><svg class="fill-white w-6" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <title>Email</title>
-                            <path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 4-8 5-8-5V6l8 5 8-5v2Z"/>
-                        </svg></a>
-
-                        <a class="grid size-11 place-items-center rounded-lg hover:bg-white/10" href="https://www.instagram.com/rccg.cornerstonesk/" target="_blank" rel="noreferrer" aria-label="Instagram"><svg class="fill-white w-6" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <title>Instagram</title>
-                            <path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/>
-                        </svg></a>
-
-                        <a class="grid size-11 place-items-center rounded-lg hover:bg-white/10" href="https://www.facebook.com/rccg.cornerstonesk/" target="_blank" rel="noreferrer" aria-label="Facebook"><svg class="fill-white w-6" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <title>Facebook</title>
-                            <path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/>
-                        </svg></a>
-                    </div>
+            <div class="cs-shell cs-footer__cols">
+                <div class="cs-footer__brand">
+                    <a class="cs-brand" href="/">
+                        <span class="cs-brand__mark">
+                            <Image src={Logo} alt="" widths={[72, 112]} />
+                        </span>
+                        <span class="cs-brand__text">
+                            <strong>Cornerstone Assembly</strong>
+                            <small>Saskatoon</small>
+                        </span>
+                    </a>
+                    <p class="cs-footer__mission">
+                        A parish of The Redeemed Christian Church of God in Saskatoon — raising people of purpose, power, and praise.
+                    </p>
+                    <address class="cs-footer__addr">
+                        70–3904 Millar Avenue<br />Saskatoon, SK S7P 0B1<br />
+                        <a href={`mailto:${CHURCH_LINKS.email}`} style="display:inline-flex; margin-top:0.35rem; color:var(--amber-glow);">{CHURCH_LINKS.email}</a><br />
+                        <a href={CHURCH_LINKS.phoneHref} style="display:inline-flex; margin-top:0.2rem; color:rgb(255 255 255 / 82%);">{CHURCH_LINKS.phone}</a>
+                    </address>
                 </div>
+
+                <div>
+                    <p class="cs-footer__label">Gatherings</p>
+                    <p class="cs-footer__info">Sunday Worship · 9:00 AM</p>
+                    <p class="cs-footer__info">Wednesday Word · 7:00 PM</p>
+                    <p class="cs-footer__info">Power Night · Last Friday, 10:00 PM</p>
+                    <a href="/events">Full calendar</a>
+                </div>
+
+                <div>
+                    <p class="cs-footer__label">Ministries</p>
+                    {ministryLinks.map((link) => <a href={link.href}>{link.label}</a>)}
+                    <a href="/service-units">Service units</a>
+                </div>
+
+                <div>
+                    <p class="cs-footer__label">Connect</p>
+                    <a href="/messages">Sunday messages</a>
+                    <a href={latestNewsletterHref}>Latest newsletter</a>
+                    <a href="/contact">Contact, prayer &amp; forms</a>
+                    <a href={CHURCH_LINKS.social.youtube} target="_blank" rel="noreferrer">YouTube <ArrowIcon /></a>
+                    <a href={CHURCH_LINKS.social.instagram} target="_blank" rel="noreferrer">Instagram <ArrowIcon /></a>
+                    <a href={CHURCH_LINKS.social.facebook} target="_blank" rel="noreferrer">Facebook <ArrowIcon /></a>
+                    <a href={CHURCH_LINKS.social.twitter} target="_blank" rel="noreferrer">Twitter / X <ArrowIcon /></a>
+                </div>
+            </div>
+
+            <div class="cs-shell cs-footer__bottom">
+                <p>© {year} RCCG Cornerstone Assembly · Saskatoon, SK</p>
+                <p>People of purpose, power &amp; praise.</p>
             </div>
         </footer>
 
         <script>
-            // Off-canvas drawer.
-            const drawer = document.querySelector<HTMLElement>("[data-nav]");
-            const openBtn = document.querySelector<HTMLElement>("[data-nav-open]");
+            const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+            const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+            const mobileViewport = window.matchMedia("(max-width: 48rem)");
+            const isPaused = () => reducedMotion.matches || document.body.classList.contains("motion-paused");
+            const canvasDpr = () => Math.min(window.devicePixelRatio || 1, finePointer.matches ? 2 : 1.5);
 
-            if (drawer && openBtn) {
-                const setOpen = (open: boolean) => {
-                    drawer.toggleAttribute("data-open", open);
-                    openBtn.setAttribute("aria-expanded", String(open));
-                    document.body.classList.toggle("overflow-hidden", open);
+            // =========================================================================
+            // 1. Floating Golden Atmospheric Motes (Visibility-Gated Hero Canvas)
+            // =========================================================================
+            const beamCanvas = document.querySelector<HTMLCanvasElement>("[data-sunbeams-canvas]");
+            if (beamCanvas) {
+                const bCtx = beamCanvas.getContext("2d");
+                let bw = 0;
+                let bh = 0;
+                let beamVisible = true;
+                let beamRaf = 0;
+                let beamLastTime = 0;
+
+                const moteCount = finePointer.matches ? 34 : 18;
+                const motes = Array.from({ length: moteCount }, (_, i) => ({
+                    x: Math.random(),
+                    y: Math.random(),
+                    r: 1.4 + (i % 5) * 1.1,
+                    vy: 0.00026 + (i % 5) * 0.00011,
+                    vx: ((i % 5) - 2) * 0.00007,
+                    a: 0.26 + (i % 5) * 0.1,
+                    phase: i * 0.7,
+                }));
+
+                const resizeBeams = () => {
+                    const rect = beamCanvas.getBoundingClientRect();
+                    const dpr = canvasDpr();
+                    bw = rect.width;
+                    bh = rect.height;
+                    beamCanvas.width = Math.max(1, Math.floor(bw * dpr));
+                    beamCanvas.height = Math.max(1, Math.floor(bh * dpr));
+                    bCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
                 };
 
-                openBtn.addEventListener("click", () => setOpen(true));
-                drawer.querySelectorAll("[data-nav-close], [data-nav-backdrop], a").forEach((el) => {
-                    el.addEventListener("click", () => setOpen(false));
-                });
-                document.addEventListener("keydown", (event) => {
-                    if (event.key === "Escape") setOpen(false);
-                });
+                let beamT = 0;
+                const drawBeams = (now: number) => {
+                    beamRaf = 0;
+                    if (!bCtx || !beamVisible || document.hidden || isPaused() || bw <= 0 || bh <= 0) {
+                        beamLastTime = 0;
+                        return;
+                    }
+                    const dt = beamLastTime ? Math.min(0.05, (now - beamLastTime) / 1000) : 1 / 60;
+                    beamLastTime = now;
+                    const stepScale = dt * 60;
+                    beamT += 0.012 * stepScale;
+                    bCtx.clearRect(0, 0, bw, bh);
 
-                // The drawer is display:none from xl up; drop the open state too so
-                // the scroll lock cannot outlive the panel.
-                window.matchMedia("(min-width: 80rem)").addEventListener("change", (event) => {
-                    if (event.matches) setOpen(false);
+                    for (const m of motes) {
+                        m.y -= m.vy * stepScale;
+                        m.x += (m.vx + Math.sin(beamT * 1.1 + m.y * 7 + m.phase) * 0.00016) * stepScale;
+                        if (m.y < -0.05) {
+                            m.y = 1.05;
+                            m.x = Math.random();
+                        }
+                        if (m.x < -0.05) m.x = 1.05;
+                        if (m.x > 1.05) m.x = -0.05;
+                        const px = m.x * bw;
+                        const py = m.y * bh;
+                        const twinkle = 0.55 + Math.sin(beamT * 2.4 + m.phase) * 0.45;
+                        const alpha = Math.min(0.88, m.a * twinkle);
+                        const mg = bCtx.createRadialGradient(px, py, 0, px, py, m.r * 5);
+                        mg.addColorStop(0, `rgba(255, 240, 192, ${alpha.toFixed(3)})`);
+                        mg.addColorStop(0.35, `rgba(247, 195, 92, ${(alpha * 0.55).toFixed(3)})`);
+                        mg.addColorStop(1, "rgba(247, 195, 92, 0)");
+                        bCtx.fillStyle = mg;
+                        bCtx.beginPath();
+                        bCtx.arc(px, py, m.r * 5, 0, Math.PI * 2);
+                        bCtx.fill();
+                    }
+                    beamRaf = requestAnimationFrame(drawBeams);
+                };
+
+                const syncBeamsLoop = () => {
+                    if (beamVisible && !document.hidden && !isPaused()) {
+                        if (!beamRaf) {
+                            beamLastTime = 0;
+                            beamRaf = requestAnimationFrame(drawBeams);
+                        }
+                    } else if (beamRaf) {
+                        cancelAnimationFrame(beamRaf);
+                        beamRaf = 0;
+                        beamLastTime = 0;
+                    }
+                };
+
+                if ("IntersectionObserver" in window) {
+                    new IntersectionObserver((entries) => {
+                        beamVisible = entries[0]?.isIntersecting ?? true;
+                        syncBeamsLoop();
+                    }).observe(beamCanvas);
+                }
+
+                resizeBeams();
+                window.addEventListener("resize", resizeBeams, { passive: true });
+                document.addEventListener("visibilitychange", syncBeamsLoop);
+                reducedMotion.addEventListener?.("change", syncBeamsLoop);
+                syncBeamsLoop();
+            }
+
+            // =========================================================================
+            // 2. Hero Kinetic Vertical Serif Word Cycler
+            // =========================================================================
+            const cycler = document.querySelector<HTMLElement>("[data-word-cycler]");
+            if (cycler) {
+                const items = [...cycler.querySelectorAll<HTMLElement>(".cs-word-slot__item")];
+                let current = 0;
+                if (items.length > 1) {
+                    window.setInterval(() => {
+                        if (isPaused() || document.hidden) return;
+                        const prev = items[current];
+                        current = (current + 1) % items.length;
+                        const next = items[current];
+                        prev.classList.remove("is-active");
+                        prev.classList.add("is-leaving");
+                        next.classList.remove("is-leaving");
+                        next.classList.add("is-active");
+                        window.setTimeout(() => prev.classList.remove("is-leaving"), 650);
+                    }, 2400);
+                }
+            }
+
+            // =========================================================================
+            // 3. Scroll Progress + Header Morph + Hero Aperture + Parallax + Scrub Words
+            // =========================================================================
+            const header = document.querySelector<HTMLElement>("[data-site-header]");
+            const heroAperture = document.querySelector<HTMLElement>("#hero-aperture");
+            const parallaxEls = [...document.querySelectorAll<HTMLElement>("[data-parallax]")];
+            const manifestoBox = document.querySelector<HTMLElement>("[data-scroll-words]");
+            const scrubWords = manifestoBox ? [...manifestoBox.querySelectorAll<HTMLElement>(".cs-scrub-word")] : [];
+            const SCRUB_MIN_OPACITY = 0.2;
+            const SCRUB_WAVE_SPAN = 2.6;
+            let scrubTarget = 0;
+            let scrubCurrent = 0;
+            let scrubInitialized = false;
+            let scrubLastTime = 0;
+            let scrubRafId = 0;
+            let rafId = 0;
+
+            const renderScrubWords = (progress: number) => {
+                const count = scrubWords.length;
+                if (count === 0) return;
+                if (isPaused()) {
+                    for (const word of scrubWords) {
+                        word.style.setProperty("--word-opacity", "1");
+                    }
+                    return;
+                }
+                const cursor = progress * (count - 1 + SCRUB_WAVE_SPAN);
+                for (let i = 0; i < count; i++) {
+                    const raw = Math.max(0, Math.min(1, (cursor - i) / SCRUB_WAVE_SPAN));
+                    const eased = raw * raw * (3 - 2 * raw);
+                    const opacity = SCRUB_MIN_OPACITY + eased * (1 - SCRUB_MIN_OPACITY);
+                    scrubWords[i].style.setProperty("--word-opacity", opacity.toFixed(3));
+                }
+            };
+
+            const tickScrub = (now: number) => {
+                scrubRafId = 0;
+                const dt = scrubLastTime ? Math.min(0.05, Math.max(0.001, (now - scrubLastTime) / 1000)) : 1 / 60;
+                scrubLastTime = now;
+                const diff = scrubTarget - scrubCurrent;
+                if (isPaused() || Math.abs(diff) < 0.0008) {
+                    scrubCurrent = scrubTarget;
+                    renderScrubWords(scrubCurrent);
+                    scrubLastTime = 0;
+                    return;
+                }
+                const alpha = 1 - Math.exp(-22 * dt);
+                scrubCurrent += diff * alpha;
+                renderScrubWords(scrubCurrent);
+                scrubRafId = requestAnimationFrame(tickScrub);
+            };
+
+            const onScrollFrame = () => {
+                rafId = 0;
+                const y = window.scrollY;
+                const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+                document.documentElement.style.setProperty("--scroll", String(Math.min(1, y / max)));
+                header?.classList.toggle("is-scrolled", y > 40);
+
+                const allowDesktopScrollFx = !isPaused() && !mobileViewport.matches && finePointer.matches;
+
+                if (heroAperture) {
+                    if (!allowDesktopScrollFx) {
+                        heroAperture.style.setProperty("--hero-scale", "1");
+                        heroAperture.style.setProperty("--hero-radius", "0px");
+                    } else {
+                        const hp = Math.max(0, Math.min(1, y / Math.max(1, window.innerHeight * 0.9)));
+                        heroAperture.style.setProperty("--hero-scale", (1 - hp * 0.042).toFixed(4));
+                        heroAperture.style.setProperty("--hero-radius", `${(hp * 24).toFixed(1)}px`);
+                    }
+                }
+
+                const vh = window.innerHeight;
+                if (allowDesktopScrollFx) {
+                    for (const el of parallaxEls) {
+                        const speed = Number(el.dataset.parallax ?? 0);
+                        const rect = el.getBoundingClientRect();
+                        if (rect.bottom < -120 || rect.top > vh + 120) continue;
+                        const pct = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
+                        const px = Math.max(-40, Math.min(40, pct * speed * 120));
+                        el.style.setProperty("--py", `${px.toFixed(1)}px`);
+                    }
+                } else {
+                    for (const el of parallaxEls) {
+                        el.style.setProperty("--py", "0px");
+                    }
+                }
+
+                if (manifestoBox && scrubWords.length > 0) {
+                    const rect = manifestoBox.getBoundingClientRect();
+                    const startTop = vh * 0.86;
+                    const endTop = Math.min(vh * 0.3, vh * 0.54 - rect.height);
+                    const travel = Math.max(140, startTop - endTop);
+                    scrubTarget = isPaused()
+                        ? 1
+                        : Math.max(0, Math.min(1, (startTop - rect.top) / travel));
+
+                    if (!scrubInitialized || isPaused()) {
+                        scrubInitialized = true;
+                        scrubCurrent = scrubTarget;
+                        renderScrubWords(scrubCurrent);
+                    } else if (!scrubRafId && Math.abs(scrubTarget - scrubCurrent) >= 0.0008) {
+                        scrubLastTime = performance.now();
+                        scrubRafId = requestAnimationFrame(tickScrub);
+                    }
+                }
+            };
+
+            const scheduleScroll = () => {
+                if (!rafId) rafId = requestAnimationFrame(onScrollFrame);
+            };
+            window.addEventListener("scroll", scheduleScroll, { passive: true });
+            window.addEventListener("resize", scheduleScroll, { passive: true });
+            reducedMotion.addEventListener?.("change", scheduleScroll);
+            onScrollFrame();
+
+            // =========================================================================
+            // 4. Live Sunday Morning Time-Machine Scrubber
+            // =========================================================================
+            const sundayTile = document.querySelector<HTMLElement>("#sunday-tile");
+            const scrubber = document.querySelector<HTMLElement>("[data-sunday-scrubber]");
+            if (sundayTile && scrubber) {
+                const MOMENTS: Record<string, { tag: string; h3: string; p: string }> = {
+                    arrive: {
+                        tag: "8:50 AM · Arrival & Welcome",
+                        h3: "Walk in as a guest.<br /><em>Leave feeling known.</em>",
+                        p: "Park free right outside Millar Avenue, meet warm greeters at the entrance, and settle in at your own pace.",
+                    },
+                    worship: {
+                        tag: "9:00 AM · Worship & Word",
+                        h3: "Vibrant praise.<br /><em>Grounded scripture.</em>",
+                        p: "Lift your voice in joyful worship, pray together, and hear practical biblical teaching that equips you for Monday.",
+                    },
+                    fellowship: {
+                        tag: "11:00 AM · Community & Fellowship",
+                        h3: "Stay after service.<br /><em>Find real friendship.</em>",
+                        p: "Meet Pastors Reuben & Toyin, connect with Saskatoon families, and discover a ministry circle that fits your season.",
+                    },
+                };
+                const sContent = sundayTile.querySelector<HTMLElement>(".cs-tile__content");
+                const sTag = sundayTile.querySelector<HTMLElement>("[data-sunday-tag]");
+                const sH3 = sundayTile.querySelector<HTMLElement>("[data-sunday-h3]");
+                const sP = sundayTile.querySelector<HTMLElement>("[data-sunday-p]");
+                const btns = [...scrubber.querySelectorAll<HTMLButtonElement>("[data-moment-btn]")];
+
+                btns.forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const key = btn.dataset.momentBtn ?? "arrive";
+                        const m = MOMENTS[key];
+                        if (!m || sundayTile.dataset.moment === key) return;
+                        sundayTile.dataset.moment = key;
+                        btns.forEach((b) => {
+                            const active = b === btn;
+                            b.classList.toggle("is-active", active);
+                            b.setAttribute("aria-selected", String(active));
+                        });
+                        if (sTag) sTag.textContent = m.tag;
+                        if (sH3) sH3.innerHTML = m.h3;
+                        if (sP) sP.textContent = m.p;
+                        if (sContent && !isPaused() && typeof sContent.animate === "function") {
+                            sContent.animate(
+                                [
+                                    { opacity: 0.45, transform: "translate3d(0, 8px, 0)" },
+                                    { opacity: 1, transform: "translate3d(0, 0, 0)" },
+                                ],
+                                { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+                            );
+                        }
+                    });
                 });
             }
 
-            // Desktop dropdowns. Hover alone is unreachable on a touchscreen, so the
-            // triggers are buttons that toggle on click; :hover stays as an
-            // enhancement for fine pointers only (see global.css).
-            const triggers = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-menu-trigger]"));
+            // =========================================================================
+            // 5. Split-Flap Saskatoon Countdown + Live Orbital Week Progress Arc
+            // =========================================================================
+            const clockRoot = document.querySelector<HTMLElement>("[data-live-clock]");
+            if (clockRoot) {
+                const daysEl = clockRoot.querySelector<HTMLElement>("[data-clock-days]");
+                const hoursEl = clockRoot.querySelector<HTMLElement>("[data-clock-hours]");
+                const minsEl = clockRoot.querySelector<HTMLElement>("[data-clock-mins]");
+                const secsEl = clockRoot.querySelector<HTMLElement>("[data-clock-secs]");
+                const weekArc = document.querySelector<SVGCircleElement>("[data-week-arc]");
+                const weekPct = document.querySelector<HTMLElement>("[data-week-pct]");
 
-            const closeMenus = (except?: Element) => {
-                triggers.forEach((trigger) => {
-                    const parent = trigger.parentElement;
-                    if (!parent || parent === except || parent.contains(except ?? null)) return;
-                    parent.removeAttribute("data-open");
-                    trigger.setAttribute("aria-expanded", "false");
+                const updateClock = () => {
+                    const nowUtc = Date.now();
+                    const cstMs = nowUtc - 6 * 3600 * 1000;
+                    const cst = new Date(cstMs);
+                    const day = cst.getUTCDay();
+                    let daysToSun = (7 - day) % 7;
+                    if (day === 0 && (cst.getUTCHours() > 9 || (cst.getUTCHours() === 9 && cst.getUTCMinutes() > 0))) {
+                        daysToSun = 7;
+                    }
+                    const targetCst = Date.UTC(
+                        cst.getUTCFullYear(),
+                        cst.getUTCMonth(),
+                        cst.getUTCDate() + daysToSun,
+                        9,
+                        0,
+                        0,
+                    );
+                    const diff = Math.max(0, Math.floor((targetCst - cstMs) / 1000));
+                    const d = Math.floor(diff / 86400);
+                    const h = Math.floor((diff % 86400) / 3600);
+                    const m = Math.floor((diff % 3600) / 60);
+                    const s = diff % 60;
+                    if (daysEl) daysEl.textContent = String(d).padStart(2, "0");
+                    if (hoursEl) hoursEl.textContent = String(h).padStart(2, "0");
+                    if (minsEl) minsEl.textContent = String(m).padStart(2, "0");
+                    if (secsEl) secsEl.textContent = String(s).padStart(2, "0");
+
+                    const weekSecs = 7 * 86400;
+                    const elapsedPct = Math.max(0.05, Math.min(1, 1 - diff / weekSecs));
+                    if (weekArc) weekArc.style.strokeDashoffset = (94.2 * (1 - elapsedPct)).toFixed(1);
+                    if (weekPct) weekPct.textContent = `${Math.round(elapsedPct * 100)}%`;
+                };
+                updateClock();
+                window.setInterval(updateClock, 1000);
+            }
+
+            // =========================================================================
+            // 6. Universal Sliding-Pill Segmented Track Engine
+            // =========================================================================
+            const initSlidingTrack = (track: HTMLElement, onSelect: (btn: HTMLButtonElement) => void) => {
+                const slider = track.querySelector<HTMLElement>(".cs-seg-slider");
+                const btns = [...track.querySelectorAll<HTMLButtonElement>(".cs-seg-btn")];
+                if (!slider || btns.length === 0) return;
+
+                const placeSlider = (activeBtn: HTMLButtonElement) => {
+                    slider.style.width = `${activeBtn.offsetWidth}px`;
+                    slider.style.transform = `translate3d(${activeBtn.offsetLeft}px, 0, 0)`;
+                };
+
+                const syncActive = () => {
+                    const current = btns.find((b) => b.classList.contains("is-active")) ?? btns[0];
+                    if (current) placeSlider(current);
+                };
+
+                btns.forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        btns.forEach((b) => {
+                            const active = b === btn;
+                            b.classList.toggle("is-active", active);
+                            b.setAttribute("aria-selected", String(active));
+                        });
+                        placeSlider(btn);
+                        if (track.scrollWidth > track.clientWidth + 2) {
+                            btn.scrollIntoView({ behavior: isPaused() ? "auto" : "smooth", inline: "center", block: "nearest" });
+                        }
+                        onSelect(btn);
+                    });
                 });
+
+                const syncScrollFade = () => {
+                    const overflow = track.scrollWidth > track.clientWidth + 4;
+                    track.classList.toggle("is-scrollable", overflow);
+                    if (overflow) {
+                        track.classList.toggle("is-scrolled-end", track.scrollLeft + track.clientWidth >= track.scrollWidth - 4);
+                    } else {
+                        track.classList.remove("is-scrolled-end");
+                    }
+                };
+
+                syncActive();
+                syncScrollFade();
+                track.addEventListener("scroll", syncScrollFade, { passive: true });
+                window.addEventListener(
+                    "resize",
+                    () => {
+                        syncActive();
+                        syncScrollFade();
+                    },
+                    { passive: true },
+                );
+                if ("fonts" in document) {
+                    document.fonts.ready.then(() => {
+                        syncActive();
+                        syncScrollFade();
+                    });
+                }
             };
 
-            triggers.forEach((trigger) => {
-                trigger.addEventListener("click", (event) => {
-                    event.stopPropagation();
-                    const parent = trigger.parentElement;
-                    if (!parent) return;
-                    const open = !parent.hasAttribute("data-open");
-                    closeMenus(open ? parent : undefined);
-                    parent.toggleAttribute("data-open", open);
-                    trigger.setAttribute("aria-expanded", String(open));
+            // 6a. First Visit Quick-Tabs
+            const visitTabsRoot = document.querySelector<HTMLElement>("[data-visit-tabs]");
+            const visitTrack = visitTabsRoot?.querySelector<HTMLElement>("[data-seg-track]");
+            if (visitTabsRoot && visitTrack) {
+                const panels = [...visitTabsRoot.querySelectorAll<HTMLElement>("[data-visit-panel]")];
+                initSlidingTrack(visitTrack, (btn) => {
+                    const id = btn.dataset.visitTab;
+                    panels.forEach((p) => {
+                        const show = p.dataset.visitPanel === id;
+                        p.hidden = !show;
+                        p.classList.toggle("is-active", show);
+                    });
+                });
+            }
+
+            // 6b. Pastors Welcome / Purpose·Power·Praise Toggle
+            const pastorTabsRoot = document.querySelector<HTMLElement>("[data-pastor-tabs]");
+            const pastorTrack = pastorTabsRoot?.querySelector<HTMLElement>("[data-seg-track]");
+            if (pastorTabsRoot && pastorTrack) {
+                const panels = [...pastorTabsRoot.querySelectorAll<HTMLElement>("[data-pastor-panel]")];
+                initSlidingTrack(pastorTrack, (btn) => {
+                    const id = btn.dataset.pastorTab;
+                    panels.forEach((p) => {
+                        p.hidden = p.dataset.pastorPanel !== id;
+                    });
+                });
+            }
+
+            // 6c. Sermon Series Filter
+            const seriesFilter = document.querySelector<HTMLElement>("[data-series-filter]");
+            const sermonGrid = document.querySelector<HTMLElement>("[data-sermon-grid]");
+            if (seriesFilter && sermonGrid) {
+                const cards = [...sermonGrid.querySelectorAll<HTMLElement>(".cs-sermon-card")];
+                initSlidingTrack(seriesFilter, (btn) => {
+                    const seriesName = btn.dataset.seriesBtn ?? "All";
+                    cards.forEach((card) => {
+                        const show = seriesName === "All" || card.dataset.series === seriesName;
+                        card.hidden = !show;
+                        if (show) card.classList.add("is-visible");
+                    });
+                });
+            }
+
+            // 6d. Gatherings Category Filter
+            const eventFilter = document.querySelector<HTMLElement>("[data-event-filter]");
+            const eventList = document.querySelector<HTMLElement>("[data-event-list]");
+            if (eventFilter && eventList) {
+                const rows = [...eventList.querySelectorAll<HTMLElement>(".cs-timeline-row")];
+                initSlidingTrack(eventFilter, (btn) => {
+                    const cat = btn.dataset.eventCat ?? "All";
+                    rows.forEach((row) => {
+                        const show = cat === "All" || row.dataset.cat === cat;
+                        row.hidden = !show;
+                        if (show) row.classList.add("is-visible");
+                    });
+                });
+            }
+
+            // =========================================================================
+            // 7. Interactive Tap-to-Pray Water-Ripple Canvas (On-Demand rAF)
+            // =========================================================================
+            const prayerTile = document.querySelector<HTMLElement>("[data-prayer-tile]");
+            const prayCanvas = prayerTile?.querySelector<HTMLCanvasElement>("[data-prayer-canvas]");
+            const prayCountEl = prayerTile?.querySelector<HTMLElement>("[data-pray-count]");
+            const tapPrayBtn = prayerTile?.querySelector<HTMLButtonElement>("[data-tap-pray]");
+            if (prayerTile && prayCanvas) {
+                const pCtx = prayCanvas.getContext("2d");
+                let pw = 0;
+                let ph = 0;
+                let prayCount = 14;
+                let rippleRaf = 0;
+                const ripples: Array<{ x: number; y: number; r: number; maxR: number; a: number }> = [];
+
+                const resizePray = () => {
+                    const r = prayCanvas.getBoundingClientRect();
+                    const dpr = canvasDpr();
+                    pw = r.width;
+                    ph = r.height;
+                    prayCanvas.width = Math.max(1, Math.floor(pw * dpr));
+                    prayCanvas.height = Math.max(1, Math.floor(ph * dpr));
+                    pCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+                };
+                resizePray();
+                window.addEventListener("resize", resizePray, { passive: true });
+
+                const drawRipples = () => {
+                    rippleRaf = 0;
+                    if (!pCtx || pw <= 0 || ph <= 0) return;
+                    pCtx.clearRect(0, 0, pw, ph);
+                    for (let i = ripples.length - 1; i >= 0; i--) {
+                        const rp = ripples[i];
+                        rp.r += 3.2;
+                        rp.a *= 0.958;
+                        if (rp.a < 0.015 || rp.r > rp.maxR) {
+                            ripples.splice(i, 1);
+                            continue;
+                        }
+                        pCtx.strokeStyle = `rgba(247, 195, 92, ${rp.a.toFixed(3)})`;
+                        pCtx.lineWidth = 2;
+                        pCtx.beginPath();
+                        pCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+                        pCtx.stroke();
+                    }
+                    if (ripples.length > 0 && !isPaused()) {
+                        rippleRaf = requestAnimationFrame(drawRipples);
+                    } else {
+                        pCtx.clearRect(0, 0, pw, ph);
+                    }
+                };
+
+                const spawnRipple = (x: number, y: number) => {
+                    if (isPaused()) return;
+                    if (pw === 0 || ph === 0) resizePray();
+                    ripples.push({ x, y, r: 6, maxR: Math.max(pw, ph) * 0.58, a: 0.72 });
+                    ripples.push({ x, y, r: 2, maxR: Math.max(pw, ph) * 0.36, a: 0.45 });
+                    if (!rippleRaf) rippleRaf = requestAnimationFrame(drawRipples);
+                };
+
+                tapPrayBtn?.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    prayCount += 1;
+                    if (prayCountEl) prayCountEl.textContent = `${prayCount} praying today`;
+                    spawnRipple(pw * 0.5, ph * 0.52);
+                });
+
+                prayerTile.addEventListener("click", (e) => {
+                    const target = e.target as HTMLElement | null;
+                    if (target?.closest("a, button")) return;
+                    const rect = prayCanvas.getBoundingClientRect();
+                    spawnRipple(e.clientX - rect.left, e.clientY - rect.top);
+                });
+            }
+
+            // =========================================================================
+            // 8. Live Harmonic Audio Waveform Canvas (Visibility-Gated Featured Sermon)
+            // =========================================================================
+            const waveCanvas = document.querySelector<HTMLCanvasElement>("[data-wave-canvas]");
+            if (waveCanvas) {
+                const wCtx = waveCanvas.getContext("2d");
+                let ww = 0;
+                let wh = 0;
+                let waveVisible = false;
+                let waveRaf = 0;
+                let waveLastTime = 0;
+                const resizeWave = () => {
+                    const r = waveCanvas.getBoundingClientRect();
+                    const dpr = canvasDpr();
+                    ww = r.width;
+                    wh = r.height;
+                    waveCanvas.width = Math.max(1, Math.floor(ww * dpr));
+                    waveCanvas.height = Math.max(1, Math.floor(wh * dpr));
+                    wCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+                };
+
+                let wt = 0;
+                const drawWave = (now: number) => {
+                    waveRaf = 0;
+                    if (!wCtx || !waveVisible || document.hidden || isPaused() || ww <= 0 || wh <= 0) {
+                        waveLastTime = 0;
+                        return;
+                    }
+                    const dt = waveLastTime ? Math.min(0.05, (now - waveLastTime) / 1000) : 1 / 60;
+                    waveLastTime = now;
+                    wt += 0.032 * (dt * 60);
+                    wCtx.clearRect(0, 0, ww, wh);
+                    const layers = [
+                        { amp: 11, freq: 0.013, speed: 1, color: "rgba(247, 195, 92, 0.78)", width: 1.8 },
+                        { amp: 7, freq: 0.02, speed: -1.25, color: "rgba(255, 255, 255, 0.32)", width: 1.2 },
+                    ];
+                    for (const layer of layers) {
+                        wCtx.beginPath();
+                        for (let x = 0; x <= ww; x += 8) {
+                            const env = Math.sin((x / ww) * Math.PI);
+                            const y =
+                                wh * 0.56 +
+                                Math.sin(x * layer.freq + wt * layer.speed) * layer.amp * env +
+                                Math.cos(x * layer.freq * 1.9 - wt * 0.7) * (layer.amp * 0.35) * env;
+                            if (x === 0) wCtx.moveTo(x, y);
+                            else wCtx.lineTo(x, y);
+                        }
+                        wCtx.strokeStyle = layer.color;
+                        wCtx.lineWidth = layer.width;
+                        wCtx.stroke();
+                    }
+                    waveRaf = requestAnimationFrame(drawWave);
+                };
+
+                const syncWaveLoop = () => {
+                    if (waveVisible && !document.hidden && !isPaused()) {
+                        if (!waveRaf) {
+                            waveLastTime = 0;
+                            waveRaf = requestAnimationFrame(drawWave);
+                        }
+                    } else if (waveRaf) {
+                        cancelAnimationFrame(waveRaf);
+                        waveRaf = 0;
+                        waveLastTime = 0;
+                    }
+                };
+
+                if ("IntersectionObserver" in window) {
+                    new IntersectionObserver((entries) => {
+                        waveVisible = entries[0]?.isIntersecting ?? false;
+                        syncWaveLoop();
+                    }).observe(waveCanvas);
+                } else {
+                    waveVisible = true;
+                }
+                resizeWave();
+                window.addEventListener("resize", resizeWave, { passive: true });
+                document.addEventListener("visibilitychange", syncWaveLoop);
+                reducedMotion.addEventListener?.("change", syncWaveLoop);
+                syncWaveLoop();
+            }
+
+            // =========================================================================
+            // 9. Ambient-Mood Expanding Ministry Flex-Accordion
+            // =========================================================================
+            const ministriesSection = document.querySelector<HTMLElement>("#ministries");
+            const accordion = document.querySelector<HTMLElement>("[data-ministry-accordion]");
+            if (accordion) {
+                const panels = [...accordion.querySelectorAll<HTMLElement>("[data-acc-panel]")];
+                const activate = (target: HTMLElement) => {
+                    panels.forEach((p) => p.classList.toggle("is-expanded", p === target));
+                    if (ministriesSection && target.dataset.mood) {
+                        ministriesSection.dataset.mood = target.dataset.mood;
+                    }
+                };
+                panels.forEach((panel) => {
+                    panel.addEventListener("mouseenter", () => activate(panel));
+                    panel.addEventListener("focus", () => activate(panel));
+                    panel.addEventListener("click", () => activate(panel));
+                });
+            }
+
+            // =========================================================================
+            // 10. Real .ics Calendar Invite Generator (Events + Sunday Concierge)
+            // =========================================================================
+            const pad2 = (n: number) => String(n).padStart(2, "0");
+            const downloadICS = ({
+                title,
+                dateStr,
+                startTime,
+                location,
+                description,
+            }: {
+                title: string;
+                dateStr: string;
+                startTime: string;
+                location: string;
+                description: string;
+            }) => {
+                const [y, mo, d] = dateStr.split("-").map(Number);
+                const [hh, mm] = startTime.split(":").map(Number);
+                const startStamp = `${y}${pad2(mo)}${pad2(d)}T${pad2(hh)}${pad2(mm)}00`;
+                const endHour = (hh + 2) % 24;
+                const endStamp = `${y}${pad2(mo)}${pad2(d)}T${pad2(endHour)}${pad2(mm)}00`;
+                const ics = [
+                    "BEGIN:VCALENDAR",
+                    "VERSION:2.0",
+                    "PRODID:-//RCCG Cornerstone Assembly//Saskatoon//EN",
+                    "BEGIN:VEVENT",
+                    `DTSTART;TZID=America/Regina:${startStamp}`,
+                    `DTEND;TZID=America/Regina:${endStamp}`,
+                    `SUMMARY:${title} — RCCG Cornerstone Assembly`,
+                    `LOCATION:${location}`,
+                    `DESCRIPTION:${description.replace(/\n/g, "\\n")}`,
+                    "END:VEVENT",
+                    "END:VCALENDAR",
+                ].join("\r\n");
+
+                const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.ics`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            };
+
+            document.querySelectorAll<HTMLButtonElement>("[data-ics-title]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    downloadICS({
+                        title: btn.dataset.icsTitle ?? "Cornerstone Gathering",
+                        dateStr: btn.dataset.icsDate ?? "2026-08-09",
+                        startTime: btn.dataset.icsStart ?? "09:00",
+                        location: btn.dataset.icsLocation ?? "70-3904 Millar Avenue, Saskatoon, SK S7P 0B1",
+                        description: btn.dataset.icsDesc ?? "Join RCCG Cornerstone Assembly in Saskatoon.",
+                    });
                 });
             });
 
-            document.addEventListener("click", () => closeMenus());
-            document.addEventListener("keydown", (event) => {
-                if (event.key === "Escape") closeMenus();
+            // =========================================================================
+            // 11. Interactive 3-Step Sunday Visit Concierge Modal
+            // =========================================================================
+            const visitModal = document.querySelector<HTMLDialogElement>("#visit-modal");
+            if (visitModal) {
+                const itinTitle = visitModal.querySelector<HTMLElement>("[data-itin-title]");
+                const itinList = visitModal.querySelector<HTMLUListElement>("[data-itin-list]");
+                const choices = [...visitModal.querySelectorAll<HTMLButtonElement>("[data-party]")];
+
+                const ITINERARIES: Record<string, { title: string; items: string[] }> = {
+                    solo: {
+                        title: "Your personalized 9:00 AM Sunday plan",
+                        items: [
+                            "8:50 AM — Free parking right outside 70-3904 Millar Ave; warm welcome at the front doors.",
+                            "9:00 AM — Sit wherever feels comfortable for vibrant worship and practical Scripture teaching.",
+                            "11:00 AM — Stay a few minutes after service to say hello to Pastors Reuben & Toyin and meet the church family.",
+                        ],
+                    },
+                    couple: {
+                        title: "Your Sunday morning together at 9:00 AM",
+                        items: [
+                            "8:50 AM — Easy arrival off Circle Drive North with reserved guest-friendly seating.",
+                            "9:00 AM — Experience joyful worship, prayer, and an encouraging biblical message together.",
+                            "11:00 AM — Connect with other young adults, couples, and Saskatoon neighbors after service.",
+                        ],
+                    },
+                    family: {
+                        title: "Your family’s 9:00 AM Sunday plan",
+                        items: [
+                            "8:45 AM — Arrive 15 minutes early for quick, warm check-in at Cornerstone Kids & Youth.",
+                            "9:00 AM — Parents enjoy worship & teaching in the Main Auditorium while kids enjoy Bible discovery.",
+                            "11:00 AM — Reunite after service and meet other Saskatoon families over conversation.",
+                        ],
+                    },
+                };
+
+                const renderParty = (party: string) => {
+                    const plan = ITINERARIES[party] ?? ITINERARIES.solo;
+                    if (itinTitle) itinTitle.textContent = plan.title;
+                    if (itinList) {
+                        itinList.innerHTML = plan.items.map((line) => `<li>${line}</li>`).join("");
+                    }
+                    choices.forEach((c) => {
+                        const active = c.dataset.party === party;
+                        c.classList.toggle("is-active", active);
+                        c.setAttribute("aria-checked", String(active));
+                    });
+                };
+
+                renderParty("solo");
+                choices.forEach((c) => c.addEventListener("click", () => renderParty(c.dataset.party ?? "solo")));
+
+                document.querySelectorAll<HTMLElement>("[data-open-visit]").forEach((trigger) => {
+                    trigger.addEventListener("click", () => visitModal.showModal());
+                });
+
+                visitModal.querySelector("[data-visit-close]")?.addEventListener("click", () => visitModal.close());
+                visitModal.addEventListener("click", (e) => {
+                    if (e.target === visitModal) visitModal.close();
+                });
+
+                visitModal.querySelector("[data-visit-ics]")?.addEventListener("click", () => {
+                    const cstMs = Date.now() - 6 * 3600 * 1000;
+                    const cst = new Date(cstMs);
+                    const daysToSun = (7 - cst.getUTCDay()) % 7 || 7;
+                    const nextSun = new Date(Date.UTC(cst.getUTCFullYear(), cst.getUTCMonth(), cst.getUTCDate() + daysToSun));
+                    const dateStr = `${nextSun.getUTCFullYear()}-${pad2(nextSun.getUTCMonth() + 1)}-${pad2(nextSun.getUTCDate())}`;
+                    downloadICS({
+                        title: "First Sunday at Cornerstone Assembly",
+                        dateStr,
+                        startTime: "09:00",
+                        location: "70-3904 Millar Avenue, Saskatoon, SK S7P 0B1",
+                        description: "We cannot wait to welcome you this Sunday at 9:00 AM!",
+                    });
+                });
+            }
+
+            // =========================================================================
+            // 12. In-Page Sermon Cinema Theater Lightbox Modal
+            // =========================================================================
+            const sermonModal = document.querySelector<HTMLDialogElement>("#sermon-modal");
+            const modalIframe = sermonModal?.querySelector<HTMLIFrameElement>("[data-modal-iframe]");
+            const modalTitle = sermonModal?.querySelector<HTMLElement>("[data-modal-title]");
+            const modalMeta = sermonModal?.querySelector<HTMLElement>("[data-modal-meta]");
+            const modalLink = sermonModal?.querySelector<HTMLAnchorElement>("[data-modal-link]");
+            const modalPoints = sermonModal?.querySelector<HTMLUListElement>("[data-modal-points]");
+
+            if (sermonModal && modalIframe) {
+                document.querySelectorAll<HTMLButtonElement>("[data-open-sermon]").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const yt = btn.dataset.youtubeId;
+                        if (!yt) return;
+                        if (modalTitle) modalTitle.textContent = btn.dataset.sermonTitle ?? "Sunday Message";
+                        if (modalMeta) modalMeta.textContent = btn.dataset.sermonMeta ?? "";
+                        if (modalLink && btn.dataset.sermonHref) modalLink.href = btn.dataset.sermonHref;
+                        if (modalPoints) {
+                            let pts: string[] = [];
+                            try {
+                                pts = JSON.parse(btn.dataset.sermonPoints ?? "[]");
+                            } catch {
+                                pts = [];
+                            }
+                            modalPoints.innerHTML =
+                                pts.length > 0
+                                    ? pts.map((p) => `<li>${p}</li>`).join("")
+                                    : "<li>Watch the full message and reflect on God’s word this week.</li>";
+                        }
+                        modalIframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?autoplay=1&rel=0`;
+                        sermonModal.showModal();
+                    });
+                });
+                const closeModal = () => {
+                    modalIframe.src = "";
+                    sermonModal.close();
+                };
+                sermonModal.querySelector("[data-modal-close]")?.addEventListener("click", closeModal);
+                sermonModal.addEventListener("close", () => {
+                    modalIframe.src = "";
+                });
+                sermonModal.addEventListener("click", (e) => {
+                    if (e.target === sermonModal) closeModal();
+                });
+            }
+
+            // =========================================================================
+            // 13. Interactive 3D-Parallax Cathedral Light-Tunnel Canvas (Visibility-Gated)
+            // =========================================================================
+            const tunnelCanvas = document.querySelector<HTMLCanvasElement>("[data-tunnel-canvas]");
+            if (tunnelCanvas) {
+                const tCtx = tunnelCanvas.getContext("2d");
+                let tw = 0;
+                let th = 0;
+                let tunnelVisible = false;
+                let tunnelRaf = 0;
+                let tunnelLastTime = 0;
+                let txTarget = 0;
+                let tyTarget = 0;
+                let txSmooth = 0;
+                let tySmooth = 0;
+
+                const resizeTunnel = () => {
+                    const r = tunnelCanvas.getBoundingClientRect();
+                    const dpr = canvasDpr();
+                    tw = r.width;
+                    th = r.height;
+                    tunnelCanvas.width = Math.max(1, Math.floor(tw * dpr));
+                    tunnelCanvas.height = Math.max(1, Math.floor(th * dpr));
+                    tCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+                };
+
+                if (finePointer.matches) {
+                    const finaleStage = document.querySelector<HTMLElement>("#finale-stage");
+                    finaleStage?.addEventListener(
+                        "pointermove",
+                        (e) => {
+                            const r = finaleStage.getBoundingClientRect();
+                            txTarget = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 44;
+                            tyTarget = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 28;
+                        },
+                        { passive: true },
+                    );
+                }
+
+                let tt = 0;
+                const drawTunnel = (now: number) => {
+                    tunnelRaf = 0;
+                    if (!tCtx || !tunnelVisible || document.hidden || isPaused() || tw <= 0 || th <= 0) {
+                        tunnelLastTime = 0;
+                        return;
+                    }
+                    const dt = tunnelLastTime ? Math.min(0.05, (now - tunnelLastTime) / 1000) : 1 / 60;
+                    tunnelLastTime = now;
+                    const stepScale = dt * 60;
+                    tt += 0.004 * stepScale;
+                    txSmooth += (txTarget - txSmooth) * Math.min(1, 0.06 * stepScale);
+                    tySmooth += (tyTarget - tySmooth) * Math.min(1, 0.06 * stepScale);
+                    tCtx.clearRect(0, 0, tw, th);
+
+                    const ringCount = finePointer.matches ? 11 : 8;
+                    for (let i = 0; i < ringCount; i++) {
+                        const phase = (i / ringCount + tt) % 1;
+                        const rad = 40 + Math.pow(phase, 1.75) * Math.max(tw, th) * 0.65;
+                        const depth = 1 - phase;
+                        const cx = tw * 0.5 + txSmooth * depth;
+                        const cy = th * 0.5 + tySmooth * depth;
+                        const alpha = Math.sin(phase * Math.PI) * 0.24;
+
+                        tCtx.strokeStyle = `rgba(247, 195, 92, ${alpha.toFixed(3)})`;
+                        tCtx.lineWidth = 1.1;
+                        tCtx.beginPath();
+                        tCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+                        tCtx.stroke();
+                    }
+                    tunnelRaf = requestAnimationFrame(drawTunnel);
+                };
+
+                const syncTunnelLoop = () => {
+                    if (tunnelVisible && !document.hidden && !isPaused()) {
+                        if (!tunnelRaf) {
+                            tunnelLastTime = 0;
+                            tunnelRaf = requestAnimationFrame(drawTunnel);
+                        }
+                    } else if (tunnelRaf) {
+                        cancelAnimationFrame(tunnelRaf);
+                        tunnelRaf = 0;
+                        tunnelLastTime = 0;
+                    }
+                };
+
+                if ("IntersectionObserver" in window) {
+                    new IntersectionObserver((entries) => {
+                        tunnelVisible = entries[0]?.isIntersecting ?? false;
+                        syncTunnelLoop();
+                    }).observe(tunnelCanvas);
+                }
+                resizeTunnel();
+                window.addEventListener("resize", resizeTunnel, { passive: true });
+                document.addEventListener("visibilitychange", syncTunnelLoop);
+                reducedMotion.addEventListener?.("change", syncTunnelLoop);
+                syncTunnelLoop();
+            }
+
+            // =========================================================================
+            // 14. Smooth Progressive Scroll Entrances + Odometers + SVG Signature
+            // =========================================================================
+            const animatedEls = [...document.querySelectorAll<HTMLElement>("[data-animate]")];
+            if ("IntersectionObserver" in window && !isPaused()) {
+                const vhNow = window.innerHeight;
+                const revealEl = (el: HTMLElement) => {
+                    const rawDelay = Number(el.dataset.delay ?? 0);
+                    const effectiveDelay = mobileViewport.matches ? 0 : Math.min(rawDelay, 160);
+                    el.style.setProperty("--reveal-delay", `${effectiveDelay}ms`);
+                    el.classList.add("is-visible");
+                };
+
+                const animObserver = new IntersectionObserver(
+                    (entries) => {
+                        for (const entry of entries) {
+                            if (!entry.isIntersecting) continue;
+                            const el = entry.target as HTMLElement;
+                            revealEl(el);
+                            animObserver.unobserve(el);
+                        }
+                    },
+                    { threshold: 0.01, rootMargin: "0px 0px -3% 0px" },
+                );
+
+                for (const el of animatedEls) {
+                    const rect = el.getBoundingClientRect();
+                    if (rect.top < vhNow * 0.96) {
+                        el.style.setProperty("--reveal-delay", "0ms");
+                        el.classList.add("is-visible");
+                    } else {
+                        animObserver.observe(el);
+                    }
+                }
+
+                const countObserver = new IntersectionObserver(
+                    (entries) => {
+                        for (const entry of entries) {
+                            if (!entry.isIntersecting) continue;
+                            const el = entry.target as HTMLElement;
+                            const target = Number(el.dataset.countTo ?? 0);
+                            if (!isPaused() && target > 1) {
+                                const start = performance.now();
+                                const step = (now: number) => {
+                                    const t = Math.min(1, (now - start) / 480);
+                                    const eased = 1 - Math.pow(1 - t, 3);
+                                    el.textContent = String(Math.max(1, Math.round(1 + eased * (target - 1))));
+                                    if (t < 1) requestAnimationFrame(step);
+                                    else el.textContent = String(target);
+                                };
+                                requestAnimationFrame(step);
+                            }
+                            countObserver.unobserve(el);
+                        }
+                    },
+                    { threshold: 0.35 },
+                );
+                document.querySelectorAll<HTMLElement>("[data-count-to]").forEach((el) => countObserver.observe(el));
+
+                const swooshObserver = new IntersectionObserver(
+                    (entries) => {
+                        for (const entry of entries) {
+                            if (!entry.isIntersecting) continue;
+                            const path = entry.target.querySelector<SVGPathElement>("path");
+                            if (path && !isPaused() && typeof path.animate === "function") {
+                                const len = path.getTotalLength();
+                                path.style.strokeDasharray = `${len}`;
+                                path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], {
+                                    duration: 1100,
+                                    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                                    fill: "backwards",
+                                });
+                            }
+                            swooshObserver.unobserve(entry.target);
+                        }
+                    },
+                    { threshold: 0.25 },
+                );
+                document.querySelectorAll<SVGElement>("[data-swoosh]").forEach((svg) => swooshObserver.observe(svg));
+            } else {
+                animatedEls.forEach((el) => el.classList.add("is-visible"));
+            }
+
+            // =========================================================================
+            // 15. Magnetic Buttons, 3D Tilt, Specular Portrait Sheen & Spotlights
+            // =========================================================================
+            if (finePointer.matches) {
+                document.querySelectorAll<HTMLElement>("[data-magnetic]").forEach((el) => {
+                    el.addEventListener("mousemove", (e) => {
+                        if (isPaused()) return;
+                        const r = el.getBoundingClientRect();
+                        const dx = ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * 6;
+                        const dy = ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * 5;
+                        el.style.setProperty("--mx-mag", `${dx.toFixed(1)}px`);
+                        el.style.setProperty("--my-mag", `${dy.toFixed(1)}px`);
+                    });
+                    el.addEventListener("mouseleave", () => {
+                        el.style.setProperty("--mx-mag", "0px");
+                        el.style.setProperty("--my-mag", "0px");
+                    });
+                });
+
+                document.querySelectorAll<HTMLElement>("[data-tilt]").forEach((el) => {
+                    el.addEventListener("mousemove", (e) => {
+                        if (isPaused()) return;
+                        const r = el.getBoundingClientRect();
+                        const px = (e.clientX - r.left) / r.width;
+                        const py = (e.clientY - r.top) / r.height;
+                        el.style.setProperty("--rx", `${((0.5 - py) * 6).toFixed(2)}deg`);
+                        el.style.setProperty("--ry", `${((px - 0.5) * 7).toFixed(2)}deg`);
+                        if (el.hasAttribute("data-sheen")) {
+                            el.style.setProperty("--gx", `${(px * 100).toFixed(1)}%`);
+                            el.style.setProperty("--gy", `${(py * 100).toFixed(1)}%`);
+                        }
+                    });
+                    el.addEventListener("mouseleave", () => {
+                        el.style.setProperty("--rx", "0deg");
+                        el.style.setProperty("--ry", "0deg");
+                    });
+                });
+
+                document.querySelectorAll<HTMLElement>("[data-spotlight]").forEach((el) => {
+                    el.addEventListener("mousemove", (e) => {
+                        if (isPaused()) return;
+                        const r = el.getBoundingClientRect();
+                        el.style.setProperty("--sx", `${(e.clientX - r.left).toFixed(1)}px`);
+                        el.style.setProperty("--sy", `${(e.clientY - r.top).toFixed(1)}px`);
+                    });
+                });
+            }
+
+            // =========================================================================
+            // 16. Accessible Mobile Drawer
+            // =========================================================================
+            const drawer = document.querySelector<HTMLDialogElement>("#mobile-nav");
+            const openBtn = document.querySelector<HTMLButtonElement>("[data-nav-open]");
+            if (drawer && openBtn) {
+                openBtn.hidden = false;
+                openBtn.addEventListener("click", () => {
+                    drawer.showModal();
+                    openBtn.setAttribute("aria-expanded", "true");
+                    document.body.classList.add("nav-open");
+                });
+                drawer.querySelector("[data-nav-close]")?.addEventListener("click", () => drawer.close());
+                drawer.addEventListener("click", (e) => {
+                    if (e.target === drawer) drawer.close();
+                });
+                drawer.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => drawer.close()));
+                drawer.addEventListener("close", () => {
+                    openBtn.setAttribute("aria-expanded", "false");
+                    document.body.classList.remove("nav-open");
+                    openBtn.focus();
+                });
+                window.matchMedia("(min-width: 72rem)").addEventListener("change", (ev) => {
+                    if (ev.matches && drawer.open) drawer.close();
+                });
+            }
+
+            // =========================================================================
+            // 17. Touch-Safe Map Scroll Guard (Prevents Scroll Hijack on Mobile)
+            // =========================================================================
+            document.querySelectorAll<HTMLElement>("[data-map-stage]").forEach((stage) => {
+                const guard = stage.querySelector<HTMLButtonElement>("[data-map-guard]");
+                if (!guard) return;
+                guard.addEventListener("click", () => {
+                    stage.classList.add("is-interactive");
+                    guard.hidden = true;
+                });
             });
         </script>
-	</body>
+    </body>
 </html>
