@@ -1,332 +1,530 @@
-const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const finePointer = window.matchMedia("(pointer: fine) and (hover: hover)");
 
-const splitHeadingIntoWords = (heading: HTMLElement) => {
-    if (heading.dataset.motionWords) return;
+const initThirdEyeMotion = () => {
+    if (document.documentElement.dataset.weMotionInit) return;
+    document.documentElement.dataset.weMotionInit = "true";
 
-    const accessibleLabel = heading.textContent?.replace(/\s+/g, " ").trim();
-    if (accessibleLabel) heading.setAttribute("aria-label", accessibleLabel);
+    const nav = document.querySelector<HTMLElement>("[data-site-nav]");
+    const scrubContainers = Array.from(document.querySelectorAll<HTMLElement>("[data-scroll-words]"));
+    const revealEls = Array.from(document.querySelectorAll<HTMLElement>("[data-animate]"));
+    const perspectiveStages = Array.from(document.querySelectorAll<HTMLElement>("[data-stage-3d]"));
 
-    const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
-    const textNodes: Text[] = [];
-    while (walker.nextNode()) textNodes.push(walker.currentNode as Text);
-
-    let wordIndex = 0;
-    textNodes.forEach((textNode) => {
-        const fragment = document.createDocumentFragment();
-        (textNode.textContent ?? "").split(/(\s+)/).forEach((part) => {
-            if (!part || /^\s+$/.test(part)) {
-                fragment.append(part);
-                return;
-            }
-
-            const mask = document.createElement("span");
-            const word = document.createElement("span");
-            mask.className = "motion-word-mask";
-            word.className = "motion-word";
-            word.textContent = part;
-            word.setAttribute("aria-hidden", "true");
-            word.style.setProperty("--motion-word-delay", `${Math.min(wordIndex, 12) * 42}ms`);
-            mask.append(word);
-            fragment.append(mask);
-            wordIndex += 1;
-        });
-        textNode.replaceWith(fragment);
-    });
-
-    heading.dataset.motionWords = "";
-};
-
-const reveal = (element: Element, kind = "up") => {
-    if (!(element instanceof HTMLElement) || element.dataset.reveal) return;
-    element.dataset.reveal = kind;
-};
-
-const revealChildren = (selector: string, kind = "up") => {
-    document.querySelectorAll<HTMLElement>(selector).forEach((container) => {
-        Array.from(container.children).forEach((child, index) => {
-            reveal(child, kind);
-            if (child instanceof HTMLElement) {
-                child.style.setProperty("--motion-delay", `${Math.min(index, 6) * 75}ms`);
-            }
-        });
-    });
-};
-
-const initialiseMotion = () => {
-    if (document.documentElement.dataset.motionInitialised) return;
-    document.documentElement.dataset.motionInitialised = "true";
-
-    const nav = document.querySelector<HTMLElement>("body > nav");
-    nav?.setAttribute("data-motion-nav", "");
-
-    const introTargets = document.querySelectorAll<HTMLElement>([
-        ".cew-cinematic-hero__content > *",
-        ".conference-archive-hero__content > *",
-        ".conference-cinema-hero__content > *",
-        ".cew-contact__hero > div:not([aria-hidden])",
-        ".cew-newsletters__masthead > *",
-    ].join(","));
-
-    introTargets.forEach((element, index) => {
-        element.dataset.motionIntro = "";
-        element.dataset.motionKind = element.matches("h1, h2") ? "headline" : "up";
-        element.style.setProperty("--motion-delay", `${Math.min(index, 5) * 95}ms`);
-        if (element.closest(".cew-cinematic-hero, .conference-archive-hero, .conference-cinema-hero")) {
-            element.dataset.motionHeroCopy = "";
-        }
-    });
-
-    [
-        ".cew-editorial__intro",
-        ".woman-excel-host__copy",
-        ".cew-story-grid__copy",
-        ".cew-mission__heading",
-        ".cew-scripture__inner",
-        ".cew-conference-feature__card",
-        ".cew-join__inner",
-        ".conference-archive-intro",
-        ".conference-section-heading",
-        ".conference-story__intro",
-        ".conference-story__copy",
-        ".conference-year-intro__copy",
-        ".conference-gallery__heading",
-        ".conference-speakers__heading",
-        ".conference-recap__copy",
-        ".conference-mailing__inner",
-        ".cew-newsletters__latest-copy",
-        ".cew-newsletters__archive > header",
-        ".cew-newsletter-article__copy",
-        ".cew-newsletter-article__body",
-        ".cew-contact__body > div",
-        ".cew-contact__body > aside",
-    ].forEach((selector) => revealChildren(selector));
-
-    [
-        ".cew-pillar-list",
-        ".conference-year-list",
-        ".conference-schedule__list",
-        ".conference-programme__grid",
-        ".conference-gallery__grid",
-        ".conference-recap__media",
-        ".cew-newsletters__archive > ol",
-    ].forEach((selector) => revealChildren(selector));
-
-    document.querySelectorAll<HTMLElement>([
-        ".cew-story-grid__main",
-        ".woman-excel-host__portrait",
-        ".cew-story-grid__small",
-        ".cew-conference-feature__media",
-        ".conference-story__grid figure",
-        ".conference-year-intro__media",
-        ".cew-newsletters__cover",
-        ".cew-newsletter-article__cover",
-    ].join(",")).forEach((element) => reveal(element, "image"));
-
-    const kineticHeadlines = document.querySelectorAll<HTMLElement>("main h1, main h2");
-    kineticHeadlines.forEach((heading, index) => {
-        if (!heading.dataset.reveal && !heading.dataset.motionIntro) reveal(heading);
-        splitHeadingIntoWords(heading);
-        heading.dataset.motionKinetic = "";
-        heading.style.setProperty("--motion-kinetic-direction", index % 2 === 0 ? "1" : "-1");
-    });
-
-    const parallaxMedia = document.querySelectorAll<HTMLElement>([
-        ".cew-story-grid figure",
-        ".cew-conference-feature__media",
-        ".conference-story__grid figure",
-        ".conference-year-intro__media",
-        ".conference-programme figure",
-        ".conference-recap__media li",
-        ".cew-newsletters__cover",
-        ".cew-newsletters__archive-cover",
-        ".cew-newsletter-article__cover",
-    ].join(","));
-    parallaxMedia.forEach((element) => element.setAttribute("data-motion-parallax", ""));
-
-    const motionCards = document.querySelectorAll<HTMLElement>(
-        ".cew-newsletters__archive li",
-    );
-    motionCards.forEach((element, index) => {
-        element.dataset.motionCard = "";
-        element.style.setProperty("--motion-card-rotation", `${(index % 2 === 0 ? -1 : 1) * (1.1 + (index % 3) * 0.45)}deg`);
-    });
-
-    const revealTargets = document.querySelectorAll<HTMLElement>("[data-reveal]");
+    // 1. Scroll Reveal Observer (unclipped containers only — reliable in every browser)
     if (reducedMotion.matches || !("IntersectionObserver" in window)) {
-        revealTargets.forEach((element) => element.classList.add("is-visible"));
+        revealEls.forEach((el) => el.classList.add("is-in"));
     } else {
-        const observer = new IntersectionObserver((entries) => {
+        const io = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {
                 if (!entry.isIntersecting) return;
-                entry.target.classList.add("is-visible");
-                observer.unobserve(entry.target);
+                const el = entry.target as HTMLElement;
+                const delay = Number(el.dataset.delay ?? 0);
+                if (delay > 0) el.style.transitionDelay = `${delay}ms`;
+                el.classList.add("is-in");
+                io.unobserve(el);
             });
-        }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+        }, { threshold: 0.08, rootMargin: "0px 0px -4% 0px" });
 
-        revealTargets.forEach((element) => {
-            if (element.dataset.reveal === "image") {
-                element.classList.add("is-visible");
-            } else {
-                observer.observe(element);
+        revealEls.forEach((el) => io.observe(el));
+    }
+
+    // 2. Hero Kinetic Word Cycler (Called to excel. / bloom. / lead. / rise.)
+    const cycler = document.querySelector<HTMLElement>("[data-word-cycler]");
+    if (cycler && !reducedMotion.matches) {
+        const items = Array.from(cycler.querySelectorAll<HTMLElement>(".we-word-slot__item"));
+        if (items.length > 1) {
+            let idx = 0;
+            window.setInterval(() => {
+                const prev = items[idx];
+                idx = (idx + 1) % items.length;
+                const next = items[idx];
+                prev.classList.remove("is-active");
+                prev.classList.add("is-leaving");
+                next.classList.remove("is-leaving");
+                next.classList.add("is-active");
+                window.setTimeout(() => prev.classList.remove("is-leaving"), 620);
+            }, 3400);
+        }
+    }
+
+    // 3. Zero-Thrash Scroll Progress + Word-by-Word Lit Manifesto + Desktop 3D Stage
+    const progressEl = document.querySelector<HTMLElement>(".we-progress");
+    const isMobileViewport = () => window.innerWidth <= 900;
+    let cachedVh = Math.max(window.innerHeight, 1);
+    let cachedMaxScroll = Math.max(document.documentElement.scrollHeight - cachedVh, 1);
+    let isScrolling = false;
+    let scrollIdleTimer = 0;
+    let lastScrolledState = false;
+
+    const scrubMeta = scrubContainers.map((box) => ({
+        box,
+        words: Array.from(box.querySelectorAll<HTMLElement>(".we-scrub-word")),
+        prevLit: -1,
+    }));
+
+    const measureDoc = () => {
+        cachedVh = Math.max(window.innerHeight, 1);
+        cachedMaxScroll = Math.max(document.documentElement.scrollHeight - cachedVh, 1);
+    };
+
+    let rafId = 0;
+    const onScroll = () => {
+        rafId = 0;
+        const y = window.scrollY;
+        const p = clamp(y / cachedMaxScroll);
+
+        if (progressEl) {
+            progressEl.style.transform = `scaleX(${p.toFixed(4)})`;
+        }
+
+        const scrolled = y > 24;
+        if (nav && scrolled !== lastScrolledState) {
+            lastScrolledState = scrolled;
+            nav.classList.toggle("is-scrolled", scrolled);
+        }
+
+        for (const item of scrubMeta) {
+            if (!item.words.length) continue;
+            const rect = item.box.getBoundingClientRect();
+            if (rect.bottom < -80 || rect.top > cachedVh + 80) continue;
+            const progress = reducedMotion.matches
+                ? 1
+                : clamp((cachedVh * 0.9 - rect.top) / (cachedVh * 0.62), 0.2, 1);
+            const litCount = Math.ceil(progress * item.words.length);
+            if (litCount !== item.prevLit) {
+                item.prevLit = litCount;
+                for (let i = 0; i < item.words.length; i++) {
+                    item.words[i].classList.toggle("is-lit", i < litCount);
+                }
+            }
+        }
+
+        if (!reducedMotion.matches && !isMobileViewport()) {
+            for (const stage of perspectiveStages) {
+                const rect = stage.getBoundingClientRect();
+                if (rect.bottom < -120 || rect.top > cachedVh + 120) continue;
+                const center = (rect.top + rect.height * 0.5 - cachedVh * 0.5) / cachedVh;
+                stage.style.setProperty("--sp", clamp(center, -1, 1).toFixed(3));
+            }
+        }
+    };
+
+    const scheduleScroll = () => {
+        if (isMobileViewport()) {
+            isScrolling = true;
+            window.clearTimeout(scrollIdleTimer);
+            scrollIdleTimer = window.setTimeout(() => { isScrolling = false; }, 140);
+        }
+        if (!rafId) rafId = requestAnimationFrame(onScroll);
+    };
+    window.addEventListener("scroll", scheduleScroll, { passive: true });
+    window.addEventListener("resize", () => { measureDoc(); scheduleScroll(); }, { passive: true });
+    window.addEventListener("load", measureDoc, { once: true });
+    measureDoc();
+    onScroll();
+
+    // 4. Universal Sliding-Pill Segmented Track Engine
+    const initSlidingTrack = (track: HTMLElement, onSelect: (btn: HTMLButtonElement) => void) => {
+        const slider = track.querySelector<HTMLElement>(".we-seg-slider");
+        const btns = Array.from(track.querySelectorAll<HTMLButtonElement>(".we-seg-btn"));
+        if (!slider || btns.length === 0) return;
+
+        const place = (active: HTMLButtonElement) => {
+            slider.style.width = `${active.offsetWidth}px`;
+            slider.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
+        };
+
+        const sync = () => {
+            const active = btns.find((b) => b.classList.contains("is-active")) ?? btns[0];
+            if (active) place(active);
+        };
+
+        btns.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                btns.forEach((b) => {
+                    const isActive = b === btn;
+                    b.classList.toggle("is-active", isActive);
+                    b.setAttribute("aria-selected", String(isActive));
+                });
+                place(btn);
+                onSelect(btn);
+            });
+        });
+
+        sync();
+        window.addEventListener("resize", sync, { passive: true });
+        document.fonts?.ready.then(sync);
+    };
+
+    // 4a. Sisterhood Moment Scrubber (Worship / The Word / Fellowship)
+    const momentTile = document.querySelector<HTMLElement>("[data-moment-tile]");
+    const momentTrack = momentTile?.querySelector<HTMLElement>("[data-moment-track]");
+    if (momentTile && momentTrack) {
+        const MOMENTS: Record<string, { tag: string; h3: string; p: string; idx: number }> = {
+            worship: {
+                tag: "Worship",
+                h3: "Lifting our voices <em>together.</em>",
+                p: "Unrushed worship, prayer at the altar, and space to meet God together.",
+                idx: 0,
+            },
+            word: {
+                tag: "The Word",
+                h3: "Grounded in <em>Scripture.</em>",
+                p: "Honest biblical teaching, panel conversations, and table discussions built for everyday life.",
+                idx: 1,
+            },
+            fellowship: {
+                tag: "Fellowship",
+                h3: "Real friendship across <em>every season.</em>",
+                p: "Shared meals, encouragement, and sisters who walk with you long after Sunday ends.",
+                idx: 2,
+            },
+        };
+        const imgs = Array.from(momentTile.querySelectorAll<HTMLImageElement>("[data-moment-img]"));
+        const tagEl = momentTile.querySelector<HTMLElement>("[data-moment-tag]");
+        const h3El = momentTile.querySelector<HTMLElement>("[data-moment-h3]");
+        const pEl = momentTile.querySelector<HTMLElement>("[data-moment-p]");
+
+        initSlidingTrack(momentTrack, (btn) => {
+            const key = btn.dataset.momentKey ?? "worship";
+            const m = MOMENTS[key];
+            if (!m) return;
+            imgs.forEach((img, i) => img.classList.toggle("is-active", i === m.idx));
+            if (tagEl) tagEl.textContent = m.tag;
+            if (h3El) h3El.innerHTML = m.h3;
+            if (pEl) pEl.textContent = m.p;
+        });
+    }
+
+    // 4b. 2026 Conference Cinema Stage Switcher (Balance Living style)
+    const cinemaRoot = document.querySelector<HTMLElement>("[data-cinema-stage]");
+    const cinemaTrack = cinemaRoot?.querySelector<HTMLElement>("[data-cinema-track]");
+    if (cinemaRoot && cinemaTrack) {
+        const layers = Array.from(cinemaRoot.querySelectorAll<HTMLElement>("[data-cinema-layer]"));
+        const captionEl = cinemaRoot.querySelector<HTMLElement>("[data-cinema-caption]");
+        const CAPTIONS = [
+            "01 · Rooted in the Word — Day One Panel Conversation",
+            "02 · Worshipping Together — Day Two Stage Ministration",
+            "03 · Room for One Another — Fellowship Around the Table",
+        ];
+
+        initSlidingTrack(cinemaTrack, (btn) => {
+            const idx = Number(btn.dataset.cinemaIdx ?? 0);
+            layers.forEach((layer, i) => layer.classList.toggle("is-on", i === idx));
+            if (captionEl && CAPTIONS[idx]) captionEl.textContent = CAPTIONS[idx];
+        });
+    }
+
+    // 4c. Conference 2025 Schedule Day Filter
+    const schedTrack = document.querySelector<HTMLElement>("[data-schedule-filter]");
+    const schedList = document.querySelector<HTMLElement>("[data-schedule-list]");
+    if (schedTrack && schedList) {
+        const rows = Array.from(schedList.querySelectorAll<HTMLElement>("[data-schedule-day]"));
+        initSlidingTrack(schedTrack, (btn) => {
+            const day = btn.dataset.dayFilter ?? "All";
+            rows.forEach((row) => {
+                row.hidden = !(day === "All" || row.dataset.scheduleDay === day);
+            });
+        });
+    }
+
+    // 5. Tap-to-Pray Rose-Orchid Ripple Canvas (0% GPU/CPU when idle!)
+    const prayerTile = document.querySelector<HTMLElement>("[data-prayer-tile]");
+    const prayCanvas = prayerTile?.querySelector<HTMLCanvasElement>("[data-prayer-canvas]");
+    const prayCountEl = prayerTile?.querySelector<HTMLElement>("[data-pray-count]");
+    const tapPrayBtn = prayerTile?.querySelector<HTMLButtonElement>("[data-tap-pray]");
+    if (prayerTile && prayCanvas && !reducedMotion.matches) {
+        const ctx = prayCanvas.getContext("2d");
+        let pw = 0;
+        let ph = 0;
+        let taps = 0;
+        let prayRaf = 0;
+        const ripples: Array<{ x: number; y: number; r: number; maxR: number; a: number; hue: string }> = [];
+
+        const resize = () => {
+            const rect = prayCanvas.getBoundingClientRect();
+            const dpr = isMobileViewport() ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+            pw = rect.width;
+            ph = rect.height;
+            prayCanvas.width = Math.max(1, Math.floor(pw * dpr));
+            prayCanvas.height = Math.max(1, Math.floor(ph * dpr));
+            ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        resize();
+        window.addEventListener("resize", resize, { passive: true });
+
+        const draw = () => {
+            prayRaf = 0;
+            if (!ctx || pw <= 0 || ph <= 0) return;
+            ctx.clearRect(0, 0, pw, ph);
+            for (let i = ripples.length - 1; i >= 0; i--) {
+                const rp = ripples[i];
+                rp.r += 3.1;
+                rp.a *= 0.962;
+                if (rp.a < 0.015 || rp.r > rp.maxR) {
+                    ripples.splice(i, 1);
+                    continue;
+                }
+                ctx.strokeStyle = `rgba(${rp.hue}, ${rp.a.toFixed(3)})`;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            if (ripples.length > 0) {
+                prayRaf = requestAnimationFrame(draw);
+            }
+        };
+
+        const spawn = (x: number, y: number) => {
+            ripples.push({ x, y, r: 8, maxR: Math.max(pw, ph) * 0.62, a: 0.78, hue: "246, 196, 220" });
+            ripples.push({ x, y, r: 2, maxR: Math.max(pw, ph) * 0.42, a: 0.56, hue: "215, 55, 130" });
+            if (!prayRaf) prayRaf = requestAnimationFrame(draw);
+        };
+
+        tapPrayBtn?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            taps += 1;
+            if (prayCountEl) {
+                prayCountEl.hidden = false;
+                prayCountEl.textContent = taps === 1 ? "Praying with you" : `Amen · ${taps}`;
+            }
+            spawn(pw * 0.5, ph * 0.5);
+        });
+
+        prayerTile.addEventListener("click", (e) => {
+            if ((e.target as Element | null)?.closest("a, button")) return;
+            const rect = prayCanvas.getBoundingClientRect();
+            spawn(e.clientX - rect.left, e.clientY - rect.top);
+        });
+    }
+
+    // 6. Gentle Luminous Drifting Motes Canvas (stops rAF off-screen, pauses during mobile scroll)
+    const initMotesCanvas = (canvas: HTMLCanvasElement, count: number, palette: string[]) => {
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        let w = 0;
+        let h = 0;
+        let visible = true;
+        let motesRaf = 0;
+
+        const resize = () => {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = isMobileViewport() ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+            w = rect.width;
+            h = rect.height;
+            canvas.width = Math.max(1, Math.floor(w * dpr));
+            canvas.height = Math.max(1, Math.floor(h * dpr));
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        resize();
+        window.addEventListener("resize", resize, { passive: true });
+
+        const actualCount = isMobileViewport() ? Math.max(10, Math.round(count * 0.5)) : count;
+        const motes = Array.from({ length: actualCount }, () => ({
+            x: Math.random() * (w || 1200),
+            y: Math.random() * (h || 700),
+            r: 1.2 + Math.random() * 2.6,
+            vx: (Math.random() - 0.5) * 0.18,
+            vy: -0.12 - Math.random() * 0.24,
+            phase: Math.random() * Math.PI * 2,
+            color: palette[Math.floor(Math.random() * palette.length)],
+        }));
+
+        const tick = (t: number) => {
+            motesRaf = 0;
+            if (!visible) return;
+            if (!isScrolling && w > 0 && h > 0) {
+                ctx.clearRect(0, 0, w, h);
+                for (const m of motes) {
+                    m.x += m.vx + Math.sin(t * 0.0005 + m.phase) * 0.1;
+                    m.y += m.vy;
+                    if (m.y < -12) { m.y = h + 12; m.x = Math.random() * w; }
+                    if (m.x < -12) m.x = w + 12;
+                    if (m.x > w + 12) m.x = -12;
+                    const alpha = 0.22 + 0.32 * (0.5 + 0.5 * Math.sin(t * 0.0014 + m.phase));
+                    ctx.fillStyle = `rgba(${m.color}, ${alpha.toFixed(3)})`;
+                    ctx.beginPath();
+                    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            motesRaf = requestAnimationFrame(tick);
+        };
+
+        if ("IntersectionObserver" in window) {
+            const vis = new IntersectionObserver((entries) => {
+                visible = entries[0]?.isIntersecting ?? false;
+                if (visible && !motesRaf) motesRaf = requestAnimationFrame(tick);
+                else if (!visible && motesRaf) {
+                    cancelAnimationFrame(motesRaf);
+                    motesRaf = 0;
+                }
+            }, { threshold: 0.02 });
+            vis.observe(canvas);
+        } else {
+            motesRaf = requestAnimationFrame(tick);
+        }
+    };
+
+    if (!reducedMotion.matches) {
+        document.querySelectorAll<HTMLCanvasElement>("[data-hero-motes]").forEach((c) =>
+            initMotesCanvas(c, 26, ["246, 196, 220", "229, 216, 238", "255, 255, 255"]),
+        );
+        document.querySelectorAll<HTMLCanvasElement>("[data-finale-canvas]").forEach((c) =>
+            initMotesCanvas(c, 22, ["246, 196, 220", "215, 55, 130", "229, 216, 238"]),
+        );
+    }
+
+    // 7. Fine-Pointer Sea-Glass Spring Physics (Magnetic CTAs, 3D Tilt, Sheen & Spotlight)
+    if (!reducedMotion.matches) {
+        const makeSpring2D = (
+            stiffness: number,
+            damping: number,
+            onFrame: (x: number, y: number) => void,
+            onRest?: () => void,
+        ) => {
+            let x = 0, y = 0, vx = 0, vy = 0, tx = 0, ty = 0;
+            let raf = 0;
+            const step = () => {
+                vx = (vx + (tx - x) * stiffness) * damping;
+                vy = (vy + (ty - y) * stiffness) * damping;
+                x += vx;
+                y += vy;
+                if (
+                    Math.abs(tx - x) < 0.01 &&
+                    Math.abs(ty - y) < 0.01 &&
+                    Math.abs(vx) < 0.01 &&
+                    Math.abs(vy) < 0.01
+                ) {
+                    x = tx;
+                    y = ty;
+                    vx = 0;
+                    vy = 0;
+                    onFrame(x, y);
+                    raf = 0;
+                    if (tx === 0 && ty === 0) onRest?.();
+                    return;
+                }
+                onFrame(x, y);
+                raf = requestAnimationFrame(step);
+            };
+            return {
+                setTarget(nx: number, ny: number) {
+                    tx = nx;
+                    ty = ny;
+                    if (!raf) raf = requestAnimationFrame(step);
+                },
+            };
+        };
+
+        document.querySelectorAll<HTMLElement>("[data-magnetic]").forEach((el) => {
+            const spring = makeSpring2D(
+                0.17,
+                0.73,
+                (x, y) => {
+                    el.style.setProperty("--mx", `${x.toFixed(2)}px`);
+                    el.style.setProperty("--my", `${y.toFixed(2)}px`);
+                },
+                () => {
+                    el.style.removeProperty("--mx");
+                    el.style.removeProperty("--my");
+                },
+            );
+            el.addEventListener("pointermove", (e) => {
+                if (e.pointerType !== "mouse") return;
+                const r = el.getBoundingClientRect();
+                const x = (e.clientX - r.left) / r.width - 0.5;
+                const y = (e.clientY - r.top) / r.height - 0.5;
+                spring.setTarget(x * 8, y * 5.5);
+            });
+            el.addEventListener("pointerleave", () => {
+                spring.setTarget(0, 0);
+            });
+        });
+
+        document.querySelectorAll<HTMLElement>("[data-spotlight]").forEach((el) => {
+            el.addEventListener("pointermove", (e) => {
+                if (e.pointerType !== "mouse") return;
+                const r = el.getBoundingClientRect();
+                el.style.setProperty("--sx", `${(e.clientX - r.left).toFixed(1)}px`);
+                el.style.setProperty("--sy", `${(e.clientY - r.top).toFixed(1)}px`);
+            });
+        });
+
+        document.querySelectorAll<HTMLElement>("[data-tilt]").forEach((el) => {
+            const tiltSpring = makeSpring2D(
+                0.11,
+                0.78,
+                (rx, ry) => {
+                    el.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+                    el.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+                },
+            );
+            el.addEventListener("pointermove", (e) => {
+                if (e.pointerType !== "mouse") return;
+                const r = el.getBoundingClientRect();
+                const x = (e.clientX - r.left) / r.width - 0.5;
+                const y = (e.clientY - r.top) / r.height - 0.5;
+                tiltSpring.setTarget(y * -4.6, x * 5.2);
+                el.style.setProperty("--shx", `${((x + 0.5) * 100).toFixed(1)}%`);
+                el.style.setProperty("--shy", `${((y + 0.5) * 100).toFixed(1)}%`);
+            });
+            el.addEventListener("pointerleave", () => {
+                tiltSpring.setTarget(0, 0);
+            });
+        });
+    }
+
+    // 8. Homepage Reelwall & Gallery Lightbox Handler (works across all lightbox triggers)
+    document.querySelectorAll<HTMLElement>("[data-lightbox-group]").forEach((group) => {
+        const dialog = group.querySelector<HTMLDialogElement>("[data-gallery-dialog]");
+        const triggers = Array.from(group.querySelectorAll<HTMLButtonElement>("[data-gallery-open]"));
+        if (!dialog || triggers.length === 0) return;
+
+        const img = dialog.querySelector<HTMLImageElement>("[data-gallery-image]")!;
+        const desc = dialog.querySelector<HTMLElement>("[data-gallery-description]")!;
+        const countEl = dialog.querySelector<HTMLElement>("[data-gallery-count]")!;
+        let current = 0;
+        let opener: HTMLButtonElement | undefined;
+        let prevOverflow = "";
+
+        const show = (index: number) => {
+            current = (index + triggers.length) % triggers.length;
+            const btn = triggers[current];
+            img.src = btn.dataset.gallerySrc!;
+            img.alt = btn.dataset.galleryCaption || btn.querySelector("img")?.alt || "";
+            desc.textContent = btn.dataset.galleryCaption || "";
+            countEl.textContent = `${current + 1} / ${triggers.length}`;
+        };
+
+        triggers.forEach((btn, i) => btn.addEventListener("click", () => {
+            if (dialog.open) return;
+            opener = btn;
+            show(i);
+            prevOverflow = document.body.style.overflow;
+            document.body.style.overflow = "hidden";
+            dialog.showModal();
+        }));
+
+        dialog.querySelector("[data-gallery-close]")?.addEventListener("click", () => dialog.close());
+        dialog.querySelector("[data-gallery-previous]")?.addEventListener("click", () => show(current - 1));
+        dialog.querySelector("[data-gallery-next]")?.addEventListener("click", () => show(current + 1));
+        dialog.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                e.preventDefault();
+                show(current + (e.key === "ArrowLeft" ? -1 : 1));
             }
         });
-    }
-
-    document.documentElement.dataset.motionReady = "true";
-    window.setTimeout(() => requestAnimationFrame(() => {
-        nav?.classList.add("is-visible");
-        introTargets.forEach((element) => element.classList.add("is-visible"));
-    }), reducedMotion.matches ? 0 : 480);
-
-    if (reducedMotion.matches) return;
-
-    const heroes = document.querySelectorAll<HTMLElement>(
-        ".cew-cinematic-hero, .conference-archive-hero, .conference-cinema-hero",
-    );
-    const motionOrnaments = document.querySelectorAll<HTMLElement>(
-        ".cew-mission__ghost, .conference-recap__year",
-    );
-    let lastScrollY = window.scrollY;
-    let frame = 0;
-
-    const updateScrollMotion = () => {
-        frame = 0;
-        const viewportHeight = Math.max(window.innerHeight, 1);
-        const pageRange = Math.max(document.documentElement.scrollHeight - viewportHeight, 1);
-        const scrollY = window.scrollY;
-
-        document.documentElement.style.setProperty("--motion-page-progress", String(clamp(scrollY / pageRange)));
-
-        heroes.forEach((hero) => {
-            const rect = hero.getBoundingClientRect();
-            const progress = clamp(-rect.top / Math.max(rect.height, viewportHeight));
-            hero.style.setProperty("--motion-hero-progress", progress.toFixed(4));
+        dialog.addEventListener("click", (e) => {
+            if (e.target === dialog) dialog.close();
         });
-
-        kineticHeadlines.forEach((heading) => {
-            const rect = heading.getBoundingClientRect();
-            if (rect.bottom < -100 || rect.top > viewportHeight + 100) return;
-            const progress = clamp((viewportHeight - rect.top) / (viewportHeight + rect.height));
-            const direction = Number(heading.style.getPropertyValue("--motion-kinetic-direction")) || 1;
-            heading.style.setProperty("--motion-headline-x", `${((progress - 0.5) * 46 * direction).toFixed(2)}px`);
+        dialog.addEventListener("close", () => {
+            document.body.style.overflow = prevOverflow;
+            opener?.focus({ preventScroll: true });
         });
-
-        parallaxMedia.forEach((element) => {
-            const rect = element.getBoundingClientRect();
-            if (rect.bottom < -100 || rect.top > viewportHeight + 100) return;
-            const centerOffset = (rect.top + rect.height / 2 - viewportHeight / 2) / (viewportHeight + rect.height);
-            element.style.setProperty("--motion-parallax-y", `${clamp(centerOffset * -70, -28, 28).toFixed(2)}px`);
-        });
-
-        motionCards.forEach((element) => {
-            const rect = element.getBoundingClientRect();
-            if (rect.bottom < -100 || rect.top > viewportHeight + 100) return;
-            const centerOffset = clamp((rect.top + rect.height / 2 - viewportHeight / 2) / viewportHeight, -1, 1);
-            element.style.setProperty("--motion-card-y", `${(centerOffset * -18).toFixed(2)}px`);
-            element.style.setProperty("--motion-card-scale", String(1 - Math.abs(centerOffset) * 0.035));
-        });
-
-        motionOrnaments.forEach((element) => {
-            const section = element.parentElement;
-            if (!section) return;
-            const rect = section.getBoundingClientRect();
-            if (rect.bottom < -100 || rect.top > viewportHeight + 100) return;
-            const progress = clamp((viewportHeight - rect.top) / (viewportHeight + rect.height));
-            element.style.setProperty("--motion-ornament-x", `${((progress - 0.5) * 90).toFixed(2)}px`);
-            element.style.setProperty("--motion-ornament-rotate", `${((progress - 0.5) * 3).toFixed(2)}deg`);
-        });
-
-        if (nav) {
-            nav.toggleAttribute("data-nav-scrolled", scrollY > 20);
-            const movingDown = scrollY > lastScrollY + 5;
-            const movingUp = scrollY < lastScrollY - 5;
-            if (movingDown && scrollY > 180) nav.setAttribute("data-nav-hidden", "");
-            if (movingUp || scrollY < 90) nav.removeAttribute("data-nav-hidden");
-        }
-        lastScrollY = scrollY;
-    };
-
-    const requestScrollUpdate = () => {
-        if (!frame) frame = requestAnimationFrame(updateScrollMotion);
-    };
-    updateScrollMotion();
-    window.addEventListener("scroll", requestScrollUpdate, { passive: true });
-    window.addEventListener("resize", requestScrollUpdate, { passive: true });
-
-    const curtain = document.querySelector<HTMLElement>("[data-motion-curtain]");
-    document.addEventListener("click", (event) => {
-        if (!(event instanceof MouseEvent) || event.defaultPrevented || event.button !== 0) return;
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-
-        const link = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
-        if (!link || link.target || link.hasAttribute("download")) return;
-
-        const destination = new URL(link.href, window.location.href);
-        if (destination.origin !== window.location.origin) return;
-        if (destination.pathname === window.location.pathname && destination.search === window.location.search) return;
-        if (!curtain || curtain.hasAttribute("data-exit")) return;
-
-        event.preventDefault();
-        try { sessionStorage.setItem("cew-motion-navigation", "1"); } catch {}
-        curtain.setAttribute("data-exit", "");
-        window.setTimeout(() => window.location.assign(destination.href), 460);
     });
-
-    window.addEventListener("pageshow", (event) => {
-        if (event.persisted) curtain?.removeAttribute("data-exit");
-    });
-
-    if (finePointer.matches) {
-        const cursor = document.querySelector<HTMLElement>("[data-motion-cursor]");
-        document.addEventListener("pointermove", (event) => {
-            document.documentElement.style.setProperty("--motion-pointer-x", `${event.clientX}px`);
-            document.documentElement.style.setProperty("--motion-pointer-y", `${event.clientY}px`);
-        }, { passive: true });
-
-        document.querySelectorAll<HTMLElement>(
-            ".cew-button, .conference-button, .cew-site-nav__cta",
-        ).forEach((element) => {
-            element.setAttribute("data-magnetic", "");
-            element.addEventListener("pointermove", (event) => {
-                const rect = element.getBoundingClientRect();
-                const x = (event.clientX - rect.left) / rect.width - 0.5;
-                const y = (event.clientY - rect.top) / rect.height - 0.5;
-                element.style.setProperty("--motion-magnetic-x", `${x * 7}px`);
-                element.style.setProperty("--motion-magnetic-y", `${y * 5}px`);
-                element.style.setProperty("--motion-shine-x", `${(x + 0.5) * 100}%`);
-                element.style.setProperty("--motion-shine-y", `${(y + 0.5) * 100}%`);
-            });
-            element.addEventListener("pointerleave", () => {
-                element.style.removeProperty("--motion-magnetic-x");
-                element.style.removeProperty("--motion-magnetic-y");
-            });
-        });
-
-        motionCards.forEach((element) => {
-            element.setAttribute("data-motion-tilt", "");
-            const cursorLabel = element.closest(".cew-newsletters__archive") ? "Read" : "View";
-            element.addEventListener("pointerenter", () => {
-                if (!cursor) return;
-                cursor.querySelector("span")!.textContent = cursorLabel;
-                cursor.setAttribute("data-active", "");
-            });
-            element.addEventListener("pointermove", (event) => {
-                const rect = element.getBoundingClientRect();
-                const x = (event.clientX - rect.left) / rect.width - 0.5;
-                const y = (event.clientY - rect.top) / rect.height - 0.5;
-                element.style.setProperty("--motion-tilt-x", `${y * -2.5}deg`);
-                element.style.setProperty("--motion-tilt-y", `${x * 3}deg`);
-            });
-            element.addEventListener("pointerleave", () => {
-                element.style.removeProperty("--motion-tilt-x");
-                element.style.removeProperty("--motion-tilt-y");
-                cursor?.removeAttribute("data-active");
-            });
-        });
-    }
 };
 
-initialiseMotion();
+initThirdEyeMotion();

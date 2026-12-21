@@ -1,0 +1,49 @@
+<section id="updates" class="we-updates we-frame we-anchor" aria-labelledby="updates-heading" data-spotlight>
+    <div class="we-updates__inner" data-animate>
+        <div class="we-updates__copy">
+            <span class="we-tag">Stay updated</span>
+            <h2 id="updates-heading" class="we-display-h2">Woman Excel <em>2027</em> &amp; updates.</h2>
+            <p>
+                Get monthly newsletters and be the first to know when 2027 conference dates and speakers are announced.
+            </p>
+        </div>
+
+        <form class="we-updates__form" data-updates-form>
+            <label for="we-updates-email" class="sr-only">Email address</label>
+            <div class="we-updates__pill">
+                <input
+                    id="we-updates-email"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    required
+                    placeholder="you@example.com"
+                />
+                <button type="submit" class="we-btn we-btn--plum" data-magnetic>
+                    <span>Notify me</span>
+                </button>
+            </div>
+            <p class="we-updates__status" data-updates-status role="status" aria-live="polite"></p>
+        </form>
+    </div>
+</section>
+
+<script>
+    document.querySelectorAll<HTMLFormElement>("[data-updates-form]").forEach((form) => {
+        const input = form.querySelector<HTMLInputElement>("input[type='email']");
+        const status = form.querySelector<HTMLElement>("[data-updates-status]");
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            if (!input || !input.checkValidity()) {
+                input?.reportValidity();
+                return;
+            }
+            const email = input.value.trim();
+            if (status) {
+                status.textContent = `Thanks! We’ve noted ${email} — you can also message us directly on the Contact page.`;
+                status.classList.add("is-visible");
+            }
+            form.reset();
+        });
+    });
+</script>

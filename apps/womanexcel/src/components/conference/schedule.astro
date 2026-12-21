@@ -2,23 +2,50 @@
 export interface ScheduleItem { day: string; time?: string; title: string; description?: string; }
 interface Props { year: string | number; items: ScheduleItem[]; }
 const { year, items } = Astro.props as Props;
+const days = Array.from(new Set(items.map((item) => item.day)));
 ---
 
 {items.length > 0 && (
-    <section class="conference-schedule" aria-labelledby={`conference-${year}-schedule`}>
-        <div class="conference-section-heading conference-section-heading--compact">
-            <div class="conference-slate"><span></span><b>Programme</b><p>{year}</p></div>
-            <h2 id={`conference-${year}-schedule`}>The<br /><em>schedule.</em></h2>
-        </div>
+    <section class="we-section" aria-labelledby={`conference-${year}-schedule`}>
+        <div class="we-shell">
+            <div class="we-section-head we-section-head--row" data-animate>
+                <div>
+                    <div class="we-kicker-row">
+                        <span class="we-kicker-row__line"></span>
+                        <span class="we-kicker-row__num">Programme</span>
+                        <span>{year}</span>
+                    </div>
+                    <h2 id={`conference-${year}-schedule`} class="we-display-h2">The <em>schedule.</em></h2>
+                </div>
 
-        <ol class="conference-schedule__list">
-            {items.map((item, index) => (
-                <li>
-                    <span class="conference-schedule__number">{String(index + 1).padStart(2, "0")}</span>
-                    <div class="conference-schedule__when"><p>{item.day}</p>{item.time && <time>{item.time}</time>}</div>
-                    <div class="conference-schedule__what"><h3>{item.title}</h3>{item.description && <p>{item.description}</p>}</div>
-                </li>
-            ))}
-        </ol>
+                {days.length > 1 && (
+                    <div class="we-seg" role="tablist" aria-label="Filter schedule by day" data-schedule-filter>
+                        <span class="we-seg-slider" aria-hidden="true"></span>
+                        <button type="button" role="tab" class="we-seg-btn is-active" aria-selected="true" data-day-filter="All">All</button>
+                        {days.map((day) => (
+                            <button type="button" role="tab" class="we-seg-btn" aria-selected="false" data-day-filter={day}>
+                                {day.split("·")[0].trim()}
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            <ol class="we-schedule" data-schedule-list>
+                {items.map((item, index) => (
+                    <li class="we-schedule__row" data-schedule-day={item.day} data-animate data-delay={String(Math.min(index, 5) * 45)}>
+                        <span class="we-schedule__num">{String(index + 1).padStart(2, "0")}</span>
+                        <div class="we-schedule__when">
+                            <p>{item.day}</p>
+                            {item.time && <time>{item.time}</time>}
+                        </div>
+                        <div class="we-schedule__what">
+                            <h3>{item.title}</h3>
+                            {item.description && <p>{item.description}</p>}
+                        </div>
+                    </li>
+                ))}
+            </ol>
+        </div>
     </section>
 )}

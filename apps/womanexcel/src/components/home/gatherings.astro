@@ -1,0 +1,135 @@
+---
+import { Image } from "astro:assets";
+import fellowshipPhoto from "../../../public/images/conference/2026/day-one-05.jpg";
+import prayerPhoto from "../../../public/images/conference/2026/day-two-10.jpg";
+import conferencePhoto from "../../../public/images/conference/2026/day-two-01.jpg";
+
+const gatherings = [
+    {
+        cadence: "Monthly",
+        title: "Women’s Fellowship",
+        description: "Worship, Word study, and unhurried conversation at RCCG Cornerstone Assembly.",
+        meta: "70-3904 Millar Avenue · Saskatoon",
+        href: "/contact",
+        cta: "Ask for next date",
+        image: fellowshipPhoto,
+        alt: "Women gathered around tables in warm fellowship at Cornerstone Excellent Women",
+        position: "center 35%",
+    },
+    {
+        cadence: "Weekly",
+        title: "Prayer Circle",
+        description: "Standing together in intercession for families, careers, and our city.",
+        meta: "Open to every woman",
+        href: "/contact",
+        cta: "Join or send a request",
+        image: prayerPhoto,
+        alt: "Women praying together at the altar during Woman Excel",
+        position: "center 30%",
+    },
+    {
+        cadence: "Annual · May",
+        title: "Woman Excel International Conference",
+        description: "Two days of speakers, worship, brunch, and sisterhood. 2027 dates coming soon.",
+        meta: "RCCG Cornerstone Assembly",
+        href: "/conference",
+        cta: "Explore conference",
+        image: conferencePhoto,
+        alt: "Worship leaders on stage at the Woman Excel International Conference",
+        position: "center 26%",
+    },
+];
+---
+
+<section id="gatherings" class="we-section we-anchor" aria-labelledby="gatherings-heading">
+    <div class="we-shell">
+        <div class="we-section-head we-section-head--row" data-animate>
+            <div>
+                <h2 id="gatherings-heading" class="we-display-h2">Upcoming <em>gatherings.</em></h2>
+            </div>
+            <a class="we-line-link" href="/contact">
+                Get gathering details
+            </a>
+        </div>
+
+        <div class="we-gather-deck" data-gather-deck data-animate data-delay="70">
+            {gatherings.map((item, i) => (
+                <article
+                    class:list={["we-gather-panel", i === 0 && "is-open"]}
+                    data-gather-panel
+                    data-index={String(i)}
+                    tabindex="0"
+                    aria-expanded={i === 0 ? "true" : "false"}
+                >
+                    <Image
+                        src={item.image}
+                        alt={item.alt}
+                        class="we-gather-panel__photo"
+                        style={`object-position: ${item.position};`}
+                        format="webp"
+                        quality={82}
+                        widths={[540, 960, 1400]}
+                        sizes="(max-width: 900px) 94vw, 52vw"
+                        loading="lazy"
+                    />
+                    <div class="we-gather-panel__scrim" aria-hidden="true"></div>
+
+                    <div class="we-gather-panel__top">
+                        <span class="we-gather-cadence">{item.cadence}</span>
+                        <span class="we-gather-index">{String(i + 1).padStart(2, "0")}</span>
+                    </div>
+
+                    <div class="we-gather-panel__bottom">
+                        <div class="we-gather-collapsed" aria-hidden="true">
+                            <span>{item.title}</span>
+                        </div>
+
+                        <div class="we-gather-glass">
+                            <div class="we-gather-glass__copy">
+                                <h3>{item.title}</h3>
+                                <p>{item.description}</p>
+                            </div>
+                            <div class="we-gather-glass__foot">
+                                <span class="we-gather-glass__meta">{item.meta}</span>
+                                <a class="we-pill-btn we-pill-btn--gold" href={item.href}>
+                                    {item.cta}
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            ))}
+        </div>
+    </div>
+</section>
+
+<script>
+    document.querySelectorAll<HTMLElement>("[data-gather-deck]").forEach((deck) => {
+        const panels = Array.from(deck.querySelectorAll<HTMLElement>("[data-gather-panel]"));
+        const activate = (target: HTMLElement) => {
+            panels.forEach((panel) => {
+                const open = panel === target;
+                panel.classList.toggle("is-open", open);
+                panel.setAttribute("aria-expanded", String(open));
+            });
+        };
+
+        panels.forEach((panel) => {
+            panel.addEventListener("pointerenter", (e) => {
+                if (e.pointerType === "mouse") activate(panel);
+            });
+            panel.addEventListener("click", (e) => {
+                if ((e.target as Element | null)?.closest("a")) return;
+                activate(panel);
+            });
+            panel.addEventListener("focus", () => activate(panel));
+            panel.addEventListener("keydown", (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    if ((e.target as Element | null)?.closest("a")) return;
+                    e.preventDefault();
+                    activate(panel);
+                }
+            });
+        });
+    });
+</script>

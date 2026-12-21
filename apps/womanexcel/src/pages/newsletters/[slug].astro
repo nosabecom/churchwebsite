@@ -14,35 +14,48 @@ const formatDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { month: "lo
 const isExternal = newsletter.relatedLink ? isExternalNewsletterLink(newsletter.relatedLink.href) : false;
 ---
 
-<Layout title={newsletter.seo?.title ?? newsletter.title} description={newsletter.seo?.description ?? newsletter.excerpt} bodyClass="cew-newsletter-shell">
-    <article class="cew-newsletter-article">
-        <header class="cew-newsletter-article__hero">
-            <div class="cew-newsletter-article__copy">
-                <a href="/newsletters">← The Excellent Edit</a>
-                <p class="cew-kicker">{newsletter.issue ? `Issue ${String(newsletter.issue).padStart(2, "0")}` : "Newsletter"}</p>
-                <h1>{newsletter.title}</h1>
+<Layout title={newsletter.seo?.title ?? newsletter.title} description={newsletter.seo?.description ?? newsletter.excerpt}>
+    <article>
+        <header class="we-nl-article-hero we-frame">
+            <div class="we-nl-article-hero__copy" data-animate>
+                <a class="we-line-link" href="/newsletters">All newsletters</a>
+                <span class="we-tag">{newsletter.issue ? `Issue ${String(newsletter.issue).padStart(2, "0")}` : "Newsletter"}</span>
+                <h1 class="we-display-h2">{newsletter.title}</h1>
                 <time datetime={newsletter.publishedAt.toISOString()}>{formatDate(newsletter.publishedAt)}</time>
                 <p>{newsletter.excerpt}</p>
             </div>
 
-            <div class="cew-newsletter-article__cover">
-                <div><span>{newsletter.title}</span></div>
-                {newsletter.coverImage && <img src={newsletter.coverImage.url} alt={newsletter.coverImage.alt} width={newsletter.coverImage.width} height={newsletter.coverImage.height} data-image-with-fallback />}
+            <div class="we-nl-article-hero__cover" data-animate data-delay="80">
+                <div class="we-nl-fallback"><span>{newsletter.title}</span></div>
+                {newsletter.coverImage && (
+                    <img
+                        src={newsletter.coverImage.url}
+                        alt={newsletter.coverImage.alt}
+                        width={newsletter.coverImage.width}
+                        height={newsletter.coverImage.height}
+                        data-image-with-fallback
+                    />
+                )}
             </div>
         </header>
 
-        <div class="cew-newsletter-article__body">
+        <div class="we-nl-article-body">
             <div class="newsletter-prose"><NewsletterBody newsletter={newsletter} /></div>
+
             {newsletter.relatedLink && (
-                <aside class="cew-newsletter-article__related">
-                    <p>Continue exploring</p>
-                    <a href={newsletter.relatedLink.href} target={isExternal ? "_blank" : undefined} rel={isExternal ? "noopener noreferrer" : undefined}>
-                        {newsletter.relatedLink.label ?? "Related link"} <span aria-hidden="true">↗</span>
-                        {isExternal && <span class="sr-only"> (opens in a new tab)</span>}
+                <aside class="we-nl-related">
+                    <span>Continue exploring</span>
+                    <a
+                        href={newsletter.relatedLink.href}
+                        target={isExternal ? "_blank" : undefined}
+                        rel={isExternal ? "noopener noreferrer" : undefined}
+                    >
+                        {newsletter.relatedLink.label ?? "Related link"}
                     </a>
                 </aside>
             )}
-            <a class="cew-newsletter-article__back" href="/newsletters">← Return to all editions</a>
+
+            <a class="we-line-link" href="/newsletters">Return to all editions</a>
         </div>
     </article>
 </Layout>

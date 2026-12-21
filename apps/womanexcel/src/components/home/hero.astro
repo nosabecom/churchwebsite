@@ -6,43 +6,59 @@ const slides = [
     {
         src: "/images/conference/2025/gallery-24.jpg",
         alt: "The Woman Excel community smiling together in a conference group photo",
-        objectPosition: "center 48%",
+        objectPosition: "center 40%",
     },
     {
         src: "/images/conference/2025/gallery-21.jpg",
         alt: "Women posing together in purple Woman Excel sweatshirts",
-        objectPosition: "center 45%",
+        objectPosition: "center 36%",
     },
     {
         src: "/images/conference/2026/day-one-08.jpg",
         alt: "Five women sharing a panel discussion at the Woman Excel International Conference",
-        objectPosition: "center 45%",
+        objectPosition: "center 38%",
     },
 ];
 ---
 
 <Slideshow
     slides={slides}
-    interval={3000}
+    interval={3400}
     pauseControl
     label="Meet the Woman Excel community"
-    class="cew-cinematic-hero cew-community-carousel"
+    class="we-hero we-community-carousel"
 >
-    <div class="cew-cinematic-hero__wash" aria-hidden="true"></div>
+    <div class="we-hero__scrim" aria-hidden="true"></div>
+    <canvas class="we-hero__motes" data-hero-motes aria-hidden="true"></canvas>
 
-    <div class="cew-cinematic-hero__content">
-        <h1 id="home-hero-title">Called to<br /><em>excel.</em></h1>
-        <p class="cew-cinematic-hero__lede">
-            A community of women growing in the Word, walking in purpose, and making room for one another.
-        </p>
-        <div class="cew-cinematic-hero__actions">
-            <a class="cew-button cew-button--light" href="#about">Discover our community</a>
-            <a class="cew-text-link cew-text-link--light" href="/conference">
-                Woman Excel International Conference <span aria-hidden="true">→</span>
-            </a>
+    <div class="we-hero__content">
+        <div class="we-hero__main">
+            <h1 id="home-hero-title" class="we-hero__title">
+                <span class="we-hero__line">Called to</span>
+                <span class="we-word-slot" aria-live="polite" data-word-cycler>
+                    <em class="we-word-slot__item is-active">excel.</em>
+                    <em class="we-word-slot__item">flourish.</em>
+                    <em class="we-word-slot__item">lead.</em>
+                    <em class="we-word-slot__item">shine.</em>
+                </span>
+            </h1>
+
+            <p class="we-hero__lede">
+                Women at RCCG Cornerstone Assembly in Saskatoon growing in faith, leadership, and genuine sisterhood.
+            </p>
+
+            <div class="we-hero__actions">
+                <a class="we-btn we-btn--light" href="#about" data-magnetic>
+                    <span>Discover our community</span>
+                </a>
+                <a class="we-line-link we-line-link--light" href="/conference">
+                    Woman Excel International Conference
+                </a>
+            </div>
         </div>
-        <HostLink />
-    </div>
 
-    <a class="cew-scroll-cue" href="#about" aria-label="Scroll to learn more"><span></span></a>
+        <div class="we-hero__aside">
+            <HostLink />
+        </div>
+    </div>
 </Slideshow>

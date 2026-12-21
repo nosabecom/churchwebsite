@@ -1,13 +1,16 @@
-<section class="conference-mailing" aria-labelledby="conference-mailing-heading">
+<section class="we-mailing we-frame" aria-labelledby="conference-mailing-heading">
     <img src="/images/banner.jpeg" alt="" loading="lazy" />
-    <div class="conference-mailing__scrim" aria-hidden="true"></div>
-    <div class="conference-mailing__content">
-        <h2 id="conference-mailing-heading">Be first to know<br /><em>what comes next.</em></h2>
+    <div class="we-mailing__scrim" aria-hidden="true"></div>
+    <div class="we-mailing__inner" data-animate>
+        <span class="we-tag we-tag--gold">Stay close</span>
+        <h2 id="conference-mailing-heading" class="we-display-h2 we-display-h2--light">
+            Be first to know<br /><em>what comes next.</em>
+        </h2>
         <p>Conference news, registration announcements, and community updates—sent thoughtfully.</p>
-        <form method="POST" class="conference-mailing__form">
+        <form method="POST" class="we-mailing__form">
             <label class="sr-only" for="mailinglist">Email address</label>
             <input autocomplete="email" type="email" placeholder="you@example.com" name="Mailing-List" id="mailinglist" required />
-            <button type="submit">Keep me informed <span aria-hidden="true">→</span></button>
+            <button type="submit" data-magnetic>Keep me informed</button>
         </form>
     </div>
 </section>

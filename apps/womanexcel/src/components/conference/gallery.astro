@@ -17,40 +17,51 @@ const { year, heading = "Gallery & Media", items, sectionId = `conference-${year
 ---
 
 {items.length > 0 && (
-    <section class="conference-gallery" aria-labelledby={sectionId}>
-        <div class="conference-gallery__heading">
-            <div class="conference-slate"><span></span><b>Gallery</b><p>{year}</p></div>
-            <h2 id={sectionId}>{heading}</h2>
-            <p>Faces, faith, and the moments we carried home.</p>
+    <section class="we-section" aria-labelledby={sectionId} data-lightbox-group>
+        <div class="we-shell">
+            <div class="we-section-head" data-animate>
+                <div class="we-kicker-row">
+                    <span class="we-kicker-row__line"></span>
+                    <span class="we-kicker-row__num">Gallery</span>
+                    <span>{year}</span>
+                </div>
+                <h2 id={sectionId} class="we-display-h2">{heading}</h2>
+                <p>Faces, faith, and the moments we carried home.</p>
+            </div>
+
+            <ul class="we-gallery">
+                {items.map((item, index) => (
+                    <li class="we-gallery__item" data-animate data-delay={String(Math.min(index, 5) * 45)}>
+                        {item.href ? (
+                            <a href={item.href}>
+                                <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
+                                <span class="we-gallery__idx">{String(index + 1).padStart(2, "0")}</span>
+                            </a>
+                        ) : (
+                            <button
+                                type="button"
+                                data-gallery-open
+                                data-gallery-src={item.src}
+                                data-gallery-caption={item.caption ?? item.alt}
+                                aria-label={`View photo: ${item.alt}`}
+                            >
+                                <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
+                                <span class="we-gallery__idx">{String(index + 1).padStart(2, "0")}</span>
+                                <span class="we-gallery__view">View</span>
+                            </button>
+                        )}
+                    </li>
+                ))}
+            </ul>
         </div>
 
-        <ul class="conference-gallery__grid">
-            {items.map((item, index) => (
-                <li>
-                    {item.href ? (
-                        <a href={item.href}>
-                            <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
-                            <span class="conference-gallery__index">{String(index + 1).padStart(2, "0")}</span>
-                            {item.caption && <p>{item.caption}</p>}
-                        </a>
-                    ) : (
-                        <button type="button" data-gallery-open data-gallery-src={item.src} data-gallery-caption={item.caption ?? item.alt} aria-label={`View photo: ${item.alt}`}>
-                            <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
-                            <span class="conference-gallery__index">{String(index + 1).padStart(2, "0")}</span>
-                            <span class="conference-gallery__view">View photo <span aria-hidden="true">↗</span></span>
-                        </button>
-                    )}
-                </li>
-            ))}
-        </ul>
-
-        <dialog class="conference-photo-viewer" data-gallery-dialog aria-label={`${heading} photo viewer`}>
-            <div class="conference-photo-viewer__content">
-                <button type="button" class="conference-photo-viewer__close" data-gallery-close aria-label="Close photo viewer">×</button>
+        <dialog class="we-lightbox" data-gallery-dialog aria-label={`${heading} photo viewer`}>
+            <div class="we-lightbox__inner">
+                <button type="button" class="we-lightbox__close" data-gallery-close aria-label="Close photo viewer">×</button>
                 <img data-gallery-image alt="" />
-                <div class="conference-photo-viewer__footer">
+                <div class="we-lightbox__foot">
                     <p data-gallery-description aria-live="polite"></p>
-                    <div>
+                    <div class="we-lightbox__nav">
                         <button type="button" data-gallery-previous aria-label="Previous photo">←</button>
                         <span data-gallery-count></span>
                         <button type="button" data-gallery-next aria-label="Next photo">→</button>
@@ -60,52 +71,3 @@ const { year, heading = "Gallery & Media", items, sectionId = `conference-${year
         </dialog>
     </section>
 )}
-
-<script>
-    document.querySelectorAll<HTMLElement>(".conference-gallery").forEach((gallery) => {
-        const dialog = gallery.querySelector<HTMLDialogElement>("[data-gallery-dialog]");
-        const photos = Array.from(gallery.querySelectorAll<HTMLButtonElement>("[data-gallery-open]"));
-        if (!dialog || photos.length === 0) return;
-
-        const image = dialog.querySelector<HTMLImageElement>("[data-gallery-image]")!;
-        const description = dialog.querySelector<HTMLElement>("[data-gallery-description]")!;
-        const count = dialog.querySelector<HTMLElement>("[data-gallery-count]")!;
-        let current = 0;
-        let previousOverflow = "";
-        let opener: HTMLButtonElement | undefined;
-
-        const showPhoto = (index: number) => {
-            current = (index + photos.length) % photos.length;
-            const photo = photos[current];
-            image.src = photo.dataset.gallerySrc!;
-            image.alt = photo.querySelector("img")!.alt;
-            description.textContent = photo.dataset.galleryCaption!;
-            count.textContent = `${current + 1} / ${photos.length}`;
-        };
-
-        photos.forEach((photo, index) => photo.addEventListener("click", () => {
-            if (dialog.open) return;
-            opener = photo;
-            showPhoto(index);
-            previousOverflow = document.body.style.overflow;
-            document.body.style.overflow = "hidden";
-            dialog.showModal();
-        }));
-        dialog.querySelector("[data-gallery-close]")!.addEventListener("click", () => dialog.close());
-        dialog.querySelector("[data-gallery-previous]")!.addEventListener("click", () => showPhoto(current - 1));
-        dialog.querySelector("[data-gallery-next]")!.addEventListener("click", () => showPhoto(current + 1));
-        dialog.addEventListener("keydown", (event) => {
-            if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-                event.preventDefault();
-                showPhoto(current + (event.key === "ArrowLeft" ? -1 : 1));
-            }
-        });
-        dialog.addEventListener("click", (event) => {
-            if (event.target === dialog) dialog.close();
-        });
-        dialog.addEventListener("close", () => {
-            document.body.style.overflow = previousOverflow;
-            opener?.focus({ preventScroll: true });
-        });
-    });
-</script>

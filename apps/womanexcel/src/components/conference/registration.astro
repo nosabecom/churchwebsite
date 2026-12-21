@@ -11,13 +11,16 @@ const { year, heading = "Join us for the conference", description, registration,
 ---
 
 {(registration || donation) && (
-    <section class="conference-registration" aria-label={`${year} conference registration`}>
-        <p class="conference-kicker">Woman Excel · {year}</p>
-        <h2>{heading}</h2>
-        {description && <p>{description}</p>}
-        <div>
-            {registration && <a class="conference-button conference-button--light" href={registration.href}>{registration.label}</a>}
-            {donation && <a class="conference-line-link" href={donation.href}>{donation.label} <span aria-hidden="true">→</span></a>}
+    <section class="we-join we-frame" id="registration" aria-label={`${year} conference registration`}>
+        <div class="we-join__halo" aria-hidden="true"></div>
+        <div class="we-join__inner" data-animate>
+            <span class="we-tag we-tag--gold">Woman Excel International Conference · {year}</span>
+            <h2 class="we-display-h2 we-display-h2--light">{heading}</h2>
+            {description && <p>{description}</p>}
+            <div class="we-join__actions">
+                {registration && <a class="we-btn we-btn--light" href={registration.href} data-magnetic><span>{registration.label}</span></a>}
+                {donation && <a class="we-line-link we-line-link--light" href={donation.href}>{donation.label}</a>}
+            </div>
         </div>
     </section>
 )}

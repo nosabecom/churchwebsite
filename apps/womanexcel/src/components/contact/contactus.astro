@@ -1,74 +1,105 @@
-<section class="cew-contact" aria-labelledby="contact-heading">
-    <header class="cew-contact__hero">
-        <img src="/images/conference/2026/day-two-08.jpg" alt="Two women sharing an embrace at Woman Excel" fetchpriority="high" />
-        <div aria-hidden="true"></div>
-        <div>
-            <p class="cew-kicker cew-kicker--light">Prayer · Testimony · Connection</p>
-            <h1 id="contact-heading">Let’s begin a<br /><em>conversation.</em></h1>
-            <p>However you arrived here, you do not have to walk the next part alone.</p>
-            <a class="cew-contact__scroll" href="#contact-form">Send us a message <span aria-hidden="true">↓</span></a>
-        </div>
-    </header>
+<section class="we-hero we-hero--subpage" aria-labelledby="contact-heading">
+    <img
+        src="/images/conference/2026/day-two-02.jpg"
+        alt="Women dressed in white standing together in prayer and worship at Woman Excel"
+        class="we-hero__photo"
+        fetchpriority="high"
+        style="object-position: center 28%;"
+    />
+    <div class="we-hero__scrim" aria-hidden="true"></div>
+    <canvas class="we-hero__motes" data-hero-motes aria-hidden="true"></canvas>
 
-    <div id="contact-form" class="cew-contact__body cew-anchor-section">
-        <aside>
-            <div class="cew-section-label"><span class="cew-section-label__line"></span><span>Reach out</span></div>
-            <h2>We would love<br />to hear from you.</h2>
-            <p>
-                Share a testimony, ask for prayer, send a suggestion, or simply introduce yourself.
-                A member of the team will receive your message.
+    <div class="we-hero__content">
+        <div class="we-hero__main">
+            <h1 id="contact-heading" class="we-hero__title">
+                Contact <em>us.</em>
+            </h1>
+            <p class="we-hero__lede">
+                Share a testimony, send a prayer request, or reach out to our ministry team.
             </p>
-            <a href="mailto:connect@rccgcornerstoneassembly.com">
-                <span>Email us directly</span>
-                connect@rccgcornerstoneassembly.com
-            </a>
+            <div class="we-hero__actions">
+                <a class="we-btn we-btn--light" href="#contact-form" data-magnetic>
+                    <span>Send a message</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="contact-form" class="we-section we-anchor">
+    <div class="we-shell we-contact-grid">
+        <aside class="we-contact-aside" data-animate>
+            <h2 class="we-display-h2">Send a <em>message.</em></h2>
+            <p>
+                Share a testimony, ask for prayer, send a suggestion, or introduce yourself.
+            </p>
+
+            <div class="we-contact-cards">
+                <a class="we-contact-card" href="mailto:connect@rccgcornerstoneassembly.com" data-spotlight>
+                    <span>Email us directly</span>
+                    <strong>connect@rccgcornerstoneassembly.com</strong>
+                </a>
+                <div class="we-contact-card" data-spotlight>
+                    <span>Fellowship home</span>
+                    <strong>RCCG Cornerstone Assembly</strong>
+                    <small>70-3904 Millar Avenue · Saskatoon, Saskatchewan</small>
+                </div>
+            </div>
         </aside>
 
-        <form method="POST" class="cew-contact-form">
+        <form method="POST" class="we-glass-form" data-animate data-delay="90" data-spotlight>
             <fieldset>
                 <legend>What would you like to share?</legend>
-                <div class="cew-contact-form__choices">
+                <div class="we-form-choices">
                     <label><input type="radio" name="category" value="Testimony" checked /><span>Testimony</span></label>
                     <label><input type="radio" name="category" value="Prayer" /><span>Prayer</span></label>
                     <label><input type="radio" name="category" value="Suggestion" /><span>Suggestion</span></label>
                 </div>
             </fieldset>
 
-            <div class="cew-contact-form__field cew-contact-form__field--wide">
+            <div class="we-field we-field--wide">
                 <label for="fullname">Full name</label>
                 <input id="fullname" name="fullname" type="text" autocomplete="name" required placeholder="Jane Doe" />
             </div>
 
-            <div class="cew-contact-form__field">
+            <div class="we-field">
                 <label for="email">Email</label>
                 <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com" />
             </div>
-            <div class="cew-contact-form__field">
+
+            <div class="we-field">
                 <label for="phone">Phone <span>Optional</span></label>
                 <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="(306) 555-0123" />
             </div>
-            <div class="cew-contact-form__field cew-contact-form__field--wide">
+
+            <div class="we-field we-field--wide">
                 <label for="address">Address <span>Optional</span></label>
                 <input id="address" name="address" type="text" autocomplete="street-address" placeholder="123 Main Street" />
             </div>
-            <div class="cew-contact-form__field">
+
+            <div class="we-field">
                 <label for="city">City</label>
                 <input id="city" name="city" type="text" autocomplete="address-level2" placeholder="Saskatoon" />
             </div>
-            <div class="cew-contact-form__field">
+
+            <div class="we-field">
                 <label for="province">Province</label>
                 <input id="province" name="province" type="text" autocomplete="address-level1" placeholder="Saskatchewan" />
             </div>
-            <div class="cew-contact-form__field cew-contact-form__field--wide">
+
+            <div class="we-field we-field--wide">
                 <label for="postalcode">Postal code</label>
                 <input id="postalcode" name="postalcode" type="text" autocomplete="postal-code" placeholder="S7K 3J7" />
             </div>
-            <div class="cew-contact-form__field cew-contact-form__field--wide">
+
+            <div class="we-field we-field--wide">
                 <label for="message">Your message</label>
-                <textarea id="message" name="message" rows="6" required placeholder="Tell us what is on your heart"></textarea>
+                <textarea id="message" name="message" rows="5" required placeholder="Tell us what is on your heart"></textarea>
             </div>
 
-            <button type="submit">Send your message <span aria-hidden="true">→</span></button>
+            <button type="submit" class="we-btn we-btn--plum we-form-submit" data-magnetic>
+                <span>Send your message</span>
+            </button>
         </form>
     </div>
 </section>

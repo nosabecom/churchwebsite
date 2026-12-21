@@ -2,17 +2,33 @@
 import HostLink from "../host-link.astro";
 ---
 
-<section class="conference-archive-hero" aria-labelledby="conference-archive-heading">
-    <img src="/images/conference/2026/day-two-01.jpg" alt="Women leading worship at the Woman Excel International Conference" fetchpriority="high" />
-    <div class="conference-archive-hero__scrim" aria-hidden="true"></div>
-    <div class="conference-archive-hero__content">
-        <p class="conference-kicker">Woman Excel International Conference · Saskatoon</p>
-        <h1 id="conference-archive-heading">Every year,<br /><em>a new encounter.</em></h1>
-        <p>
-            Women from every walk of life gather to worship, sit under powerful teaching,
-            and remember Whose they are. Every year carries its own theme and story.
-        </p>
-        <a class="conference-line-link" href="#conference-years">Explore the gatherings <span aria-hidden="true">↓</span></a>
-        <HostLink />
+<section class="we-hero we-hero--subpage" aria-labelledby="conference-archive-heading">
+    <img
+        src="/images/conference/2026/day-two-01.jpg"
+        alt="Women leading worship at the Woman Excel International Conference"
+        class="we-hero__photo"
+        fetchpriority="high"
+        style="object-position: center 28%;"
+    />
+    <div class="we-hero__scrim" aria-hidden="true"></div>
+    <canvas class="we-hero__motes" data-hero-motes aria-hidden="true"></canvas>
+
+    <div class="we-hero__content">
+        <div class="we-hero__main">
+            <h1 id="conference-archive-heading" class="we-hero__title">
+                Woman Excel<br /><em>International Conference.</em>
+            </h1>
+            <p class="we-hero__lede">
+                Our annual gathering of worship, biblical teaching, prayer, and fellowship.
+            </p>
+            <div class="we-hero__actions">
+                <a class="we-btn we-btn--light" href="#conference-years" data-magnetic>
+                    <span>View conference years</span>
+                </a>
+            </div>
+        </div>
+        <div class="we-hero__aside">
+            <HostLink />
+        </div>
     </div>
 </section>

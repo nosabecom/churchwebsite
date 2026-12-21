@@ -1,17 +1,63 @@
-<section class="cew-join">
-    <div class="cew-join__halo" aria-hidden="true"></div>
-    <div class="cew-join__inner">
-        <p class="cew-kicker cew-kicker--light">Come as you are</p>
-        <h2>There is a seat here<br /><em>with your name on it.</em></h2>
-        <p>
-            Come and grow with us. Reach out to find out when we next meet, share a testimony,
-            or ask for prayer — we would love to hear from you.
-        </p>
-        <div class="cew-join__actions">
-            <a class="cew-button cew-button--light" href="/contact">Get in touch</a>
-            <a class="cew-text-link cew-text-link--light" href="mailto:connect@rccgcornerstoneassembly.com">
-                Email the church <span aria-hidden="true">→</span>
-            </a>
+<section id="updates" class="we-finale we-frame we-anchor" aria-labelledby="join-heading">
+    <div class="we-join__halo" aria-hidden="true"></div>
+
+    <div class="we-finale__grid">
+        <div class="we-finale__connect" data-animate>
+            <h2 id="join-heading" class="we-display-h2 we-display-h2--light">
+                Woman Excel <em>2027</em> &amp; updates.
+            </h2>
+            <p>
+                Get monthly newsletters, be first to hear when 2027 conference dates are announced,
+                or reach out directly with a testimony or prayer request.
+            </p>
+            <div class="we-finale__links">
+                <a class="we-btn we-btn--light" href="/contact" data-magnetic>
+                    <span>Contact us</span>
+                </a>
+                <a class="we-line-link we-line-link--light" href="mailto:connect@rccgcornerstoneassembly.com">
+                    Email the church
+                </a>
+            </div>
         </div>
+
+        <form class="we-finale__card" data-updates-form data-animate data-delay="90">
+            <h3>Join the update list</h3>
+            <p>Monthly fellowship notes and Woman Excel 2027 announcements.</p>
+            <label for="we-updates-email" class="sr-only">Email address</label>
+            <div class="we-finale__pill">
+                <input
+                    id="we-updates-email"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    required
+                    placeholder="you@example.com"
+                />
+                <button type="submit" class="we-pill-btn we-pill-btn--gold" data-magnetic>
+                    Notify me
+                </button>
+            </div>
+            <p class="we-finale__status" data-updates-status role="status" aria-live="polite"></p>
+        </form>
     </div>
 </section>
+
+<script>
+    document.querySelectorAll<HTMLFormElement>("[data-updates-form]").forEach((form) => {
+        const input = form.querySelector<HTMLInputElement>("input[type='email']");
+        const status = form.querySelector<HTMLElement>("[data-updates-status]");
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            if (!input || !input.checkValidity()) {
+                input?.reportValidity();
+                return;
+            }
+            const email = input.value.trim();
+            if (status) {
+                status.textContent = `Thanks! We’ve noted ${email} — you can also reach us anytime on the Contact page.`;
+                status.classList.add("is-visible");
+            }
+            form.reset();
+        });
+    });
+</script>

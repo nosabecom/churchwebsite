@@ -1,35 +1,53 @@
 ---
 const pillars = [
-    { number: "01", title: "Rooted in the Word", body: "To empower women to lead a Christ-like life and encourage growth in knowledge and application of the Word of faith." },
-    { number: "02", title: "Excelling in Every Area", body: "To raise women who strive to excel in everything and every area of life." },
-    { number: "03", title: "Home and Family", body: "To address issues and matters relevant to women as wives and mothers, and families as a whole." },
+    {
+        number: "01",
+        title: "Rooted in the Word",
+        body: "To empower women to lead a Christ-like life and encourage growth in knowledge and application of the Word of faith.",
+    },
+    {
+        number: "02",
+        title: "Excelling in Every Area",
+        body: "To raise women who strive to excel in everything and every area of life.",
+    },
+    {
+        number: "03",
+        title: "Home and Family",
+        body: "To address issues and matters relevant to women as wives and mothers, and families as a whole.",
+    },
 ];
 ---
 
-<section id="mission" class="cew-mission cew-anchor-section">
-    <span class="cew-mission__ghost" aria-hidden="true">02</span>
-    <div class="cew-mission__inner">
-        <div class="cew-section-label">
-            <span class="cew-section-label__line"></span>
-            <span class="cew-section-label__number">02</span>
-            <span>Our mission</span>
-        </div>
-        <div class="cew-mission__heading">
-            <h2>Faith that<br /><em>moves with us.</em></h2>
-            <p>
-                We are believing God for women whose inner life and everyday life tell the same story:
-                grounded, growing, and generous.
-            </p>
+<section id="mission" class="we-sanctuary we-frame we-anchor" aria-labelledby="mission-heading">
+    <div class="we-sanctuary__rings" aria-hidden="true"></div>
+
+    <div class="we-sanctuary__inner">
+        <div class="we-sanctuary__quote" data-animate>
+            <blockquote>
+                “An excellent woman — spiritual, capable, intelligent, and virtuous —
+                <em>her value is more precious than jewels.</em>”
+            </blockquote>
+            <cite>Proverbs 31:10 · Amplified Bible</cite>
         </div>
 
-        <ol class="cew-pillar-list">
-            {pillars.map((pillar) => (
-                <li>
-                    <span class="cew-pillar-list__number">{pillar.number}</span>
-                    <div><h3>{pillar.title}</h3><p>{pillar.body}</p></div>
-                    <span class="cew-pillar-list__arrow" aria-hidden="true">↗</span>
-                </li>
-            ))}
-        </ol>
+        <div class="we-sanctuary__rule" aria-hidden="true"></div>
+
+        <div class="we-sanctuary__mission">
+            <div class="we-sanctuary__mission-head" data-animate>
+                <h2 id="mission-heading" class="we-display-h2 we-display-h2--light">
+                    Our <em>mission.</em>
+                </h2>
+            </div>
+
+            <ol class="we-dark-pillars">
+                {pillars.map((pillar, i) => (
+                    <li class="we-dark-pillar" data-animate data-delay={String(80 + i * 70)} data-spotlight>
+                        <span class="we-dark-pillar__num">{pillar.number}</span>
+                        <h3>{pillar.title}</h3>
+                        <p>{pillar.body}</p>
+                    </li>
+                ))}
+            </ol>
+        </div>
     </div>
 </section>
