@@ -1165,8 +1165,12 @@ body.motion-paused .cs-motion-btn__dot {
 }
 
 @media (max-width: 760px) {
+    .cs-hero__media {
+        inset: -11% 0 22%;
+    }
+
     .cs-hero__media img {
-        object-position: 48% 36%;
+        object-position: 40% 24%;
     }
 }
 
@@ -4441,6 +4445,20 @@ body.motion-paused *::after {
     .cs-seg-btn {
         padding: 0.42rem 0.76rem;
         font-size: 0.79rem;
+    }
+
+    .cs-hero__clearing {
+        background:
+            linear-gradient(180deg, rgb(8 19 16 / 46%) 0%, rgb(8 19 16 / 4%) 20%, rgb(8 19 16 / 54%) 48%, var(--sanctuary) 72%, var(--sanctuary) 100%);
+    }
+
+    .cs-hero__content {
+        padding-top: clamp(16.5rem, 35svh, 19rem);
+        padding-bottom: 1.75rem;
+    }
+
+    .cs-hero__main {
+        gap: 1.15rem;
     }
 
     .cs-hero__title {
