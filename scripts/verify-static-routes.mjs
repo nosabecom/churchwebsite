@@ -10,7 +10,15 @@ const sites = [
   {
     name: "Church Main",
     directory: "apps/churchmain/dist",
-    requiredRoutes: ["/", "/contact/", "/give/", "/ministries/women/", "/newsletters/"],
+    requiredRoutes: [
+      "/",
+      "/contact/",
+      "/give/",
+      "/messages/",
+      "/messages/archive/",
+      "/ministries/women/",
+      "/newsletters/",
+    ],
   },
   {
     name: "Woman Excel",

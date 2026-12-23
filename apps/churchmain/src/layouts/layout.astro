@@ -1151,7 +1151,12 @@ const ministryLinks = [
                             }
                             modalPoints.replaceChildren(...createListItems(points));
                         }
-                        modalIframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?autoplay=1&rel=0`;
+                        const startSeconds = Number(btn.dataset.sermonStart ?? "0");
+                        const startParam =
+                            Number.isFinite(startSeconds) && startSeconds > 0
+                                ? `&start=${Math.floor(startSeconds)}`
+                                : "";
+                        modalIframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?autoplay=1&rel=0${startParam}`;
                         openModal(sermonModal, btn);
                     });
                 });

@@ -1,7 +1,11 @@
 import { createClient, type SanityClient } from "@sanity/client";
 import { documentEventHandler, type FunctionContext } from "@sanity/functions";
 
-import { getDeploymentRoute, type DeployableDocument } from "./routing.js";
+import {
+  getDeploymentRoutes,
+  type DeployableDocument,
+  type SiteDeploymentRoute,
+} from "./routing.js";
 
 const API_VERSION = "2026-08-14";
 const DEPLOYMENT_DEBOUNCE_MS = 5_000;
@@ -181,16 +185,12 @@ async function updateDeploymentStateIfCurrent(
   }
 }
 
-export async function handleDeploymentEvent(
-  {
-    context,
-    event,
-  }: { context: FunctionContext; event: { data: DeployableDocument } },
-  options: HandleDeploymentOptions = {},
+async function handleSingleRouteDeployment(
+  route: SiteDeploymentRoute,
+  context: FunctionContext,
+  document: DeployableDocument,
+  options: HandleDeploymentOptions,
 ) {
-  const route = getDeploymentRoute(event.data);
-  if (!route) return { status: "ignored" as const };
-
   const environment = options.env ?? process.env;
   const hookUrl = environment[route.hookEnvironmentVariable];
   if (!hookUrl) {
@@ -213,20 +213,20 @@ export async function handleDeploymentEvent(
   const lease = await acquireDeploymentLease(
     client,
     route.site,
-    event.data,
+    document,
     now,
     sleep,
   );
   if (!lease) return { status: "deduplicated" as const, site: route.site };
-  const eventKey = `${event.data.operation}:${event.data._id}:${event.data._rev ?? "unknown-revision"}`;
+  const eventKey = `${document.operation}:${document._id}:${document._rev ?? "unknown-revision"}`;
 
   try {
     const responseStatus = await triggerDeployHook(
       hookUrl,
       {
-        documentId: event.data._id,
-        documentType: event.data._type,
-        operation: event.data.operation,
+        documentId: document._id,
+        documentType: document._type,
+        operation: document.operation,
         site: route.site,
       },
       options.fetch ?? globalThis.fetch,
@@ -269,6 +269,49 @@ export async function handleDeploymentEvent(
       },
     );
   }
+}
+
+export async function handleDeploymentEvent(
+  {
+    context,
+    event,
+  }: { context: FunctionContext; event: { data: DeployableDocument } },
+  options: HandleDeploymentOptions = {},
+) {
+  const routes = getDeploymentRoutes(event.data);
+  if (routes.length === 0) return { status: "ignored" as const };
+  if (routes.length === 1) {
+    return handleSingleRouteDeployment(routes[0], context, event.data, options);
+  }
+
+  // Each route debounces and retries for up to ~24s, so they must overlap to fit the function's
+  // 30s limit, and one site's failure must not stop the other from deploying.
+  const outcomes = await Promise.allSettled(
+    routes.map((route) =>
+      handleSingleRouteDeployment(route, context, event.data, options),
+    ),
+  );
+  const errors = outcomes.flatMap((outcome) =>
+    outcome.status === "rejected" ? [outcome.reason] : [],
+  );
+  if (errors.length > 0) {
+    throw new AggregateError(
+      errors,
+      `${errors.length} of ${routes.length} site deployments failed: ${errors
+        .map((error) => (error instanceof Error ? error.message : String(error)))
+        .join("; ")}`,
+    );
+  }
+  const results = outcomes.flatMap((outcome) =>
+    outcome.status === "fulfilled" ? [outcome.value] : [],
+  );
+
+  return {
+    status: results.some((r) => r.status === "triggered")
+      ? ("triggered" as const)
+      : ("deduplicated" as const),
+    results,
+  };
 }
 
 export const handler = documentEventHandler<DeployableDocument>(
