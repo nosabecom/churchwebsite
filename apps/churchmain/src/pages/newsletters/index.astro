@@ -1,5 +1,6 @@
 ---
 import Layout from "../../layouts/layout.astro";
+import ArrowIcon from "../../components/arrow-icon.astro";
 import { getNewsletters, isExternalNewsletterLink } from "../../data/newsletters";
 
 const newsletters = await getNewsletters();
@@ -16,134 +17,148 @@ const formatDate = (date: Date) => new Intl.DateTimeFormat("en-CA", {
     year: "numeric",
     timeZone: "UTC",
 }).format(date);
+
 const coverThemes = [
-    "bg-sky-200 text-sky-950",
-    "bg-red-700 text-white",
-    "bg-slate-100 text-sky-950",
-    "bg-sky-700 text-white",
+    "background:linear-gradient(155deg,#17312a,#0a1714); color:#ffffff;",
+    "background:linear-gradient(155deg,#1b4382,#0f2448); color:#ffffff;",
+    "background:linear-gradient(155deg,#fff8ea,#f2ddb4); color:#0f1f1a;",
+    "background:linear-gradient(155deg,#3e1c27,#1c0b11); color:#ffffff;",
 ];
-const coverTextThemes = ["text-sky-950", "text-white", "text-sky-950", "text-white"];
 ---
 
 <Layout
     title="Newsletters | RCCG Cornerstone Assembly"
     description="News, pastoral notes, and updates from RCCG Cornerstone Assembly in Saskatoon."
 >
+    <section class="cs-page-hero" aria-labelledby="chronicle-masthead">
+        <div class="cs-shell cs-page-hero__inner">
+            <nav class="cs-breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Home</a>
+                <span aria-hidden="true">›</span>
+                <span aria-current="page">Newsletters</span>
+            </nav>
+
+            <div class="cs-page-hero__split">
+                <div>
+                    <h1 class="cs-page-h1" id="chronicle-masthead">
+                        The Cornerstone <em>Chronicle.</em>
+                    </h1>
+                </div>
+                <p class="cs-page-lead">
+                    Monthly stories of grace, pastoral reflections, family milestones, and what God is doing across our Saskatoon church family.
+                </p>
+            </div>
+        </div>
+    </section>
+
     {latest ? (
         <>
-            <section aria-labelledby="latest-newsletter-heading" class="border-b border-sky-950 bg-slate-50">
-                <header class="border-b border-sky-950 px-4 py-4 text-center md:py-5">
-                    <p class="text-[0.65rem] font-extrabold tracking-[0.25em] text-slate-600 uppercase md:text-xs">
-                        RCCG Cornerstone Assembly presents
-                    </p>
-                    <p class="newsletter-serif text-3xl leading-none text-sky-950 md:text-5xl">The Cornerstone Chronicle</p>
-                </header>
-
-                <article id="latest" class="grid min-h-[35rem] lg:grid-cols-[48%_52%]">
-                    <div class="relative min-h-80 overflow-hidden bg-sky-950 lg:min-h-full">
-                        {latest.coverImage ? (
-                            <img
-                                src={latest.coverImage.url}
-                                alt={latest.coverImage.alt}
-                                width={latest.coverImage.width}
-                                height={latest.coverImage.height}
-                                class="absolute inset-0 h-full w-full object-cover"
-                                fetchpriority="high"
-                            />
-                        ) : (
-                            <div class="absolute inset-0 grid place-items-center overflow-hidden bg-sky-900 p-8 text-center text-white">
-                                <div class="absolute -right-20 top-12 size-72 rounded-full border-[3rem] border-white/10"></div>
-                                <p class="newsletter-serif relative text-5xl leading-none md:text-7xl">{formatMonth(latest.publishedAt)}</p>
-                            </div>
-                        )}
-
-                        <p class="absolute bottom-5 left-5 bg-red-600 px-4 py-3 text-xs font-extrabold tracking-[0.16em] text-white uppercase">
-                            {latest.issue ? `Issue ${String(latest.issue).padStart(2, "0")}` : "Latest edition"}
-                        </p>
-                    </div>
-
-                    <div class="flex flex-col items-start justify-center border-t border-sky-950 px-6 py-12 md:px-12 lg:border-t-0 lg:border-l lg:px-16 lg:py-20">
-                        <p class="text-xs font-extrabold tracking-[0.2em] text-red-700 uppercase">Our latest newsletter</p>
-                        <h1 id="latest-newsletter-heading" class="newsletter-serif mt-3 text-5xl leading-[0.95] tracking-[-0.04em] text-balance text-sky-950 md:text-7xl lg:text-8xl">
-                            {latest.title}
-                        </h1>
-                        <time class="mt-5 text-xs font-bold tracking-[0.16em] text-slate-500 uppercase" datetime={latest.publishedAt.toISOString()}>
-                            {formatDate(latest.publishedAt)}
-                        </time>
-                        <p class="mt-6 max-w-lg text-lg leading-relaxed text-slate-700 md:text-xl">
-                            {latest.excerpt}
-                        </p>
-
-                        <div class="mt-8 flex flex-wrap items-center gap-4">
-                            <a
-                                class="rounded-full bg-red-600 px-7 py-3 font-bold text-white transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-red-600"
-                                href={`/newsletters/${latest.slug}/`}
-                            >View latest newsletter</a>
-                            {latest.relatedLink && (
-                                <a
-                                    class="rounded-full border-2 border-sky-900 px-7 py-3 font-bold text-sky-900 transition-colors hover:bg-sky-900 hover:text-white"
-                                    href={latest.relatedLink.href}
-                                    target={isExternalNewsletterLink(latest.relatedLink.href) ? "_blank" : undefined}
-                                    rel={isExternalNewsletterLink(latest.relatedLink.href) ? "noopener noreferrer" : undefined}
-                                >{latest.relatedLink.label}</a>
+            <section aria-labelledby="latest-newsletter-heading" class="cs-page-band">
+                <div class="cs-shell">
+                    <article id="latest" class="overflow-hidden rounded-3xl border border-black/10 bg-white grid lg:grid-cols-[0.95fr_1.05fr]" data-animate>
+                        <div class="relative min-h-80 overflow-hidden bg-[#0a1714] lg:min-h-[30rem]">
+                            {latest.coverImage ? (
+                                <img
+                                    src={latest.coverImage.url}
+                                    alt={latest.coverImage.alt}
+                                    width={latest.coverImage.width}
+                                    height={latest.coverImage.height}
+                                    class="absolute inset-0 h-full w-full object-cover"
+                                    fetchpriority="high"
+                                />
+                            ) : (
+                                <div class="absolute inset-0 grid place-items-center overflow-hidden p-10 text-center text-white" style="background:linear-gradient(155deg,#17312a,#0a1714);">
+                                    <div class="absolute -right-20 top-10 size-72 rounded-full border-[2.5rem] border-[#f5be58]/15"></div>
+                                    <p class="newsletter-serif relative text-5xl leading-none md:text-6xl text-[#f5be58]">{formatMonth(latest.publishedAt)}</p>
+                                </div>
                             )}
+
+                            <span class="absolute bottom-5 left-5 rounded-full bg-[#0a1714]/85 px-4 py-2 text-xs font-bold text-[#f5be58] backdrop-blur-md border border-white/15">
+                                {latest.issue ? `Issue ${String(latest.issue).padStart(2, "0")}` : "Latest edition"}
+                            </span>
                         </div>
 
-                        {archive.length > 0 && (
-                            <a class="mt-8 text-xs font-extrabold tracking-[0.16em] text-slate-500 uppercase hover:text-red-700" href="#past-editions">
-                                Browse past editions ↓
-                            </a>
-                        )}
-                    </div>
-                </article>
+                        <div class="flex flex-col items-start justify-center p-8 sm:p-12 lg:p-14">
+                            <span class="cs-micro-tag" style="color:var(--sapphire);">
+                                Latest issue · <time datetime={latest.publishedAt.toISOString()}>{formatDate(latest.publishedAt)}</time>
+                            </span>
+                            <h2 id="latest-newsletter-heading" class="newsletter-serif mt-3 mb-0 text-4xl leading-[0.98] sm:text-5xl lg:text-6xl" style="color:var(--ink);">
+                                {latest.title}
+                            </h2>
+                            <p class="mt-5 max-w-lg text-base leading-relaxed sm:text-lg" style="color:var(--ink-muted);">
+                                {latest.excerpt}
+                            </p>
+
+                            <div class="mt-7 flex flex-wrap items-center gap-3">
+                                <a class="cs-btn cs-btn--dark" href={`/newsletters/${latest.slug}/`} data-magnetic>
+                                    <span>Read latest issue</span>
+                                </a>
+                                {latest.relatedLink && (
+                                    <a
+                                        class="cs-btn button--outline"
+                                        href={latest.relatedLink.href}
+                                        target={isExternalNewsletterLink(latest.relatedLink.href) ? "_blank" : undefined}
+                                        rel={isExternalNewsletterLink(latest.relatedLink.href) ? "noopener noreferrer" : undefined}
+                                    >
+                                        <span>{latest.relatedLink.label}</span>
+                                        {isExternalNewsletterLink(latest.relatedLink.href) && (
+                                            <span class="cs-btn__arrow"><ArrowIcon /></span>
+                                        )}
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                    </article>
+                </div>
             </section>
 
             {archive.length > 0 && (
-                <section id="past-editions" aria-labelledby="past-editions-heading" class="scroll-mt-20 bg-sky-950 text-white">
-                    <div class="mx-auto w-full max-w-400 px-4 py-16 md:px-8 md:py-24">
-                        <header class="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+                <section id="past-editions" aria-labelledby="past-editions-heading" class="cs-page-band cs-page-band--dark">
+                    <div class="cs-shell">
+                        <header class="mb-10 flex flex-wrap items-end justify-between gap-6" data-animate>
                             <div>
-                                <p class="text-xs font-extrabold tracking-[0.22em] text-sky-200 uppercase md:text-sm">Past editions</p>
-                                <h2 id="past-editions-heading" class="newsletter-serif mt-3 text-4xl text-balance md:text-6xl">Stories worth keeping.</h2>
+                                <span class="cs-micro-tag cs-micro-tag--amber">Past editions</span>
+                                <h2 id="past-editions-heading" class="cs-section-h2 cs-section-h2--light mt-2">
+                                    Stories worth <em>keeping.</em>
+                                </h2>
                             </div>
-                            <p class="max-w-md text-base leading-relaxed text-sky-100/70 md:text-lg">
-                                Browse pastoral notes, church-family stories, and updates from previous months.
+                            <p class="m-0 max-w-md text-sm leading-relaxed text-white/75 sm:text-base">
+                                Browse pastoral notes, church-family milestones, and updates from previous months.
                             </p>
                         </header>
 
-                        <ol class="-mx-4 flex list-none snap-x gap-6 overflow-x-auto px-4 pb-7 md:-mx-8 md:gap-8 md:px-8">
+                        <ol class="cs-shelf">
                             {archive.map((entry, index) => (
-                                <li class="w-60 shrink-0 snap-start md:w-64">
-                                    <a class="group block" href={`/newsletters/${entry.slug}/`}>
-                                        <article class="relative aspect-[3/4] overflow-hidden rounded-sm shadow-[0.8rem_0.8rem_0_rgb(0_0_0_/_0.22)] transition-transform duration-300 group-hover:-translate-y-2 motion-reduce:transition-none">
+                                <li class="cs-shelf-item">
+                                    <a class="group block no-underline" href={`/newsletters/${entry.slug}/`}>
+                                        <article class="cs-issue-cover">
                                             {entry.coverImage ? (
                                                 <>
                                                     <img src={entry.coverImage.url} alt={entry.coverImage.alt} width={entry.coverImage.width} height={entry.coverImage.height} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
-                                                    <div class="absolute inset-0 bg-gradient-to-b from-sky-950/10 via-sky-950/10 to-sky-950/95"></div>
+                                                    <div class="absolute inset-0 bg-gradient-to-b from-[#0a1714]/15 via-[#0a1714]/25 to-[#0a1714]/92"></div>
                                                 </>
                                             ) : (
-                                                <div class:list={["absolute inset-0", coverThemes[index % coverThemes.length]]}>
-                                                    <div class="absolute -right-14 top-12 size-44 rounded-full border-[1.75rem] border-current opacity-20"></div>
-                                                    <div class="absolute inset-0 bg-[repeating-linear-gradient(135deg,transparent_0_1.1rem,currentColor_1.1rem_1.15rem)] opacity-15"></div>
+                                                <div class="absolute inset-0" style={coverThemes[index % coverThemes.length]}>
+                                                    <div class="absolute -right-14 top-12 size-44 rounded-full border-[1.75rem] border-current opacity-15"></div>
                                                 </div>
                                             )}
 
-                                            <div class:list={["absolute inset-0 z-10 flex flex-col justify-between p-6", entry.coverImage ? "text-white" : coverTextThemes[index % coverTextThemes.length]]}>
-                                                <p class="text-[0.65rem] font-extrabold tracking-[0.2em] uppercase">
-                                                    Cornerstone · {formatMonth(entry.publishedAt)}
+                                            <div class="absolute inset-0 z-10 flex flex-col justify-between p-6" style={entry.coverImage ? "color:#ffffff;" : coverThemes[index % coverThemes.length].includes("#0f1f1a") ? "color:#0f1f1a;" : "color:#ffffff;"}>
+                                                <p class="m-0 text-xs font-bold opacity-80">
+                                                    {formatMonth(entry.publishedAt)}
                                                 </p>
                                                 <div>
-                                                    <h3 class="newsletter-serif text-3xl leading-none text-balance md:text-4xl">
+                                                    <h3 class="newsletter-serif m-0 text-3xl leading-none text-balance">
                                                         {entry.title}
                                                     </h3>
-                                                    <p class:list={["mt-4 text-xs font-bold", entry.coverImage ? "text-white/75" : "opacity-70"]}>
-                                                        {entry.issue ? `Issue ${String(entry.issue).padStart(2, "0")}` : "Newsletter"}
+                                                    <p class="mt-3 mb-0 text-xs font-semibold opacity-75">
+                                                        {entry.issue ? `Issue ${String(entry.issue).padStart(2, "0")}` : "Chronicle"}
                                                     </p>
                                                 </div>
                                             </div>
                                         </article>
-                                        <p class="mt-5 text-sm font-bold text-sky-100/65 transition-colors group-hover:text-white">
-                                            Read {formatMonth(entry.publishedAt)} →
+                                        <p class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-white/75 transition-colors group-hover:text-[#f5be58]">
+                                            <span>Read {formatMonth(entry.publishedAt)}</span>
                                         </p>
                                     </a>
                                 </li>
@@ -154,9 +169,13 @@ const coverTextThemes = ["text-sky-950", "text-white", "text-sky-950", "text-whi
             )}
         </>
     ) : (
-        <section class="grid min-h-[32rem] place-items-center bg-slate-100 px-4 py-16 text-center" aria-labelledby="newsletter-empty-heading">
-            <div class="max-w-xl rounded-2xl border border-slate-300 bg-white p-8 shadow-xl shadow-sky-950/10 md:p-12">
-                <h1 id="newsletter-empty-heading" class="newsletter-serif text-4xl text-sky-950 md:text-5xl">Check back soon when there's a new newsletter.</h1>
+        <section class="cs-page-band" aria-labelledby="newsletter-empty-heading">
+            <div class="cs-shell">
+                <div class="cs-surface-card mx-auto max-w-xl text-center">
+                    <h2 id="newsletter-empty-heading" class="newsletter-serif m-0 text-4xl" style="color:var(--ink);">
+                        Check back soon when there’s a new newsletter.
+                    </h2>
+                </div>
             </div>
         </section>
     )}

@@ -17,6 +17,9 @@ interface Props {
 const { organization } = Astro.props;
 ---
 
-<Layout>
+<Layout
+    title={`${organization.name} | Ministries | RCCG Cornerstone Assembly`}
+    description={organization.summary}
+>
     <DetailPage organization={organization} />
 </Layout>

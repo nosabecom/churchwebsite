@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/layout.astro";
+import DirectoryPage from "../../components/organizations/directory-page.astro";
+import { serviceUnits } from "../../data/organizations";
+---
+
+<Layout
+    title="Service Units | RCCG Cornerstone Assembly"
+    description="Explore the 7 service units at RCCG Cornerstone Assembly in Saskatoon: Choir, Prayer, Bible Study / Sunday School, Evangelism, Multimedia, Ushering and Sanctuary Keepers, and Drama."
+>
+    <DirectoryPage kind="service-unit" organizations={serviceUnits} />
+</Layout>

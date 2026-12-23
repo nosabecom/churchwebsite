@@ -23,6 +23,18 @@ const client = watchDevelopment
 
 // https://astro.build/config
 export default defineConfig({
+  // Departments were renamed to Service Units; keep old links working.
+  redirects: {
+    "/departments": "/service-units",
+    "/departments/music": "/service-units/choir",
+    "/departments/prayer": "/service-units/prayer",
+    "/departments/bible-study": "/service-units/bible-study-sunday-school",
+    "/departments/evangelism": "/service-units/evangelism",
+    "/departments/welfare": "/service-units",
+    "/departments/multimedia": "/service-units/multimedia",
+    "/departments/sanctuary-helpers": "/service-units/ushering-sanctuary-keepers",
+  },
+
   server: {
     host: "127.0.0.1",
     port: 4321,

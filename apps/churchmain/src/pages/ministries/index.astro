@@ -4,6 +4,9 @@ import DirectoryPage from "../../components/organizations/directory-page.astro";
 import { ministries } from "../../data/organizations";
 ---
 
-<Layout>
+<Layout
+    title="Ministries | RCCG Cornerstone Assembly"
+    description="Explore the ministries at RCCG Cornerstone Assembly in Saskatoon: Men, Women, Children, and Youths & Teenagers."
+>
     <DirectoryPage kind="ministry" organizations={ministries} />
 </Layout>

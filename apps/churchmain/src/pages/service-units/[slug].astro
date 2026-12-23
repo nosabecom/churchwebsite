@@ -1,10 +1,10 @@
 ---
 import Layout from "../../layouts/layout.astro";
 import DetailPage from "../../components/organizations/detail-page.astro";
-import { departments, type Organization } from "../../data/organizations";
+import { serviceUnits, type Organization } from "../../data/organizations";
 
 export function getStaticPaths() {
-    return departments.map((organization) => ({
+    return serviceUnits.map((organization) => ({
         params: { slug: organization.slug },
         props: { organization },
     }));
@@ -17,6 +17,9 @@ interface Props {
 const { organization } = Astro.props;
 ---
 
-<Layout>
+<Layout
+    title={`${organization.name} | Service Units | RCCG Cornerstone Assembly`}
+    description={organization.summary}
+>
     <DetailPage organization={organization} />
 </Layout>
