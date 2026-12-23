@@ -19,7 +19,8 @@ interface Props {
 const BODY_IMAGE_WIDTH = 1200;
 
 const { node } = Astro.props as Props;
-const alt = node.decorative ? "" : (node.alt ?? "");
+const isDecorative = Boolean(node.decorative);
+const alt = isDecorative ? "" : (node.alt?.trim() ?? "");
 const url = getSanityImageUrl(node, { width: BODY_IMAGE_WIDTH });
 const dimensions = getSanityImageDimensions(node, {
   width: BODY_IMAGE_WIDTH,
@@ -36,7 +37,7 @@ const dimensions = getSanityImageDimensions(node, {
       loading="lazy"
       decoding="async"
     />
-  ) : (
+  ) : isDecorative ? null : (
     <figure
       class="my-6 rounded-lg border border-slate-300 bg-slate-100 px-4 py-8 text-center text-sm text-slate-600"
     >

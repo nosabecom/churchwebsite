@@ -142,9 +142,10 @@ For a visual image check, run `pnpm dev:churchmain` and `pnpm dev:studio` with t
 configuration. Publish a newsletter cover image or sermon speaker portrait with an asymmetric crop
 and an off-center hotspot, then check the newsletter index/detail pages and sermon detail page at
 desktop and mobile widths. Detail images should retain their cropped aspect ratio, cover cards and
-speaker portraits should follow the hotspot, body images with a missing asset show “Image
-unavailable” while keeping informative alt text, newsletters without a cover keep their title
-fallback, and speakers without a portrait fall back to an initials badge.
+speaker portraits should follow the hotspot, informative body images with a missing asset show “Image
+unavailable” with their alt text while missing decorative body images are omitted, newsletters
+without a cover keep their title fallback, and speakers without a portrait fall back to an initials
+badge.
 
 ## Newsletter publishing
 

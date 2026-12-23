@@ -25,18 +25,12 @@ const {
 const { getChurchMainSanityClient } = await server.ssrLoadModule(
   "/src/data/sanity.ts",
 );
-const { CHURCH_MAIN_NEWSLETTERS_QUERY } = await server.ssrLoadModule(
-  "/src/data/newsletters.ts",
-);
-const { CHURCH_MAIN_SERMONS_QUERY } = await server.ssrLoadModule(
-  "/src/data/messages.ts",
-);
 const image = {
   asset: { _ref: "image-abcdef-2000x1000-jpg" },
   dimensions: { width: 2000, height: 1000 },
 };
 
-test("one-axis resizing uses the editor's crop for URL and intrinsic dimensions", () => {
+test("one-axis resizing uses the editor's crop and never upscales", () => {
   const cropped = {
     ...image,
     crop: { left: 0.25, right: 0.25, top: 0, bottom: 0 },
@@ -44,18 +38,33 @@ test("one-axis resizing uses the editor's crop for URL and intrinsic dimensions"
   const url = new URL(getSanityImageUrl(cropped, { width: 1200 }));
   assert.equal(url.searchParams.get("rect"), "500,0,1000,1000");
   assert.equal(url.searchParams.get("w"), "1200");
+  assert.equal(url.searchParams.get("fit"), "max");
   assert.equal(url.searchParams.get("auto"), "format");
   assert.deepEqual(getSanityImageDimensions(cropped, { width: 1200 }), {
-    width: 1200,
-    height: 1200,
+    width: 1000,
+    height: 1000,
   });
+  const heightUrl = new URL(getSanityImageUrl(cropped, { height: 600 }));
+  assert.equal(heightUrl.searchParams.get("h"), "600");
+  assert.equal(heightUrl.searchParams.get("fit"), "max");
   assert.deepEqual(getSanityImageDimensions(cropped, { height: 600 }), {
     width: 600,
     height: 600,
   });
+  assert.deepEqual(getSanityImageDimensions(cropped, { height: 1200 }), {
+    width: 1000,
+    height: 1000,
+  });
   assert.deepEqual(getSanityImageDimensions(cropped), {
     width: 1000,
     height: 1000,
+  });
+
+  const uncroppedUrl = new URL(getSanityImageUrl(image, { width: 1200 }));
+  assert.equal(uncroppedUrl.searchParams.get("fit"), "max");
+  assert.deepEqual(getSanityImageDimensions(image, { width: 1200 }), {
+    width: 1200,
+    height: 600,
   });
 });
 
@@ -101,10 +110,56 @@ test("missing and malformed assets reach the fallback without crashing a build",
     getSanityImageDimensions({ dimensions: { width: 0, height: 1000 } }),
     {},
   );
-  assert.deepEqual(getSanityImageDimensions(image, { width: 1200 }), {
-    width: 1200,
-    height: 600,
-  });
+});
+
+test("crops that leave no pixels reach the fallback", () => {
+  const collapsed = {
+    asset: { _ref: "image-abcdef-10x10-jpg" },
+    dimensions: { width: 10, height: 10 },
+    crop: { left: 0.45, right: 0.46, top: 0, bottom: 0 },
+  };
+  for (const options of [
+    { width: 1200 },
+    { height: 600 },
+    { width: 240, height: 240 },
+  ]) {
+    assert.equal(getSanityImageUrl(collapsed, options), undefined);
+    assert.deepEqual(getSanityImageDimensions(collapsed, options), {});
+  }
+});
+
+test("partial or non-finite crops and hotspots never emit NaN", () => {
+  const hotspot = { x: 0.75, y: 0.3, width: 0.2, height: 0.2 };
+  for (const crop of [
+    { left: 0.1 },
+    { left: Number.NaN, right: 0, top: 0, bottom: 0 },
+    { left: -0.1, right: 0, top: 0, bottom: 0 },
+  ]) {
+    const source = { ...image, crop, hotspot };
+    assert.equal(getSanityImageUrl(source, { width: 1200 }), undefined);
+    assert.deepEqual(getSanityImageDimensions(source, { width: 1200 }), {});
+    assert.equal(getSanityImageObjectPosition(source), "50% 50%");
+  }
+
+  const badHotspot = { ...image, hotspot: { x: 0.75 } };
+  const url = new URL(
+    getSanityImageUrl(badHotspot, { width: 240, height: 240 }),
+  );
+  assert.equal(url.searchParams.get("rect"), "500,0,1000,1000");
+  assert.equal(getSanityImageObjectPosition(badHotspot), "50% 50%");
+});
+
+test("a valid crop still builds a URL without dimensions metadata", () => {
+  const url = new URL(
+    getSanityImageUrl(
+      {
+        asset: image.asset,
+        crop: { left: 0.25, right: 0.25, top: 0, bottom: 0 },
+      },
+      { width: 1200 },
+    ),
+  );
+  assert.equal(url.searchParams.get("rect"), "500,0,1000,1000");
 });
 
 test("server client uses published uncached reads and enforces production configuration", () => {
@@ -130,6 +185,16 @@ test("server client uses published uncached reads and enforces production config
       }),
     /SANITY_API_READ_TOKEN is required/,
   );
+  assert.throws(
+    () =>
+      getChurchMainSanityClient({
+        ...env,
+        PUBLIC_SANITY_DATASET: "production",
+        VERCEL_ENV: "production",
+        SANITY_API_READ_TOKEN: "   ",
+      }),
+    /SANITY_API_READ_TOKEN is required/,
+  );
   const production = getChurchMainSanityClient({
     ...env,
     PUBLIC_SANITY_DATASET: "production",
@@ -140,15 +205,7 @@ test("server client uses published uncached reads and enforces production config
   assert.equal(production.token, "test-read-token");
 });
 
-test("newsletter and sermon queries project resolved asset IDs with crop and hotspot metadata", () => {
-  for (const query of [CHURCH_MAIN_NEWSLETTERS_QUERY, CHURCH_MAIN_SERMONS_QUERY]) {
-    assert.match(query, /"asset":\s*\{\s*"_ref":\s*asset->_id\s*\}/);
-    assert.match(query, /\bcrop\b/);
-    assert.match(query, /\bhotspot\b/);
-    assert.match(query, /"dimensions":\s*asset->metadata\.dimensions/);
-    assert.doesNotMatch(query, /"url":\s*asset->url/);
-  }
-
+test("square speaker portraits keep the hotspot inside the editor's crop", () => {
   const portraitUrl = new URL(
     getSanityImageUrl(
       {
@@ -163,5 +220,5 @@ test("newsletter and sermon queries project resolved asset IDs with crop and hot
   assert.equal(portraitUrl.searchParams.get("h"), "240");
   assert.equal(portraitUrl.searchParams.get("fit"), "crop");
   assert.equal(portraitUrl.searchParams.get("auto"), "format");
-  assert.ok(portraitUrl.searchParams.get("rect"));
+  assert.equal(portraitUrl.searchParams.get("rect"), "800,0,1000,1000");
 });

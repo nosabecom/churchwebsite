@@ -20,7 +20,7 @@ export function getChurchMainSanityClient(
   }
   const projectId = env.PUBLIC_SANITY_PROJECT_ID;
   const dataset = env.PUBLIC_SANITY_DATASET;
-  const token = env.SANITY_API_READ_TOKEN;
+  const token = env.SANITY_API_READ_TOKEN?.trim() || undefined;
 
   enforceSanityProductionConfig({
     deployment: env.VERCEL_ENV,

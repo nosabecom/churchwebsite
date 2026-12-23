@@ -4,7 +4,6 @@ import { defineQuery } from "groq";
 import { CHURCH_MAIN_SITE, getChurchMainSanityClient } from "./sanity";
 import {
   getSanityImageDimensions,
-  getSanityImageObjectPosition,
   getSanityImageUrl,
 } from "./sanity-image";
 import type { CHURCH_MAIN_SERMONS_QUERY_RESULT } from "../sanity.types";
@@ -92,7 +91,6 @@ export interface MessageSpeakerProfile {
   photoAlt?: string;
   photoWidth?: number;
   photoHeight?: number;
-  photoObjectPosition?: string;
 }
 
 export interface MessageContributor {
@@ -208,14 +206,10 @@ function normalizeSanitySermon(sermon: SanitySermon): Message | undefined {
     photoAlt: speakerPhotoUrl
       ? speakerPhoto?.decorative
         ? ""
-        : (speakerPhoto?.alt ?? speakerDisplayName)
+        : (speakerPhoto?.alt?.trim() || speakerDisplayName)
       : undefined,
     photoWidth: speakerPhotoUrl ? speakerPhotoDimensions.width : undefined,
     photoHeight: speakerPhotoUrl ? speakerPhotoDimensions.height : undefined,
-    photoObjectPosition:
-      speakerPhotoUrl && speakerPhoto
-        ? getSanityImageObjectPosition(speakerPhoto)
-        : undefined,
   };
 
   const contributors = (sermon.contributors ?? []).flatMap(
