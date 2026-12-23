@@ -181,14 +181,14 @@ const siblings = (isMinistry ? ministries : serviceUnits)
 
             <ul class={`${(visual.gallery?.length ?? organization.pictures.length) === 2 ? "cs-two-col" : "cs-three-col"} mt-8 m-0 list-none p-0`}>
                 {visual.gallery?.map((item) => (
-                    <li data-animate>
+                    <li class:list={{ "col-span-full": item.wide }} data-animate>
                         <figure class="m-0 overflow-hidden rounded-3xl border border-black/10 bg-white">
                             <Image
-                                class="aspect-4/3 w-full object-cover"
+                                class:list={[item.wide ? "aspect-21/9" : "aspect-4/3", "w-full object-cover"]}
                                 src={item.image}
                                 alt={item.alt}
-                                widths={[480, 900]}
-                                sizes="(min-width: 1024px) 32vw, 100vw"
+                                widths={item.wide ? [480, 900, 1440, 2048] : [480, 900]}
+                                sizes={item.wide ? "100vw" : "(min-width: 1024px) 32vw, 100vw"}
                                 style={`object-position:${item.position ?? "50% 30%"};`}
                             />
                             <figcaption class="px-5 py-4 text-sm" style="color:var(--ink-muted);">
