@@ -62,11 +62,6 @@ const ministryLinks = [
         />
         <title>{title}</title>
         <meta name="description" content={description} />
-        <script is:inline>
-            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-                document.documentElement.classList.add("cs-anim-ready");
-            }
-        </script>
     </head>
     <body class={`cs-body ${isHome ? "cs-body--home" : "cs-body--inner"}`}>
         <Analytics />
@@ -77,7 +72,7 @@ const ministryLinks = [
             <nav class="cs-shell cs-nav" aria-label="Main navigation">
                 <a class="cs-brand" href="/" aria-label="RCCG Cornerstone Assembly home">
                     <span class="cs-brand__mark">
-                        <Image src={Logo} alt="" widths={[72, 112]} />
+                        <Image src={Logo} alt="" widths={[72, 112]} loading="eager" />
                     </span>
                     <span class="cs-brand__text">
                         <strong>Cornerstone Assembly</strong>
@@ -184,16 +179,16 @@ const ministryLinks = [
                     <button type="button" class="cs-drawer__close" aria-label="Close visit concierge" data-visit-close>×</button>
                 </div>
 
-                <div class="cs-visit-options" role="radiogroup" aria-label="Who is joining you this Sunday">
-                    <button type="button" class="cs-visit-choice is-active" data-party="solo" aria-checked="true">
+                <div class="cs-visit-options" role="group" aria-label="Who is joining you this Sunday">
+                    <button type="button" class="cs-visit-choice is-active" data-party="solo" aria-pressed="true">
                         <strong>Coming solo</strong>
                         <span>Easy arrival, warm greeters, zero awkwardness.</span>
                     </button>
-                    <button type="button" class="cs-visit-choice" data-party="couple" aria-checked="false">
+                    <button type="button" class="cs-visit-choice" data-party="couple" aria-pressed="false">
                         <strong>With partner or friend</strong>
                         <span>Sit together and enjoy unhurried fellowship.</span>
                     </button>
-                    <button type="button" class="cs-visit-choice" data-party="family" aria-checked="false">
+                    <button type="button" class="cs-visit-choice" data-party="family" aria-pressed="false">
                         <strong>Bringing kids or youth</strong>
                         <span>Smooth children’s check-in and age-tailored rooms.</span>
                     </button>
@@ -338,11 +333,55 @@ const ministryLinks = [
         </footer>
 
         <script>
+            import { buildSingleEventIcs, formatDtstamp, type IcsEvent } from "../lib/ics";
+
             const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
             const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
             const mobileViewport = window.matchMedia("(max-width: 48rem)");
             const isPaused = () => reducedMotion.matches || document.body.classList.contains("motion-paused");
             const canvasDpr = () => Math.min(window.devicePixelRatio || 1, finePointer.matches ? 2 : 1.5);
+
+            const createListItems = (lines: string[]) =>
+                lines.map((line) => {
+                    const item = document.createElement("li");
+                    item.textContent = line;
+                    return item;
+                });
+
+            // Saskatchewan stays on UTC-6 all year. The next service is today's until 9:00 AM Sunday.
+            const REGINA_OFFSET_MS = 6 * 3600 * 1000;
+            const getNextSundayInRegina = (now: number) => {
+                const local = new Date(now - REGINA_OFFSET_MS);
+                const day = local.getUTCDay();
+                const daysToSunday = day === 0 && local.getUTCHours() >= 9 ? 7 : (7 - day) % 7;
+                const localStart = Date.UTC(
+                    local.getUTCFullYear(),
+                    local.getUTCMonth(),
+                    local.getUTCDate() + daysToSunday,
+                    9,
+                );
+                return {
+                    date: new Date(localStart).toISOString().slice(0, 10),
+                    startsAt: localStart + REGINA_OFFSET_MS,
+                };
+            };
+
+            // Locks page scroll while a dialog is open and hands focus back to its trigger.
+            // The trigger is passed in because Safari does not focus buttons on click.
+            const openModal = (modal: HTMLDialogElement, trigger: HTMLElement) => {
+                const active = document.activeElement;
+                const returnTo = active instanceof HTMLElement && active !== document.body ? active : trigger;
+                modal.addEventListener(
+                    "close",
+                    () => {
+                        document.body.classList.remove("modal-open");
+                        if (returnTo.isConnected) returnTo.focus({ preventScroll: true });
+                    },
+                    { once: true },
+                );
+                modal.showModal();
+                document.body.classList.add("modal-open");
+            };
 
             // =========================================================================
             // 1. Floating Golden Atmospheric Motes (Visibility-Gated Hero Canvas)
@@ -586,20 +625,23 @@ const ministryLinks = [
             const sundayTile = document.querySelector<HTMLElement>("#sunday-tile");
             const scrubber = document.querySelector<HTMLElement>("[data-sunday-scrubber]");
             if (sundayTile && scrubber) {
-                const MOMENTS: Record<string, { tag: string; h3: string; p: string }> = {
+                const MOMENTS: Record<string, { tag: string; lead: string; em: string; p: string }> = {
                     arrive: {
                         tag: "8:45 AM · Arrival & Welcome",
-                        h3: "Walk in as a guest.<br /><em>Leave feeling known.</em>",
+                        lead: "Walk in as a guest.",
+                        em: "Leave feeling known.",
                         p: "Park free right outside Millar Avenue, meet warm greeters at the entrance, and settle in at your own pace.",
                     },
                     worship: {
                         tag: "9:00 AM · Worship & Word",
-                        h3: "Vibrant praise.<br /><em>Grounded scripture.</em>",
+                        lead: "Vibrant praise.",
+                        em: "Grounded scripture.",
                         p: "Lift your voice in joyful worship, pray together, and hear practical biblical teaching that equips you for Monday.",
                     },
                     fellowship: {
                         tag: "11:00 AM · Community & Fellowship",
-                        h3: "Stay after service.<br /><em>Find real friendship.</em>",
+                        lead: "Stay after service.",
+                        em: "Find real friendship.",
                         p: "Meet Pastors Reuben & Toyin, connect with Saskatoon families, and discover a ministry circle that fits your season.",
                     },
                 };
@@ -618,10 +660,14 @@ const ministryLinks = [
                         btns.forEach((b) => {
                             const active = b === btn;
                             b.classList.toggle("is-active", active);
-                            b.setAttribute("aria-selected", String(active));
+                            b.setAttribute("aria-pressed", String(active));
                         });
                         if (sTag) sTag.textContent = m.tag;
-                        if (sH3) sH3.innerHTML = m.h3;
+                        if (sH3) {
+                            const em = document.createElement("em");
+                            em.textContent = m.em;
+                            sH3.replaceChildren(m.lead, document.createElement("br"), em);
+                        }
                         if (sP) sP.textContent = m.p;
                         if (sContent && !isPaused() && typeof sContent.animate === "function") {
                             sContent.animate(
@@ -649,23 +695,9 @@ const ministryLinks = [
                 const weekPct = document.querySelector<HTMLElement>("[data-week-pct]");
 
                 const updateClock = () => {
-                    const nowUtc = Date.now();
-                    const cstMs = nowUtc - 6 * 3600 * 1000;
-                    const cst = new Date(cstMs);
-                    const day = cst.getUTCDay();
-                    let daysToSun = (7 - day) % 7;
-                    if (day === 0 && (cst.getUTCHours() > 9 || (cst.getUTCHours() === 9 && cst.getUTCMinutes() > 0))) {
-                        daysToSun = 7;
-                    }
-                    const targetCst = Date.UTC(
-                        cst.getUTCFullYear(),
-                        cst.getUTCMonth(),
-                        cst.getUTCDate() + daysToSun,
-                        9,
-                        0,
-                        0,
-                    );
-                    const diff = Math.max(0, Math.floor((targetCst - cstMs) / 1000));
+                    if (document.hidden) return;
+                    const now = Date.now();
+                    const diff = Math.max(0, Math.floor((getNextSundayInRegina(now).startsAt - now) / 1000));
                     const d = Math.floor(diff / 86400);
                     const h = Math.floor((diff % 86400) / 3600);
                     const m = Math.floor((diff % 3600) / 60);
@@ -682,6 +714,7 @@ const ministryLinks = [
                 };
                 updateClock();
                 window.setInterval(updateClock, 1000);
+                document.addEventListener("visibilitychange", updateClock);
             }
 
             // =========================================================================
@@ -707,7 +740,7 @@ const ministryLinks = [
                         btns.forEach((b) => {
                             const active = b === btn;
                             b.classList.toggle("is-active", active);
-                            b.setAttribute("aria-selected", String(active));
+                            b.setAttribute("aria-pressed", String(active));
                         });
                         placeSlider(btn);
                         if (track.scrollWidth > track.clientWidth + 2) {
@@ -746,35 +779,7 @@ const ministryLinks = [
                 }
             };
 
-            // 6a. First Visit Quick-Tabs
-            const visitTabsRoot = document.querySelector<HTMLElement>("[data-visit-tabs]");
-            const visitTrack = visitTabsRoot?.querySelector<HTMLElement>("[data-seg-track]");
-            if (visitTabsRoot && visitTrack) {
-                const panels = [...visitTabsRoot.querySelectorAll<HTMLElement>("[data-visit-panel]")];
-                initSlidingTrack(visitTrack, (btn) => {
-                    const id = btn.dataset.visitTab;
-                    panels.forEach((p) => {
-                        const show = p.dataset.visitPanel === id;
-                        p.hidden = !show;
-                        p.classList.toggle("is-active", show);
-                    });
-                });
-            }
-
-            // 6b. Pastors Welcome / Purpose·Power·Praise Toggle
-            const pastorTabsRoot = document.querySelector<HTMLElement>("[data-pastor-tabs]");
-            const pastorTrack = pastorTabsRoot?.querySelector<HTMLElement>("[data-seg-track]");
-            if (pastorTabsRoot && pastorTrack) {
-                const panels = [...pastorTabsRoot.querySelectorAll<HTMLElement>("[data-pastor-panel]")];
-                initSlidingTrack(pastorTrack, (btn) => {
-                    const id = btn.dataset.pastorTab;
-                    panels.forEach((p) => {
-                        p.hidden = p.dataset.pastorPanel !== id;
-                    });
-                });
-            }
-
-            // 6c. Sermon Series Filter
+            // 6a. Sermon Series Filter
             const seriesFilter = document.querySelector<HTMLElement>("[data-series-filter]");
             const sermonGrid = document.querySelector<HTMLElement>("[data-sermon-grid]");
             if (seriesFilter && sermonGrid) {
@@ -789,11 +794,12 @@ const ministryLinks = [
                 });
             }
 
-            // 6d. Gatherings Category Filter
+            // 6b. Gatherings Category Filter
             const eventFilter = document.querySelector<HTMLElement>("[data-event-filter]");
             const eventList = document.querySelector<HTMLElement>("[data-event-list]");
             if (eventFilter && eventList) {
                 const rows = [...eventList.querySelectorAll<HTMLElement>(".cs-timeline-row")];
+                const emptyNote = document.querySelector<HTMLElement>("[data-timeline-empty]");
                 initSlidingTrack(eventFilter, (btn) => {
                     const cat = btn.dataset.eventCat ?? "All";
                     rows.forEach((row) => {
@@ -801,6 +807,7 @@ const ministryLinks = [
                         row.hidden = !show;
                         if (show) row.classList.add("is-visible");
                     });
+                    if (emptyNote) emptyNote.hidden = rows.some((row) => !row.hidden);
                 });
             }
 
@@ -815,7 +822,7 @@ const ministryLinks = [
                 const pCtx = prayCanvas.getContext("2d");
                 let pw = 0;
                 let ph = 0;
-                let prayCount = 14;
+                let prayCount = 0;
                 let rippleRaf = 0;
                 const ripples: Array<{ x: number; y: number; r: number; maxR: number; a: number }> = [];
 
@@ -867,7 +874,9 @@ const ministryLinks = [
                 tapPrayBtn?.addEventListener("click", (e) => {
                     e.stopPropagation();
                     prayCount += 1;
-                    if (prayCountEl) prayCountEl.textContent = `${prayCount} praying today`;
+                    if (prayCountEl) {
+                        prayCountEl.textContent = `Praying with you · ${prayCount} ${prayCount === 1 ? "moment" : "moments"}`;
+                    }
                     spawnRipple(pw * 0.5, ph * 0.52);
                 });
 
@@ -969,73 +978,69 @@ const ministryLinks = [
             if (accordion) {
                 const panels = [...accordion.querySelectorAll<HTMLElement>("[data-acc-panel]")];
                 const activate = (target: HTMLElement) => {
-                    panels.forEach((p) => p.classList.toggle("is-expanded", p === target));
+                    panels.forEach((p) => {
+                        const expanded = p === target;
+                        p.classList.toggle("is-expanded", expanded);
+                        p.querySelector(".cs-acc-panel__actions")?.toggleAttribute("inert", !expanded);
+                    });
                     if (ministriesSection && target.dataset.mood) {
                         ministriesSection.dataset.mood = target.dataset.mood;
                     }
                 };
                 panels.forEach((panel) => {
-                    panel.addEventListener("mouseenter", () => activate(panel));
-                    panel.addEventListener("focus", () => activate(panel));
+                    panel.addEventListener("mouseenter", () => {
+                        // Never collapse the panel a keyboard user is currently inside.
+                        const focused = accordion.querySelector(":focus-visible");
+                        if (focused && !panel.contains(focused)) return;
+                        activate(panel);
+                    });
+                    panel.addEventListener("focusin", () => activate(panel));
                     panel.addEventListener("click", () => activate(panel));
                 });
             }
 
+            // 9b. Service Units Marquee Pause / Play
+            document.querySelectorAll<HTMLButtonElement>("[data-marquee-toggle]").forEach((btn) => {
+                const marquee = btn.closest(".cs-teams-band")?.querySelector(".cs-teams-marquee");
+                if (!marquee) return;
+                btn.hidden = false;
+                btn.addEventListener("click", () => {
+                    btn.setAttribute("aria-pressed", String(marquee.classList.toggle("is-paused")));
+                });
+            });
+
             // =========================================================================
             // 10. Real .ics Calendar Invite Generator (Events + Sunday Concierge)
             // =========================================================================
-            const pad2 = (n: number) => String(n).padStart(2, "0");
-            const downloadICS = ({
-                title,
-                dateStr,
-                startTime,
-                location,
-                description,
-            }: {
-                title: string;
-                dateStr: string;
-                startTime: string;
-                location: string;
-                description: string;
-            }) => {
-                const [y, mo, d] = dateStr.split("-").map(Number);
-                const [hh, mm] = startTime.split(":").map(Number);
-                const startStamp = `${y}${pad2(mo)}${pad2(d)}T${pad2(hh)}${pad2(mm)}00`;
-                const endHour = (hh + 2) % 24;
-                const endStamp = `${y}${pad2(mo)}${pad2(d)}T${pad2(endHour)}${pad2(mm)}00`;
-                const ics = [
-                    "BEGIN:VCALENDAR",
-                    "VERSION:2.0",
-                    "PRODID:-//RCCG Cornerstone Assembly//Saskatoon//EN",
-                    "BEGIN:VEVENT",
-                    `DTSTART;TZID=America/Regina:${startStamp}`,
-                    `DTEND;TZID=America/Regina:${endStamp}`,
-                    `SUMMARY:${title} — RCCG Cornerstone Assembly`,
-                    `LOCATION:${location}`,
-                    `DESCRIPTION:${description.replace(/\n/g, "\\n")}`,
-                    "END:VEVENT",
-                    "END:VCALENDAR",
-                ].join("\r\n");
-
+            const downloadICS = (event: IcsEvent) => {
+                const ics = buildSingleEventIcs(event, formatDtstamp(new Date()));
                 const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
                 a.href = url;
-                a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.ics`;
+                a.download = `${event.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.ics`;
                 document.body.appendChild(a);
                 a.click();
                 a.remove();
                 window.setTimeout(() => URL.revokeObjectURL(url), 1000);
             };
 
-            document.querySelectorAll<HTMLButtonElement>("[data-ics-title]").forEach((btn) => {
+            document.querySelectorAll<HTMLButtonElement>("[data-ics-id]").forEach((btn) => {
                 btn.addEventListener("click", () => {
+                    const data = btn.dataset;
+                    if (!data.icsId || !data.icsTitle || !data.icsDate || !data.icsStart || !data.icsEnd) return;
                     downloadICS({
-                        title: btn.dataset.icsTitle ?? "Cornerstone Gathering",
-                        dateStr: btn.dataset.icsDate ?? "2026-08-09",
-                        startTime: btn.dataset.icsStart ?? "09:00",
-                        location: btn.dataset.icsLocation ?? "70-3904 Millar Avenue, Saskatoon, SK S7P 0B1",
-                        description: btn.dataset.icsDesc ?? "Join RCCG Cornerstone Assembly in Saskatoon.",
+                        id: data.icsId,
+                        title: data.icsTitle,
+                        date: data.icsDate,
+                        endDate: data.icsEndDate,
+                        startTime: data.icsStart,
+                        endTime: data.icsEnd,
+                        allDay: data.icsAllDay === "true",
+                        timeLabel: data.icsTimeLabel,
+                        location: data.icsLocation ?? "",
+                        description: data.icsDesc ?? "",
+                        category: data.icsCategory,
                     });
                 });
             });
@@ -1079,13 +1084,11 @@ const ministryLinks = [
                 const renderParty = (party: string) => {
                     const plan = ITINERARIES[party] ?? ITINERARIES.solo;
                     if (itinTitle) itinTitle.textContent = plan.title;
-                    if (itinList) {
-                        itinList.innerHTML = plan.items.map((line) => `<li>${line}</li>`).join("");
-                    }
+                    itinList?.replaceChildren(...createListItems(plan.items));
                     choices.forEach((c) => {
                         const active = c.dataset.party === party;
                         c.classList.toggle("is-active", active);
-                        c.setAttribute("aria-checked", String(active));
+                        c.setAttribute("aria-pressed", String(active));
                     });
                 };
 
@@ -1093,7 +1096,7 @@ const ministryLinks = [
                 choices.forEach((c) => c.addEventListener("click", () => renderParty(c.dataset.party ?? "solo")));
 
                 document.querySelectorAll<HTMLElement>("[data-open-visit]").forEach((trigger) => {
-                    trigger.addEventListener("click", () => visitModal.showModal());
+                    trigger.addEventListener("click", () => openModal(visitModal, trigger));
                 });
 
                 visitModal.querySelector("[data-visit-close]")?.addEventListener("click", () => visitModal.close());
@@ -1102,15 +1105,13 @@ const ministryLinks = [
                 });
 
                 visitModal.querySelector("[data-visit-ics]")?.addEventListener("click", () => {
-                    const cstMs = Date.now() - 6 * 3600 * 1000;
-                    const cst = new Date(cstMs);
-                    const daysToSun = (7 - cst.getUTCDay()) % 7 || 7;
-                    const nextSun = new Date(Date.UTC(cst.getUTCFullYear(), cst.getUTCMonth(), cst.getUTCDate() + daysToSun));
-                    const dateStr = `${nextSun.getUTCFullYear()}-${pad2(nextSun.getUTCMonth() + 1)}-${pad2(nextSun.getUTCDate())}`;
+                    const { date } = getNextSundayInRegina(Date.now());
                     downloadICS({
+                        id: `${date}-first-sunday`,
                         title: "First Sunday at Cornerstone Assembly",
-                        dateStr,
+                        date,
                         startTime: "09:00",
+                        endTime: "12:00",
                         location: "70-3904 Millar Avenue, Saskatoon, SK S7P 0B1",
                         description: "We cannot wait to welcome you this Sunday at 9:00 AM!",
                     });
@@ -1136,19 +1137,22 @@ const ministryLinks = [
                         if (modalMeta) modalMeta.textContent = btn.dataset.sermonMeta ?? "";
                         if (modalLink && btn.dataset.sermonHref) modalLink.href = btn.dataset.sermonHref;
                         if (modalPoints) {
-                            let pts: string[] = [];
+                            let points: string[] = [];
                             try {
-                                pts = JSON.parse(btn.dataset.sermonPoints ?? "[]");
+                                const parsed: unknown = JSON.parse(btn.dataset.sermonPoints ?? "[]");
+                                if (Array.isArray(parsed)) {
+                                    points = parsed.filter((point): point is string => typeof point === "string");
+                                }
                             } catch {
-                                pts = [];
+                                points = [];
                             }
-                            modalPoints.innerHTML =
-                                pts.length > 0
-                                    ? pts.map((p) => `<li>${p}</li>`).join("")
-                                    : "<li>Watch the full message and reflect on God’s word this week.</li>";
+                            if (points.length === 0) {
+                                points = ["Watch the full message and reflect on God’s word this week."];
+                            }
+                            modalPoints.replaceChildren(...createListItems(points));
                         }
                         modalIframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?autoplay=1&rel=0`;
-                        sermonModal.showModal();
+                        openModal(sermonModal, btn);
                     });
                 });
                 const closeModal = () => {
@@ -1265,36 +1269,44 @@ const ministryLinks = [
             // =========================================================================
             // 14. Smooth Progressive Scroll Entrances + Odometers + SVG Signature
             // =========================================================================
+            // Content is only hidden once the observer that reveals it is running, so a
+            // script that fails to load or throws can never strand it at opacity 0.
             const animatedEls = [...document.querySelectorAll<HTMLElement>("[data-animate]")];
             if ("IntersectionObserver" in window && !isPaused()) {
-                const vhNow = window.innerHeight;
-                const revealEl = (el: HTMLElement) => {
-                    const rawDelay = Number(el.dataset.delay ?? 0);
-                    const effectiveDelay = mobileViewport.matches ? 0 : Math.min(rawDelay, 160);
-                    el.style.setProperty("--reveal-delay", `${effectiveDelay}ms`);
-                    el.classList.add("is-visible");
-                };
-
-                const animObserver = new IntersectionObserver(
-                    (entries) => {
-                        for (const entry of entries) {
-                            if (!entry.isIntersecting) continue;
-                            const el = entry.target as HTMLElement;
-                            revealEl(el);
-                            animObserver.unobserve(el);
-                        }
-                    },
-                    { threshold: 0.01, rootMargin: "0px 0px -3% 0px" },
-                );
-
-                for (const el of animatedEls) {
-                    const rect = el.getBoundingClientRect();
-                    if (rect.top < vhNow * 0.96) {
-                        el.style.setProperty("--reveal-delay", "0ms");
+                try {
+                    const vhNow = window.innerHeight;
+                    const revealEl = (el: HTMLElement) => {
+                        const rawDelay = Number(el.dataset.delay ?? 0);
+                        const effectiveDelay = mobileViewport.matches ? 0 : Math.min(rawDelay, 160);
+                        el.style.setProperty("--reveal-delay", `${effectiveDelay}ms`);
                         el.classList.add("is-visible");
-                    } else {
-                        animObserver.observe(el);
+                    };
+
+                    const animObserver = new IntersectionObserver(
+                        (entries) => {
+                            for (const entry of entries) {
+                                if (!entry.isIntersecting) continue;
+                                const el = entry.target as HTMLElement;
+                                revealEl(el);
+                                animObserver.unobserve(el);
+                            }
+                        },
+                        { threshold: 0.01, rootMargin: "0px 0px -3% 0px" },
+                    );
+
+                    for (const el of animatedEls) {
+                        const rect = el.getBoundingClientRect();
+                        if (rect.top < vhNow * 0.96) {
+                            el.style.setProperty("--reveal-delay", "0ms");
+                            el.classList.add("is-visible");
+                        } else {
+                            animObserver.observe(el);
+                        }
                     }
+
+                    document.documentElement.classList.add("cs-anim-ready");
+                } catch {
+                    document.documentElement.classList.remove("cs-anim-ready");
                 }
 
                 const countObserver = new IntersectionObserver(

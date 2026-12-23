@@ -7,6 +7,7 @@ export interface ChurchEvent {
     dateRangeLabel?: string;
     startTime: string;
     endTime: string;
+    allDay?: boolean;
     timeLabel?: string;
     title: string;
     location: string;
@@ -211,6 +212,7 @@ const specialPrograms2027: ChurchEvent[] = [
         date: "2027-03-29",
         startTime: "18:00",
         endTime: "21:00",
+        allDay: true,
         timeLabel: "Easter Monday Evening",
         title: "Communities Fellowship Hangout",
         location: "Saskatoon · Details TBA",
@@ -626,6 +628,7 @@ const specialPrograms2027: ChurchEvent[] = [
         date: "2027-12-26",
         startTime: "18:00",
         endTime: "21:00",
+        allDay: true,
         timeLabel: "Boxing Day Evening",
         title: "Communities Fellowship Hangout",
         location: "Saskatoon · Details TBA",
@@ -787,6 +790,29 @@ const computePublishedMonthCount = () => {
 
 export const publishedMonthCount = computePublishedMonthCount();
 
+const runsOn = (special: ChurchEvent, day: string) =>
+    special.date <= day && (special.endDate ?? special.date) >= day;
+
+// These specials ARE the Sunday service that day (same room, same 9:00–12:00 slot).
+// Longer TBA conferences that touch a Sunday do not replace it.
+const replacesSundayService = (day: string) =>
+    specialPrograms2027.some((special) =>
+        runsOn(special, day)
+        && !special.endDate
+        && !/\bTBA\b/i.test(special.timeLabel ?? "")
+        && special.location === "Main Auditorium"
+        && special.startTime === "09:00"
+        && special.endTime === "12:00");
+
+// Evening worship specials still running at 9:00 PM take the place of Power Night.
+const replacesPowerNight = (day: string) =>
+    specialPrograms2027.some((special) =>
+        runsOn(special, day)
+        && special.location === "Main Auditorium"
+        && special.category === "Worship"
+        && special.startTime >= "18:00"
+        && (special.endTime > "21:00" || special.endTime <= special.startTime));
+
 const buildPublishedEvents = () => {
     const today = reginaToday();
     const firstMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
@@ -802,7 +828,7 @@ const buildPublishedEvents = () => {
         const occurrence = new Date(cursor);
         if (occurrence < today) continue;
 
-        if (occurrence.getUTCDay() === 0) {
+        if (occurrence.getUTCDay() === 0 && !replacesSundayService(dateKey(occurrence))) {
             events.push(event(occurrence, {
                 slug: "sunday-service",
                 startTime: "09:00",
@@ -834,7 +860,7 @@ const buildPublishedEvents = () => {
         const lastFriday = new Date(lastDay);
         lastFriday.setUTCDate(lastDay.getUTCDate() - daysSinceFriday);
 
-        if (lastFriday >= today) {
+        if (lastFriday >= today && !replacesPowerNight(dateKey(lastFriday))) {
             events.push(event(lastFriday, {
                 slug: "power-night",
                 startTime: "21:00",

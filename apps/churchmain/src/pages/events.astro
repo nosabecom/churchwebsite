@@ -12,6 +12,7 @@ import {
     publishedMonthCount,
     type ChurchEvent,
 } from "../data/events";
+import { icsDataAttributes, isChurchVenue } from "../lib/ics";
 
 const monthFormatter = new Intl.DateTimeFormat("en-CA", {
     month: "long",
@@ -38,6 +39,17 @@ const addMonths = (date: Date, amount: number) =>
 const eventTimeRange = (event: ChurchEvent) =>
     event.timeLabel ?? `${formatEventTime(event.startTime)}–${formatEventTime(event.endTime)}`;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_REPEATED_DAYS = 10;
+
+// Multi-day events fill every day they cover. Month-long seasons stay on their first
+// day so they do not crowd out the rest of the calendar.
+const lastCalendarDay = (event: ChurchEvent) => {
+    if (!event.endDate) return event.date;
+    const days = (eventDate(event.endDate).getTime() - eventDate(event.date).getTime()) / DAY_MS + 1;
+    return days <= MAX_REPEATED_DAYS ? event.endDate : event.date;
+};
+
 const calendarMonths = Array.from({ length: publishedMonthCount }, (_, index) => {
     const firstDay = addMonths(firstPublishedMonth, index);
     const monthKey = dateKey(firstDay).slice(0, 7);
@@ -46,14 +58,15 @@ const calendarMonths = Array.from({ length: publishedMonthCount }, (_, index) =>
         const date = new Date(firstDay);
         date.setUTCDate(cellIndex - leadingDays + 1);
         const key = dateKey(date);
+        const inMonth = date.getUTCMonth() === firstDay.getUTCMonth();
 
         return {
             date: key,
             day: date.getUTCDate(),
-            inMonth: date.getUTCMonth() === firstDay.getUTCMonth(),
-            isToday: key === calendarToday,
-            events: date.getUTCMonth() === firstDay.getUTCMonth()
-                ? churchEvents.filter((event) => event.date === key)
+            inMonth,
+            isToday: inMonth && key === calendarToday,
+            events: inMonth
+                ? churchEvents.filter((event) => event.date <= key && lastCalendarDay(event) >= key)
                 : [],
         };
     });
@@ -63,12 +76,33 @@ const calendarMonths = Array.from({ length: publishedMonthCount }, (_, index) =>
         key: monthKey,
         label: monthFormatter.format(firstDay),
         cells,
-        events: churchEvents.filter((event) => event.date.startsWith(monthKey)),
+        // Includes events that started last month and run into this one.
+        events: churchEvents.filter((event) =>
+            event.date.slice(0, 7) <= monthKey && lastCalendarDay(event).slice(0, 7) >= monthKey),
     };
 });
 
 const eventMonths = calendarMonths.filter((month) => month.events.length > 0);
 const categories = [...new Set(churchEvents.map((event) => event.category))];
+
+const publishedMonthKeys = new Set(calendarMonths.map((month) => month.key));
+
+// Past events drop out of the calendar, so only link to ones still published. A series
+// such as the February Family Life Sundays falls forward to its next published date.
+const publishedProgramEventId = (monthKey: string, eventId?: string) => {
+    if (!eventId) return undefined;
+    if (churchEvents.some((event) => event.id === eventId)) return eventId;
+    const slug = eventId.slice("YYYY-MM-DD".length);
+    return churchEvents.find((event) => event.id.startsWith(monthKey) && event.id.endsWith(slug))?.id;
+};
+
+const annualProgram = annualProgram2027.map((month) => ({
+    ...month,
+    items: month.items.map((item) => ({
+        ...item,
+        eventId: publishedProgramEventId(month.monthKey, item.eventId),
+    })),
+}));
 ---
 
 <Layout
@@ -253,18 +287,22 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                                 {Array.from({ length: 6 }, (_, weekIndex) => (
                                     <tr>
                                         {month.cells.slice(weekIndex * 7, weekIndex * 7 + 7).map((cell) => (
-                                            <td class:list={{
-                                                "calendar-day": true,
-                                                "calendar-day--outside": !cell.inMonth,
-                                                "calendar-day--today": cell.isToday,
-                                            }}>
+                                            <td
+                                                class:list={{
+                                                    "calendar-day": true,
+                                                    "calendar-day--outside": !cell.inMonth,
+                                                    "calendar-day--today": cell.isToday,
+                                                }}
+                                                data-calendar-day={cell.inMonth ? cell.date : undefined}
+                                            >
                                                 {cell.events.length > 0 ? (
                                                     <button
                                                         type="button"
                                                         aria-label={`${formatEventDate(cell.date, { weekday: "long", month: "long", day: "numeric" })}, ${cell.events.length} ${cell.events.length === 1 ? "event" : "events"}`}
                                                         aria-current={cell.isToday ? "date" : undefined}
                                                         aria-pressed="false"
-                                                        data-calendar-date
+                                                        data-calendar-date={cell.date}
+                                                        data-date-label={formatEventDate(cell.date, { weekday: "long", month: "long", day: "numeric" })}
                                                         data-event-ids={cell.events.map((event) => event.id).join(" ")}
                                                     >
                                                         <span class="calendar-day__number">{cell.day}</span>
@@ -290,6 +328,7 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                                                         class="calendar-day__number"
                                                         aria-label={cell.inMonth ? formatEventDate(cell.date, { month: "long", day: "numeric" }) : undefined}
                                                         aria-hidden={!cell.inMonth ? "true" : undefined}
+                                                        aria-current={cell.isToday ? "date" : undefined}
                                                     >{cell.day}</span>
                                                 )}
                                             </td>
@@ -303,7 +342,7 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                     <aside class="selected-event" aria-label={`Selected event for ${month.label}`} data-selected-region>
                         {month.events.length > 0 ? month.events.map((event, eventIndex) => (
                             <article
-                                id={event.id}
+                                id={event.date.startsWith(month.key) ? event.id : undefined}
                                 data-event-detail={event.id}
                                 data-event-category={event.category}
                                 data-event-search={`${event.title} ${event.location} ${event.description}`.toLowerCase()}
@@ -329,18 +368,16 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                                     </div>
                                 </dl>
                                 <div class="selected-event__actions">
-                                    <a href="https://www.google.com/maps/search/?api=1&query=70-3904+Millar+Avenue+Saskatoon+SK+S7P+0B1" target="_blank" rel="noreferrer">
-                                        Get directions
-                                        <span aria-hidden="true">↗</span>
-                                    </a>
+                                    {isChurchVenue(event.location) && (
+                                        <a href="https://www.google.com/maps/search/?api=1&query=70-3904+Millar+Avenue+Saskatoon+SK+S7P+0B1" target="_blank" rel="noreferrer">
+                                            Get directions
+                                            <ArrowIcon />
+                                        </a>
+                                    )}
                                     <button
                                         type="button"
                                         class="selected-event__ics"
-                                        data-ics-title={event.title}
-                                        data-ics-date={event.date}
-                                        data-ics-start={event.startTime}
-                                        data-ics-location={`${event.location}, 70-3904 Millar Avenue, Saskatoon, SK`}
-                                        data-ics-desc={event.description}
+                                        {...icsDataAttributes(event)}
                                     >
                                         + Calendar (.ics)
                                     </button>
@@ -381,6 +418,7 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                         {month.events.map((event) => (
                             <li
                                 data-event-filter-item
+                                data-event-id={event.id}
                                 data-event-category={event.category}
                                 data-event-search={`${event.title} ${event.location} ${event.description}`.toLowerCase()}
                             >
@@ -405,7 +443,7 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                                         <span class="event-list-row__mobile-label">Location</span>
                                         {event.location}
                                     </p>
-                                    <a href={`/events?view=month&month=${event.date.slice(0, 7)}&event=${event.id}#${event.id}`}>
+                                    <a href={`/events?view=month&month=${month.key}&event=${event.id}#${event.id}`}>
                                         View
                                         <span aria-hidden="true">→</span>
                                     </a>
@@ -439,19 +477,21 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
             </div>
 
             <div class="cs-three-col">
-                {annualProgram2027.map((month, idx) => (
+                {annualProgram.map((month, idx) => (
                     <article class="cs-surface-card grid content-start gap-3.5" data-animate data-delay={(idx % 3) * 50} data-spotlight>
                         <div class="flex items-center justify-between gap-2 border-b border-black/10 pb-3">
                             <h3 class="m-0 text-lg font-extrabold" style="font-family:var(--font-display); color:var(--ink);">
                                 {month.label}
                             </h3>
-                            <a
-                                class="text-xs font-bold no-underline hover:underline"
-                                style="color:var(--sapphire);"
-                                href={`/events?view=month&month=${month.monthKey}`}
-                            >
-                                Open month →
-                            </a>
+                            {publishedMonthKeys.has(month.monthKey) && (
+                                <a
+                                    class="text-xs font-bold no-underline hover:underline"
+                                    style="color:var(--sapphire);"
+                                    href={`/events?month=${month.monthKey}`}
+                                >
+                                    Open month →
+                                </a>
+                            )}
                         </div>
 
                         {month.theme && (
@@ -467,7 +507,7 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                                         <a
                                             class="font-bold no-underline hover:underline"
                                             style="color:var(--ink);"
-                                            href={`/events?view=month&month=${month.monthKey}&event=${item.eventId}#${item.eventId}`}
+                                            href={`/events?month=${month.monthKey}&event=${item.eventId}#${item.eventId}`}
                                         >
                                             {item.title}
                                         </a>
@@ -921,6 +961,18 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
         width: 100%;
     }
 
+    /* Clear the fixed header when a deep link scrolls here */
+    [data-event-detail],
+    .event-list-month li {
+        scroll-margin-block: 6rem;
+    }
+
+    .selected-event article:not([hidden]) ~ article:not([hidden]) {
+        margin-top: 1.75rem;
+        padding-top: 1.75rem;
+        border-top: 1px solid var(--border-dark, rgb(255 255 255 / 13%));
+    }
+
     .selected-event h2 {
         margin: 0.55rem 0 0.65rem;
         color: var(--white, #ffffff);
@@ -1160,11 +1212,6 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
     }
 
     @media (max-width: 43.75rem) {
-        .event-calendar {
-            padding-right: 1.1875rem;
-            padding-left: 1.1875rem;
-        }
-
         .event-calendar__heading {
             grid-template-columns: 1fr;
         }
@@ -1238,12 +1285,17 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
         const monthLabel = calendar.querySelector<HTMLElement>("[data-current-month]");
         const previousMonth = calendar.querySelector<HTMLButtonElement>("[data-previous-month]");
         const nextMonth = calendar.querySelector<HTMLButtonElement>("[data-next-month]");
-        const todayButton = calendar.querySelector<HTMLButtonElement>("[data-today]");
         const search = calendar.querySelector<HTMLInputElement>("[data-event-search-input]");
         const category = calendar.querySelector<HTMLSelectElement>("[data-event-category-select]");
         const status = calendar.querySelector<HTMLElement>("[data-calendar-status]");
         const emptyState = calendar.querySelector<HTMLElement>("[data-filter-empty]");
         let currentMonthIndex = 0;
+
+        // What the visitor picked in each month. Filters decide how much of it is shown.
+        interface Selection { date: string | undefined; eventIds: string[] }
+        const selections = new Map<HTMLElement, Selection>();
+
+        const eventIdsOf = (button: HTMLElement) => button.dataset.eventIds?.split(" ") ?? [];
 
         const updateUrl = (updates: Record<string, string | undefined>, push = true) => {
             const url = new URL(window.location.href);
@@ -1251,6 +1303,8 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                 if (value) url.searchParams.set(key, value);
                 else url.searchParams.delete(key);
             });
+            // The #event-id hash goes stale as soon as the selection changes.
+            if ("event" in updates) url.hash = "";
             window.history[push ? "pushState" : "replaceState"]({}, "", url);
         };
 
@@ -1289,27 +1343,8 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                     .some((row) => !row.hidden);
                 listMonth.hidden = listMonth.dataset.listMonth !== currentKey || !hasVisibleRows;
             });
-            updateUrl({ month: currentKey }, push);
+            updateUrl(push ? { month: currentKey, event: undefined } : { month: currentKey }, push);
             if (status) status.textContent = `${currentName} shown.`;
-        };
-
-        const selectEvent = (eventId: string, push = true) => {
-            const detail = document.getElementById(eventId);
-            const monthPanel = detail?.closest<HTMLElement>("[data-month-panel]");
-            if (!detail || !monthPanel) return;
-            const monthIndex = monthPanels.indexOf(monthPanel);
-            if (monthIndex >= 0) showMonth(monthIndex, false);
-
-            monthPanel.querySelectorAll<HTMLElement>("[data-event-detail]").forEach((item) => {
-                item.hidden = item.dataset.eventDetail !== eventId;
-            });
-            const filteredEmpty = monthPanel.querySelector<HTMLElement>("[data-selected-filter-empty]");
-            if (filteredEmpty) filteredEmpty.hidden = true;
-            monthPanel.querySelectorAll<HTMLButtonElement>("[data-calendar-date]").forEach((button) => {
-                const selected = button.dataset.eventIds?.split(" ").includes(eventId) ?? false;
-                button.setAttribute("aria-pressed", String(selected));
-            });
-            updateUrl({ event: eventId, month: monthPanel.dataset.monthPanel }, push);
         };
 
         const matchesFilters = (element: HTMLElement) => {
@@ -1319,15 +1354,56 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
                 && (!selectedCategory || element.dataset.eventCategory === selectedCategory);
         };
 
+        // Shows the selected events that match the filters, or else the month's first match.
+        const renderSelection = (panel: HTMLElement) => {
+            const details = Array.from(panel.querySelectorAll<HTMLElement>("[data-event-detail]"));
+            const dateButtons = Array.from(panel.querySelectorAll<HTMLButtonElement>("[data-calendar-date]"));
+            const matching = details.filter(matchesFilters);
+            const selection = selections.get(panel);
+            let selectedDate = selection?.date;
+            let visible = matching.filter((detail) => selection?.eventIds.includes(detail.dataset.eventDetail ?? ""));
+
+            if (visible.length === 0) {
+                visible = matching.slice(0, 1);
+                const fallbackId = visible[0]?.dataset.eventDetail ?? "";
+                selectedDate = dateButtons.find((button) => eventIdsOf(button).includes(fallbackId))?.dataset.calendarDate;
+            }
+
+            details.forEach((detail) => detail.hidden = !visible.includes(detail));
+            dateButtons.forEach((button) => {
+                button.setAttribute("aria-pressed", String(button.dataset.calendarDate === selectedDate));
+            });
+            const filteredEmpty = panel.querySelector<HTMLElement>("[data-selected-filter-empty]");
+            if (filteredEmpty) filteredEmpty.hidden = visible.length > 0;
+        };
+
+        const selectEvent = (eventId: string) => {
+            const holdsEvent = (panel: HTMLElement | undefined) =>
+                Array.from(panel?.querySelectorAll<HTMLElement>("[data-event-detail]") ?? [])
+                    .some((detail) => detail.dataset.eventDetail === eventId);
+            const currentPanel = monthPanels[currentMonthIndex];
+            const panel = holdsEvent(currentPanel) ? currentPanel : monthPanels.find(holdsEvent);
+            if (!panel) return false;
+
+            const dateButton = Array.from(panel.querySelectorAll<HTMLButtonElement>("[data-calendar-date]"))
+                .find((button) => eventIdsOf(button).includes(eventId));
+            selections.set(panel, { date: dateButton?.dataset.calendarDate, eventIds: [eventId] });
+            showMonth(monthPanels.indexOf(panel), false);
+            return true;
+        };
+
         const applyFilters = () => {
             calendar.querySelectorAll<HTMLElement>("[data-event-filter-item]").forEach((item) => {
                 item.hidden = !matchesFilters(item);
             });
 
             calendar.querySelectorAll<HTMLButtonElement>("[data-calendar-date]").forEach((button) => {
-                const visibleEvents = Array.from(button.querySelectorAll<HTMLElement>("[data-event-filter-item]"))
-                    .filter((item) => !item.hidden);
-                button.disabled = visibleEvents.length === 0;
+                const visibleCount = button.querySelectorAll("[data-event-filter-item]:not([hidden])").length;
+                button.disabled = visibleCount === 0;
+                button.setAttribute(
+                    "aria-label",
+                    `${button.dataset.dateLabel}, ${visibleCount || "no matching"} ${visibleCount === 1 ? "event" : "events"}`,
+                );
             });
 
             const currentMonthKey = monthPanels[currentMonthIndex]?.dataset.monthPanel;
@@ -1341,26 +1417,7 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
             });
             if (emptyState) emptyState.hidden = visibleRows !== 0;
 
-            const currentPanel = monthPanels[currentMonthIndex];
-            const selectedDetail = currentPanel?.querySelector<HTMLElement>("[data-event-detail]:not([hidden])");
-            const firstMatchingEvent = Array.from(currentPanel?.querySelectorAll<HTMLButtonElement>("[data-calendar-date]") ?? [])
-                .filter((button) => !button.disabled)
-                .flatMap((button) => Array.from(button.querySelectorAll<HTMLElement>("[data-event-filter-item]:not([hidden])")))
-                .find((item) => item.dataset.eventId);
-            const selectedEmpty = currentPanel?.querySelector<HTMLElement>("[data-selected-filter-empty]");
-
-            if (firstMatchingEvent?.dataset.eventId) {
-                if (!selectedDetail || !matchesFilters(selectedDetail)) {
-                    selectEvent(firstMatchingEvent.dataset.eventId, false);
-                }
-                if (selectedEmpty) selectedEmpty.hidden = true;
-            } else {
-                currentPanel?.querySelectorAll<HTMLElement>("[data-event-detail]").forEach((detail) => detail.hidden = true);
-                currentPanel?.querySelectorAll<HTMLButtonElement>("[data-calendar-date]").forEach((button) => {
-                    button.setAttribute("aria-pressed", "false");
-                });
-                if (selectedEmpty) selectedEmpty.hidden = false;
-            }
+            monthPanels.forEach(renderSelection);
             if (status) status.textContent = `${visibleRows} matching ${visibleRows === 1 ? "event" : "events"}.`;
         };
 
@@ -1375,27 +1432,28 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
             showMonth(currentMonthIndex + 1);
             applyFilters();
         });
-        todayButton?.addEventListener("click", () => {
-            showMonth(0);
-            applyFilters();
-        });
         search?.addEventListener("input", applyFilters);
         category?.addEventListener("change", applyFilters);
         calendar.querySelectorAll<HTMLButtonElement>("[data-calendar-date]").forEach((button) => {
             button.addEventListener("click", () => {
-                const visibleIds = Array.from(button.querySelectorAll<HTMLElement>("[data-event-filter-item]"))
-                    .filter((item) => !item.hidden && item.dataset.eventId)
-                    .map((item) => item.dataset.eventId as string);
-                if (visibleIds.length === 0) return;
-                selectEvent(visibleIds[0]);
-                if (visibleIds.length > 1) {
-                    const monthPanel = button.closest<HTMLElement>("[data-month-panel]");
-                    monthPanel?.querySelectorAll<HTMLElement>("[data-event-detail]").forEach((item) => {
-                        item.hidden = !visibleIds.includes(item.dataset.eventDetail ?? "");
-                    });
-                }
+                const monthPanel = button.closest<HTMLElement>("[data-month-panel]");
+                const firstVisible = button.querySelector<HTMLElement>("[data-event-filter-item]:not([hidden])");
+                if (!monthPanel || !firstVisible) return;
+                selections.set(monthPanel, { date: button.dataset.calendarDate, eventIds: eventIdsOf(button) });
+                renderSelection(monthPanel);
+                updateUrl({ event: firstVisible.dataset.eventId, month: monthPanel.dataset.monthPanel });
             });
         });
+
+        const scrollToSelected = (eventId: string) => {
+            const target = Array.from(calendar.querySelectorAll<HTMLElement>(
+                "[data-view-panel]:not([hidden]) :is([data-event-detail], [data-list-month] [data-event-id])",
+            )).find((element) =>
+                (element.dataset.eventDetail ?? element.dataset.eventId) === eventId
+                && element.getClientRects().length > 0);
+            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            target?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+        };
 
         const restoreUrlState = () => {
             const url = new URL(window.location.href);
@@ -1407,13 +1465,28 @@ const categories = [...new Set(churchEvents.map((event) => event.category))];
             const monthIndex = monthPanels.findIndex((panel) => panel.dataset.monthPanel === requestedMonth);
             showMonth(monthIndex >= 0 ? monthIndex : 0, false);
 
+            selections.delete(monthPanels[currentMonthIndex]);
             const requestedEvent = url.searchParams.get("event");
-            if (requestedEvent) selectEvent(requestedEvent, false);
+            const found = requestedEvent !== null && selectEvent(requestedEvent);
             applyFilters();
+            return found ? requestedEvent : undefined;
         };
 
+        // Static builds freeze "today" at build time, so move the marker to the real date.
+        // Saskatchewan stays on UTC-6 all year.
+        const today = new Date(Date.now() - 6 * 3600 * 1000).toISOString().slice(0, 10);
+        calendar.querySelectorAll<HTMLElement>("[data-calendar-day]").forEach((cell) => {
+            const isToday = cell.dataset.calendarDay === today;
+            const marker = cell.querySelector(":scope > button, :scope > .calendar-day__number");
+            cell.classList.toggle("calendar-day--today", isToday);
+            if (isToday) marker?.setAttribute("aria-current", "date");
+            else marker?.removeAttribute("aria-current");
+        });
+
         window.addEventListener("popstate", restoreUrlState);
-        restoreUrlState();
+        const linkedEvent = restoreUrlState();
+        // Wait a frame so the chosen view and month are laid out before scrolling.
+        if (linkedEvent) requestAnimationFrame(() => scrollToSelected(linkedEvent));
     }
 
     const syncBox = document.querySelector<HTMLElement>("[data-calendar-sync]");

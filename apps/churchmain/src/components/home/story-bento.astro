@@ -29,16 +29,16 @@ const manifestoWords =
                     style="object-position:55% 42%;"
                 />
                 <div class="cs-tile__scrim" aria-hidden="true"></div>
-                <div class="cs-sunday-scrubber" role="tablist" aria-label="Experience a Sunday morning step by step" data-sunday-scrubber>
-                    <button type="button" role="tab" class="cs-scrubber-btn is-active" aria-selected="true" data-moment-btn="arrive">
+                <div class="cs-sunday-scrubber" role="group" aria-label="Experience a Sunday morning step by step" data-sunday-scrubber>
+                    <button type="button" class="cs-scrubber-btn is-active" aria-pressed="true" data-moment-btn="arrive">
                         <span class="cs-scrubber-btn__time">8:45 AM</span>
                         <span class="cs-scrubber-btn__label">Arrival</span>
                     </button>
-                    <button type="button" role="tab" class="cs-scrubber-btn" aria-selected="false" data-moment-btn="worship">
+                    <button type="button" class="cs-scrubber-btn" aria-pressed="false" data-moment-btn="worship">
                         <span class="cs-scrubber-btn__time">9:00 AM</span>
                         <span class="cs-scrubber-btn__label">Worship</span>
                     </button>
-                    <button type="button" role="tab" class="cs-scrubber-btn" aria-selected="false" data-moment-btn="fellowship">
+                    <button type="button" class="cs-scrubber-btn" aria-pressed="false" data-moment-btn="fellowship">
                         <span class="cs-scrubber-btn__time">11:00 AM</span>
                         <span class="cs-scrubber-btn__label">Fellowship</span>
                     </button>
@@ -115,7 +115,7 @@ const manifestoWords =
                             stroke-linejoin="round"
                         />
                     </svg>
-                    <span class="cs-pray-counter" data-pray-count>14 praying today</span>
+                    <span class="cs-pray-counter" aria-live="polite" data-pray-count>Standing in prayer together</span>
                 </div>
                 <div class="cs-tile__content">
                     <span class="cs-micro-tag cs-micro-tag--light">Prayer and care</span>
@@ -167,7 +167,7 @@ const manifestoWords =
                 <div class="cs-stats-grid">
                     <div class="cs-stat">
                         <strong data-count-to="3">3</strong>
-                        <span>Weekly gatherings</span>
+                        <span>Regular gatherings</span>
                     </div>
                     <div class="cs-stat">
                         <strong data-count-to="4">4</strong>

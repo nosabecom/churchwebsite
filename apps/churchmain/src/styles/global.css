@@ -192,8 +192,14 @@ body.cs-body {
     text-rendering: optimizeLegibility;
 }
 
-body.nav-open {
+body.nav-open,
+body.modal-open {
     overflow: hidden;
+}
+
+/* Keep the scrollbar's space while a modal is open so the page does not shift */
+html:has(body.modal-open) {
+    scrollbar-gutter: stable;
 }
 
 ::selection {
@@ -211,10 +217,30 @@ button {
     outline-offset: 4px;
 }
 
-.cs-hero :focus-visible,
-.cs-pastors :focus-visible,
-.cs-cinema :focus-visible,
-.cs-footer :focus-visible {
+/* Every dark surface gets the light amber ring. Panels and cards that are focusable
+   themselves keep the sapphire ring, since it is drawn outside them on light stone. */
+:is(
+    .cs-header,
+    .cs-drawer,
+    .cs-modal,
+    .cs-hero,
+    .cs-page-hero,
+    .cs-pastors,
+    .cs-cinema,
+    .cs-acc-panel,
+    .cs-unit-card,
+    .cs-tile--sunday,
+    .cs-tile--countdown,
+    .cs-tile--prayer,
+    .cs-dispatch,
+    .cs-surface-card--dark,
+    .cs-surface-card--glass,
+    .cs-org-callout,
+    .calendar-sync-callout,
+    .selected-event,
+    .cs-finale,
+    .cs-footer
+) :focus-visible {
     outline-color: var(--amber-glow);
 }
 
@@ -1146,7 +1172,7 @@ body.motion-paused .cs-motion-btn__dot {
     border-radius: var(--hero-radius);
     transform: scale(var(--hero-scale));
     transform-origin: 50% 80%;
-    will-change: transform, border-radius;
+    will-change: transform;
 }
 
 .cs-hero__media {
@@ -2334,7 +2360,7 @@ body.motion-paused .cs-scrub-word {
     font-weight: 600;
 }
 
-.cs-sermon-card h3 {
+.cs-sermon-card :is(h2, h3) {
     margin: 0 0 0.65rem;
     font-family: var(--font-display);
     font-size: 1.45rem;
@@ -2342,16 +2368,16 @@ body.motion-paused .cs-scrub-word {
     line-height: 1.12;
 }
 
-.cs-sermon-card--featured h3 {
+.cs-sermon-card--featured :is(h2, h3) {
     font-size: clamp(1.85rem, 2.8vw, 2.4rem);
 }
 
-.cs-sermon-card h3 a {
+.cs-sermon-card :is(h2, h3) a {
     color: var(--white);
     text-decoration: none;
 }
 
-.cs-sermon-card h3 a:hover {
+.cs-sermon-card :is(h2, h3) a:hover {
     color: var(--amber-glow);
 }
 
@@ -2643,6 +2669,12 @@ body.motion-paused .cs-scrub-word {
     overflow: hidden;
     transform: translateY(8px);
     pointer-events: none;
+    visibility: hidden;
+    transition:
+        max-height 420ms var(--ease-expo),
+        opacity 260ms var(--ease-expo),
+        transform 320ms var(--ease-expo),
+        visibility 0s linear 260ms;
 }
 
 .cs-acc-panel .cs-pill-link {
@@ -2666,6 +2698,42 @@ body.motion-paused .cs-scrub-word {
     margin-bottom: 1.5rem;
 }
 
+.cs-teams-band__controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.cs-marquee-toggle {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--border-light);
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--ink);
+    transition: background-color 180ms var(--ease-expo), color 180ms var(--ease-expo);
+}
+
+.cs-marquee-toggle:hover {
+    color: var(--white);
+    background: var(--sanctuary);
+}
+
+.cs-marquee-toggle[hidden],
+.cs-marquee-toggle[aria-pressed="false"] .cs-marquee-toggle__play,
+.cs-marquee-toggle[aria-pressed="true"] .cs-marquee-toggle__pause {
+    display: none;
+}
+
+.cs-marquee-toggle svg {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
 .cs-teams-marquee {
     overflow: hidden;
     mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
@@ -2678,7 +2746,7 @@ body.motion-paused .cs-scrub-word {
     animation: cs-marquee 30s linear infinite;
 }
 
-.cs-teams-marquee:hover .cs-teams-marquee__track {
+.cs-teams-marquee:is(:hover, :focus-within, .is-paused) .cs-teams-marquee__track {
     animation-play-state: paused;
 }
 
@@ -2756,6 +2824,19 @@ body.motion-paused .cs-scrub-word {
 
 .cs-timeline-row[hidden] {
     display: none;
+}
+
+.cs-timeline-empty {
+    margin: 0;
+    padding: 1.35rem 1rem;
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+.cs-timeline-empty a {
+    color: var(--sapphire);
+    font-weight: 700;
 }
 
 .cs-timeline-row::before {
@@ -3670,8 +3751,9 @@ body.motion-paused .cs-scrub-word {
     color: rgb(255 255 255 / 65%);
 }
 
+/* Stays unpositioned so the title link's ::after stretches over the whole card.
+   As a flex item it still honours z-index and paints above the photo wash. */
 .cs-unit-card__body {
-    position: relative;
     z-index: 3;
     display: grid;
     gap: 0.65rem;
@@ -3709,9 +3791,8 @@ body.motion-paused .cs-scrub-word {
     line-height: 1.58;
 }
 
-.cs-unit-card__body .cs-pill-link {
-    position: relative;
-    z-index: 4;
+.cs-unit-card:hover .cs-pill-link--white {
+    background: var(--amber-glow);
 }
 
 .cs-unit-card--compact {
@@ -4342,6 +4423,23 @@ body.motion-paused *::after {
     html.cs-anim-ready [data-animate] {
         opacity: 1 !important;
         translate: none !important;
+    }
+
+    /* With no motion, show each unit once in a wrapped row instead of a clipped strip */
+    .cs-teams-marquee {
+        mask-image: none;
+    }
+
+    .cs-teams-marquee__track {
+        flex-wrap: wrap;
+        width: min(100%, 86rem);
+        margin-inline: auto;
+        padding-inline: var(--gutter);
+    }
+
+    .cs-teams-marquee__track > [aria-hidden="true"],
+    .cs-marquee-toggle {
+        display: none;
     }
 
     *,

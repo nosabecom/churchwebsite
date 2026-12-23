@@ -47,14 +47,13 @@ const breezeForms = [
     <div class="cs-shell cs-two-col">
         <div class="cs-surface-card grid gap-5" data-animate data-spotlight data-breeze-hub>
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="cs-seg-track" role="tablist" aria-label="Choose a Cornerstone form" data-breeze-track>
+                <div class="cs-seg-track" role="group" aria-label="Choose a Cornerstone form" data-breeze-track>
                     <span class="cs-seg-slider" aria-hidden="true"></span>
                     {breezeForms.map((item, idx) => (
                         <button
                             type="button"
-                            role="tab"
                             class={`cs-seg-btn ${idx === 0 ? "is-active" : ""}`}
-                            aria-selected={idx === 0 ? "true" : "false"}
+                            aria-pressed={idx === 0 ? "true" : "false"}
                             data-form-tab={item.id}
                             data-form-url={item.url}
                             data-form-title={item.title}
@@ -242,11 +241,12 @@ const breezeForms = [
                 tabs.forEach((t) => {
                     const active = t === tab;
                     t.classList.toggle("is-active", active);
-                    t.setAttribute("aria-selected", String(active));
+                    t.setAttribute("aria-pressed", String(active));
                 });
                 moveSlider(tab);
                 if (track && track.scrollWidth > track.clientWidth + 2) {
-                    tab.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                    tab.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", inline: "center", block: "nearest" });
                 }
                 iframe.src = url;
                 if (title) iframe.title = title;

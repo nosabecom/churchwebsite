@@ -13,14 +13,13 @@ const filterSeries = ["All", ...series];
                 Press play on <em>living truth.</em>
             </h2>
 
-            <div class="cs-seg-track cs-seg-track--dark" role="tablist" aria-label="Filter messages by series" data-series-filter data-seg-track>
+            <div class="cs-seg-track cs-seg-track--dark" role="group" aria-label="Filter messages by series" data-series-filter data-seg-track>
                 <span class="cs-seg-slider" aria-hidden="true"></span>
                 {filterSeries.map((name, idx) => (
                     <button
                         type="button"
-                        role="tab"
                         class={`cs-seg-btn ${idx === 0 ? "is-active" : ""}`}
-                        aria-selected={idx === 0 ? "true" : "false"}
+                        aria-pressed={idx === 0 ? "true" : "false"}
                         data-series-btn={name}
                     >
                         {name}

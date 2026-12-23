@@ -69,9 +69,9 @@ const [latest, ...recent] = messages;
 
                 <div class="cs-sermon-card__body">
                     <p class="cs-sermon-card__scripture">Latest Sunday · {latest.series} · {latest.scripture}</p>
-                    <h3>
+                    <h2>
                         <a href={`/messages/${latest.slug}`}>{latest.title}</a>
-                    </h3>
+                    </h2>
                     <p class="cs-sermon-card__quote">“{latest.quote}”</p>
                     {latest.keyPoints.length > 0 && (
                         <ul class="cs-sermon-takeaways">

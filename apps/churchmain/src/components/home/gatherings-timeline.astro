@@ -1,10 +1,12 @@
 ---
 import { churchEvents, formatEventDate, formatEventTime, type ChurchEvent } from "../../data/events";
+import { icsDataAttributes } from "../../lib/ics";
 import { getLatestNewsletter, getNewsletterHref } from "../../data/newsletters";
 
 const upcoming: ChurchEvent[] = [];
 const nextPowerNight = churchEvents.find((e) => e.title === "Power Night");
 const nextFeatured = churchEvents.find((e) => e.featured);
+const nextCommunity = churchEvents.find((e) => e.category === "Community");
 for (const item of churchEvents) {
     if (upcoming.length < 3) {
         upcoming.push(item);
@@ -16,12 +18,15 @@ if (nextPowerNight && !upcoming.some((e) => e.id === nextPowerNight.id)) {
 if (nextFeatured && !upcoming.some((e) => e.id === nextFeatured.id)) {
     upcoming.push(nextFeatured);
 }
+if (nextCommunity && !upcoming.some((e) => e.id === nextCommunity.id)) {
+    upcoming.push(nextCommunity);
+}
 upcoming.sort((a, b) => `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`));
 
 const latestNewsletter = await getLatestNewsletter();
 const latestNewsletterHref = getNewsletterHref(latestNewsletter);
 const issueDate = latestNewsletter
-    ? new Intl.DateTimeFormat("en-CA", { month: "long", year: "numeric" }).format(latestNewsletter.publishedAt)
+    ? new Intl.DateTimeFormat("en-CA", { month: "long", year: "numeric", timeZone: "UTC" }).format(latestNewsletter.publishedAt)
     : "Monthly dispatch";
 ---
 
@@ -33,12 +38,12 @@ const issueDate = latestNewsletter
                     Come be part of <em>what’s next.</em>
                 </h2>
 
-                <div class="cs-seg-track" role="tablist" aria-label="Filter upcoming gatherings" data-event-filter data-seg-track>
+                <div class="cs-seg-track" role="group" aria-label="Filter upcoming gatherings" data-event-filter data-seg-track>
                     <span class="cs-seg-slider" aria-hidden="true"></span>
-                    <button type="button" role="tab" class="cs-seg-btn is-active" aria-selected="true" data-event-cat="All">All</button>
-                    <button type="button" role="tab" class="cs-seg-btn" aria-selected="false" data-event-cat="Worship">Worship</button>
-                    <button type="button" role="tab" class="cs-seg-btn" aria-selected="false" data-event-cat="Program">Program</button>
-                    <button type="button" role="tab" class="cs-seg-btn" aria-selected="false" data-event-cat="Community">Community</button>
+                    <button type="button" class="cs-seg-btn is-active" aria-pressed="true" data-event-cat="All">All</button>
+                    <button type="button" class="cs-seg-btn" aria-pressed="false" data-event-cat="Worship">Worship</button>
+                    <button type="button" class="cs-seg-btn" aria-pressed="false" data-event-cat="Program">Program</button>
+                    <button type="button" class="cs-seg-btn" aria-pressed="false" data-event-cat="Community">Community</button>
                 </div>
             </header>
 
@@ -61,7 +66,7 @@ const issueDate = latestNewsletter
                                 {event.category} · {formatEventDate(event.date, { weekday: "long" })}
                             </p>
                             <h3>
-                                <a href={`/events?view=month&month=${event.date.slice(0, 7)}&event=${event.id}#${event.id}`}>
+                                <a href={`/events?month=${event.date.slice(0, 7)}&event=${event.id}#${event.id}`}>
                                     {event.title}
                                 </a>
                             </h3>
@@ -76,11 +81,7 @@ const issueDate = latestNewsletter
                             <button
                                 type="button"
                                 class="cs-ics-btn"
-                                data-ics-title={event.title}
-                                data-ics-date={event.date}
-                                data-ics-start={event.startTime}
-                                data-ics-location={`${event.location}, 70-3904 Millar Avenue, Saskatoon, SK`}
-                                data-ics-desc={event.description}
+                                {...icsDataAttributes(event)}
                                 aria-label={`Download calendar invite for ${event.title}`}
                             >
                                 + Calendar
@@ -89,6 +90,9 @@ const issueDate = latestNewsletter
                     </article>
                 ))}
             </div>
+            <p class="cs-timeline-empty" role="status" data-timeline-empty hidden>
+                Nothing in this category is coming up just yet. <a href="/events">Browse the full church calendar</a>.
+            </p>
 
             <div class="cs-gatherings__more" data-animate>
                 <a class="cs-btn cs-btn--dark" href="/events" data-magnetic>

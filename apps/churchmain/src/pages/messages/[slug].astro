@@ -127,7 +127,7 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
                             <ol class="m-0 mt-4 grid list-none gap-4 p-0">
                                 {message.keyPoints.map((point, index) => (
                                     <li class="grid grid-cols-[2rem_1fr] gap-3 border-t border-black/10 pt-4 first:border-t-0 first:pt-0 text-[0.95rem] leading-relaxed" style="color:var(--ink-muted);">
-                                        <span class="font-extrabold" style="font-family:var(--font-display); color:var(--amber);">
+                                        <span class="font-extrabold" style="font-family:var(--font-display); color:#8a5600;">
                                             {String(index + 1).padStart(2, "0")}
                                         </span>
                                         <span>{point}</span>
@@ -151,16 +151,17 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
         </section>
     </article>
 
-    <p class="cs-toast" data-message-toast hidden></p>
+    <p class="cs-toast" role="status" aria-live="polite" data-message-toast hidden></p>
 
     <script>
         const stage = document.querySelector<HTMLElement>("[data-video-stage]");
         const play = document.querySelector<HTMLButtonElement>("[data-video-play]");
 
         play?.addEventListener("click", () => {
-            if (!stage || stage.querySelector("iframe")) return;
+            const youtubeId = stage?.dataset.youtubeId;
+            if (!stage || !youtubeId || stage.querySelector("iframe")) return;
             const iframe = document.createElement("iframe");
-            iframe.src = `https://www.youtube-nocookie.com/embed/${stage.dataset.youtubeId}?autoplay=1&rel=0`;
+            iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtubeId)}?autoplay=1&rel=0`;
             iframe.title = "Message video";
             iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
             iframe.allowFullscreen = true;
@@ -172,8 +173,9 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
         const toast = document.querySelector<HTMLElement>("[data-message-toast]");
         const showToast = (text: string) => {
             if (!toast) return;
-            toast.textContent = text;
+            // Unhide first so screen readers announce the text change.
             toast.hidden = false;
+            toast.textContent = text;
             window.setTimeout(() => { toast.hidden = true; }, 2200);
         };
 
@@ -195,8 +197,10 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
             const link = document.createElement("a");
             link.href = url;
             link.download = `${(button.dataset.messageTitle ?? "message").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-transcript.txt`;
+            document.body.append(link);
             link.click();
-            URL.revokeObjectURL(url);
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         });
     </script>
 </Layout>

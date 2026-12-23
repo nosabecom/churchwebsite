@@ -2,6 +2,7 @@
 import { Image } from "astro:assets";
 import Icon from "./icon.astro";
 import ArrowIcon from "../arrow-icon.astro";
+import MarqueeToggle from "../marquee-toggle.astro";
 import { getOrgVisual, HERO_VISUALS } from "./org-visuals";
 import { ministries, serviceUnits, type Organization, type OrganizationKind } from "../../data/organizations";
 
@@ -118,7 +119,7 @@ const counterpartBase = isMinistry ? "/service-units" : "/ministries";
                         <div class="cs-acc-panel__bottom">
                             <h3>{organization.name}</h3>
                             <p>{organization.summary}</p>
-                            <div class="cs-acc-panel__actions">
+                            <div class="cs-acc-panel__actions" inert={index !== 0}>
                                 <a class="cs-pill-link cs-pill-link--white" href={`${basePath}/${organization.slug}`}>
                                     <span>{visual.ctaLabel}</span>
                                 </a>
@@ -188,9 +189,9 @@ const counterpartBase = isMinistry ? "/service-units" : "/ministries";
                                 </a>
                             </h3>
                             <p>{organization.summary}</p>
-                            <a class="cs-pill-link cs-pill-link--white" href={`${basePath}/${organization.slug}`}>
-                                <span>{visual.ctaLabel}</span>
-                            </a>
+                            <span class="cs-pill-link cs-pill-link--white" aria-hidden="true">
+                                {visual.ctaLabel}
+                            </span>
                         </div>
                     </article>
                 ))}
@@ -202,15 +203,23 @@ const counterpartBase = isMinistry ? "/service-units" : "/ministries";
 <section class="cs-teams-band cs-teams-band--flush" aria-label={isMinistry ? "Service units at Cornerstone" : "Ministry circles at Cornerstone"}>
     <div class="cs-shell cs-teams-band__head">
         <span class="cs-micro-tag">{isMinistry ? "Ready to serve?" : "Looking for community?"}</span>
-        <a class="cs-inline-arrow" href={counterpartBase}>
-            <span>{isMinistry ? `View all ${serviceUnits.length} service units` : `View all ${ministries.length} ministry circles`}</span>
-        </a>
+        <div class="cs-teams-band__controls">
+            <a class="cs-inline-arrow" href={counterpartBase}>
+                <span>{isMinistry ? `View all ${serviceUnits.length} service units` : `View all ${ministries.length} ministry circles`}</span>
+            </a>
+            <MarqueeToggle />
+        </div>
     </div>
 
     <div class="cs-teams-marquee">
         <div class="cs-teams-marquee__track">
-            {[...counterpartItems, ...counterpartItems].map((item) => (
-                <a class="cs-team-chip" href={`${counterpartBase}/${item.slug}`}>
+            {[...counterpartItems, ...counterpartItems].map((item, index) => (
+                <a
+                    class="cs-team-chip"
+                    href={`${counterpartBase}/${item.slug}`}
+                    aria-hidden={index >= counterpartItems.length ? "true" : undefined}
+                    tabindex={index >= counterpartItems.length ? -1 : undefined}
+                >
                     <span class="cs-team-chip__spark" aria-hidden="true">✦</span>
                     <span>{item.name}</span>
                 </a>
