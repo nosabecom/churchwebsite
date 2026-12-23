@@ -95,7 +95,7 @@ export function validateSegmentationBounds(
   }
 
   const introEnd = Number.isFinite(raw.introEndSeconds)
-    ? clamp(Math.floor(raw.introEndSeconds as number), 0, sermonStart + 60)
+    ? clamp(Math.floor(raw.introEndSeconds as number), 0, sermonStart)
     : sermonStart;
   const introStart = Number.isFinite(raw.introStartSeconds)
     ? clamp(Math.floor(raw.introStartSeconds as number), 0, introEnd)
@@ -136,6 +136,37 @@ export function validateSegmentationBounds(
     introEndSeconds: introEnd,
     contributorWindows,
     rationale: (raw.rationale ?? "").trim() || "Isolated main sermon block from service timeline.",
+  };
+}
+
+const BOUNDARY_TOLERANCE_SECONDS = 2;
+
+/**
+ * Splits transcript cues into the pre-sermon introduction and the sermon itself. The two sets never
+ * share a cue, so sermon content cannot count as a host introduction (or the other way around).
+ */
+export function selectServiceCues(
+  cues: readonly TimedCue[],
+  segmentation: ServiceSegmentation,
+): { introCues: TimedCue[]; sermonCues: TimedCue[] } {
+  const { sermonStartSeconds, sermonEndSeconds, introStartSeconds, introEndSeconds } = segmentation;
+  const isBeforeSermon = (cue: TimedCue) =>
+    cue.startSeconds < sermonStartSeconds &&
+    cue.endSeconds <= sermonStartSeconds + BOUNDARY_TOLERANCE_SECONDS;
+
+  return {
+    introCues: cues.filter(
+      (cue) =>
+        isBeforeSermon(cue) &&
+        cue.endSeconds >= introStartSeconds &&
+        cue.startSeconds <= introEndSeconds,
+    ),
+    sermonCues: cues.filter(
+      (cue) =>
+        !isBeforeSermon(cue) &&
+        cue.endSeconds >= sermonStartSeconds &&
+        cue.startSeconds <= sermonEndSeconds,
+    ),
   };
 }
 

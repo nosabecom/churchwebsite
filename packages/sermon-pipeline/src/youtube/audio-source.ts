@@ -1,11 +1,17 @@
 import { execFile } from "node:child_process";
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
 
 import { extractYoutubeId } from "../utils/format.js";
 
 const execFileAsync = promisify(execFile);
+
+const MAX_AUDIO_OVERRIDE_BYTES = 500 * 1024 * 1024;
+const AUDIO_OVERRIDE_TIMEOUT_MS = 10 * 60_000;
 
 export interface AudioChunk {
   filePath: string;
@@ -18,6 +24,50 @@ export interface DownloadAudioOptions {
   workDir: string;
   audioUrlOverride?: string;
   cookiesFilePath?: string;
+  fetchImpl?: typeof fetch;
+  maxOverrideBytes?: number;
+}
+
+function assertHttps(url: string): void {
+  if (!URL.canParse(url) || new URL(url).protocol !== "https:") {
+    throw new Error("audio_url override must be a valid https:// URL.");
+  }
+}
+
+/** Streams the override to disk so a large or mislabeled file can never exhaust runner memory. */
+async function downloadAudioOverride(
+  audioUrl: string,
+  targetPath: string,
+  { fetchImpl = fetch, maxOverrideBytes = MAX_AUDIO_OVERRIDE_BYTES }: DownloadAudioOptions,
+): Promise<void> {
+  assertHttps(audioUrl);
+  const response = await fetchImpl(audioUrl, {
+    signal: AbortSignal.timeout(AUDIO_OVERRIDE_TIMEOUT_MS),
+  });
+  if (response.url) assertHttps(response.url); // A redirect must not downgrade to http.
+  if (!response.ok || !response.body) {
+    throw new Error(`Failed to fetch audio_url override (${response.status}).`);
+  }
+
+  let received = 0;
+  try {
+    await pipeline(
+      Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]),
+      async function* (source: AsyncIterable<Uint8Array>) {
+        for await (const chunk of source) {
+          received += chunk.byteLength;
+          if (received > maxOverrideBytes) {
+            throw new Error(`audio_url override exceeds the ${maxOverrideBytes}-byte limit.`);
+          }
+          yield chunk;
+        }
+      },
+      createWriteStream(targetPath),
+    );
+  } catch (error) {
+    await rm(targetPath, { force: true });
+    throw error;
+  }
 }
 
 export async function prepareCookiesFile(
@@ -38,13 +88,8 @@ export async function downloadAudioTrack(options: DownloadAudioOptions): Promise
   await mkdir(audioDir, { recursive: true });
 
   if (options.audioUrlOverride) {
-    const response = await fetch(options.audioUrlOverride);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch audio_url override (${response.status}).`);
-    }
-    const buffer = Buffer.from(await response.arrayBuffer());
     const targetPath = path.join(audioDir, `${youtubeId}.audio`);
-    await writeFile(targetPath, buffer);
+    await downloadAudioOverride(options.audioUrlOverride, targetPath, options);
     return targetPath;
   }
 

@@ -1,5 +1,6 @@
 import {UsersIcon} from '@sanity/icons/Users'
 import {defineField, defineType} from 'sanity'
+import {personOnSameSiteFilter} from '../shared/sites'
 
 export const contributorRoles = [
   {title: 'Preacher', value: 'Preacher'},
@@ -23,6 +24,7 @@ export const sermonContributor = defineType({
       title: 'Person',
       type: 'reference',
       to: [{type: 'person'}],
+      options: {filter: personOnSameSiteFilter},
       validation: (rule) => rule.required(),
     }),
     defineField({

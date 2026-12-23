@@ -14,10 +14,17 @@ import { formatSeconds, normalizeForMatching } from "../utils/format.js";
  * (case- and punctuation-insensitive so minor punctuation cleanup still verifies).
  */
 export function isVerbatimInTranscript(quote: string, transcriptText: string): boolean {
-  const normQuote = normalizeForMatching(quote);
-  if (normQuote.split(" ").length < 4) return false;
-  const normTranscript = normalizeForMatching(transcriptText);
-  return normTranscript.includes(normQuote);
+  const quoteWords = toMatchWords(quote);
+  if (quoteWords.length < 4) return false;
+  return ` ${toMatchWords(transcriptText).join(" ")} `.includes(` ${quoteWords.join(" ")} `);
+}
+
+/** Normalized words with edge quote marks dropped, so matches always align to whole words. */
+function toMatchWords(text: string): string[] {
+  return normalizeForMatching(text)
+    .split(" ")
+    .map((word) => word.replace(/^'+|'+$/g, ""))
+    .filter(Boolean);
 }
 
 /**
@@ -35,7 +42,9 @@ export function pickFallbackVerbatimQuote(transcriptText: string): string {
     return sentences[Math.floor(sentences.length / 3)] ?? sentences[0];
   }
 
-  return transcriptText.replace(/\s+/g, " ").trim().slice(0, 180);
+  const flattened = transcriptText.replace(/\s+/g, " ").trim();
+  // Cut unpunctuated captions at a word boundary so the fallback stays a verbatim word sequence.
+  return flattened.length <= 180 ? flattened : flattened.slice(0, 181).replace(/\s+\S*$/, "");
 }
 
 /**
@@ -221,7 +230,7 @@ export async function extractGroundedSermonContent(options: {
     .slice(0, 5);
 
   if (keyPoints.length === 0) {
-    keyPoints.push((raw.summary ?? quote).trim().slice(0, 160));
+    keyPoints.push((raw.summary?.trim() || quote).slice(0, 160));
   }
 
   const chapterHeadings = (raw.chapterHeadings ?? [])

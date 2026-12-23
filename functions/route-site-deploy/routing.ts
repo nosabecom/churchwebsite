@@ -17,6 +17,23 @@ export const SITE_OWNED_DOCUMENT_TYPES = [
 
 export const MULTI_SITE_DOCUMENT_TYPES = ["person"] as const;
 
+/**
+ * `person` fields that reach a website. Edits to anything else (learned aliases, speaking cues,
+ * voice clips, and other attribution memory) must not trigger a rebuild.
+ */
+export const PERSON_PUBLIC_FIELDS = [
+  "name",
+  "honorific",
+  "role",
+  "shortBio",
+  "photo",
+  "sites",
+  "slug",
+  "ministryRoles",
+  "isGuest",
+  "aliases",
+] as const;
+
 export type SiteId = keyof typeof SITE_DEPLOY_ROUTES;
 
 export interface DeployableDocument {
@@ -25,7 +42,9 @@ export interface DeployableDocument {
   _type: string;
   operation: "create" | "update" | "delete";
   site?: string;
-  sites?: string[];
+  /** Sites before and after the change, so a site a person was removed from rebuilds too. */
+  beforeSites?: string[] | null;
+  afterSites?: string[] | null;
 }
 
 export interface SiteDeploymentRoute {
@@ -48,9 +67,10 @@ export function getDeploymentRoutes(
   }
 
   if ((MULTI_SITE_DOCUMENT_TYPES as readonly string[]).includes(document._type)) {
-    const validSites = (document.sites ?? []).filter(
-      (site): site is SiteId => site in SITE_DEPLOY_ROUTES,
-    );
+    const validSites = [
+      ...(document.beforeSites ?? []),
+      ...(document.afterSites ?? []),
+    ].filter((site): site is SiteId => site in SITE_DEPLOY_ROUTES);
     const uniqueSites = [...new Set(validSites)];
     return uniqueSites.map((site) => ({ site, ...SITE_DEPLOY_ROUTES[site] }));
   }

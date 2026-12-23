@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { createTranscriptionProviderFromEnv } from "./asr/provider.js";
+import { createTranscriptionProviderFromEnv, type TranscriptionResult } from "./asr/provider.js";
 import { attributeSpeakersAndContributors } from "./attribution/speaker-attributor.js";
 import { syncConfirmedSpeakerMemory } from "./attribution/speaker-memory.js";
 import {
@@ -12,16 +12,23 @@ import {
 } from "./attribution/voice-matcher.js";
 import { extractGroundedSermonContent } from "./extraction/grounded-extractor.js";
 import { createLlmProvidersFromEnv } from "./llm/provider.js";
-import { formatMarkdownSummary, notifyReviewers } from "./notify/reviewer-notifier.js";
+import {
+  formatMarkdownSummary,
+  notifyReviewers,
+  writeStepSummary,
+} from "./notify/reviewer-notifier.js";
 import {
   createPipelineSanityClient,
   fetchPeopleDirectory,
   fetchSermonSeriesCatalog,
+  fetchUnnotifiedDrafts,
+  getSkipAction,
   inspectExistingSermon,
   savePersonVoiceEmbedding,
+  setNotificationStatus,
   writeSermonDraft,
 } from "./sanity/client.js";
-import { segmentChurchLivestream } from "./segmentation/sermon-slicer.js";
+import { segmentChurchLivestream, selectServiceCues } from "./segmentation/sermon-slicer.js";
 import type {
   DirectoryPerson,
   DirectorySeries,
@@ -30,7 +37,7 @@ import type {
   TranscriptSource,
   VoiceMatchScore,
 } from "./types.js";
-import { DEFAULT_CHANNEL_ID, extractYoutubeId } from "./utils/format.js";
+import { DEFAULT_CHANNEL_ID, extractYoutubeId, sanitizeLogText } from "./utils/format.js";
 import {
   downloadAudioTrack,
   extractVoiceWavSlice,
@@ -61,7 +68,28 @@ interface CliArgs {
   force: boolean;
   dryRun: boolean;
   noNotify: boolean;
+  help: boolean;
 }
+
+const USAGE = `Usage: cli.ts <command> [options]
+
+Commands:
+  ingest          Process new recordings from the channel RSS feed (default)
+  ingest-video    Process specific recordings (requires --url)
+  enroll-voices   Build private voiceprints from each person's reference clips
+  sync-memory     Learn from newly published sermons only
+
+Options:
+  --url, --video <url|id[,...]>   YouTube recording(s) to process
+  --audio-url <https-url>         Audio file to use instead of downloading from YouTube
+  --channel-id <id>               YouTube channel to scan
+  --limit <n>                     Maximum recordings to inspect (default 5)
+  --person <name|id>              Only enroll matching people
+  --backfill                      Scan /streams and /videos instead of RSS
+  --force                         Re-process existing unlocked sermons
+  --dry-run                       Analyze without writing to Sanity or sending alerts
+  --no-notify, --skip-notify      Write drafts without alerting reviewers
+  --help                          Show this message`;
 
 function parseCliArgs(argv: string[]): CliArgs {
   const [command = "ingest", ...rest] = argv;
@@ -72,6 +100,7 @@ function parseCliArgs(argv: string[]): CliArgs {
     force: false,
     dryRun: false,
     noNotify: false,
+    help: argv.includes("--help") || argv.includes("-h"),
   };
 
   for (let i = 0; i < rest.length; i += 1) {
@@ -92,7 +121,7 @@ function parseCliArgs(argv: string[]): CliArgs {
       parsed.force = true;
     } else if (arg === "--dry-run") {
       parsed.dryRun = true;
-    } else if (arg === "--no-notify") {
+    } else if (arg === "--no-notify" || arg === "--skip-notify") {
       parsed.noNotify = true;
     }
   }
@@ -117,6 +146,8 @@ async function processSingleVideo(options: {
   audioUrlOverride?: string;
   force: boolean;
   dryRun: boolean;
+  skipNotify: boolean;
+  allowUnverifiedMetadata: boolean;
   people: DirectoryPerson[];
   seriesCatalog: DirectorySeries[];
   sanityClient: ReturnType<typeof createPipelineSanityClient>;
@@ -126,12 +157,15 @@ async function processSingleVideo(options: {
 
   const youtubeId = extractYoutubeId(youtubeUrlOrId);
   const existing = await inspectExistingSermon(sanityClient, youtubeId);
-  if (existing.locked) {
-    console.log(`Skipping ${youtubeId}: locked from automation in Sanity.`);
+  const skipAction = getSkipAction(existing, force);
+  if (skipAction === "skipped_ambiguous") {
+    console.warn(
+      `Skipping ${youtubeId}: ${existing.matchCount} different Sanity sermons use this video. Remove the duplicates in Studio first.`,
+    );
     return null;
   }
-  if ((existing.publishedExists || existing.draftExists) && !force) {
-    console.log(`Skipping ${youtubeId}: sermon document already exists in Sanity.`);
+  if (skipAction) {
+    console.log(`Skipping ${youtubeId}: Sanity sermon state is "${skipAction}".`);
     return null;
   }
 
@@ -140,9 +174,11 @@ async function processSingleVideo(options: {
   try {
     const cookiesFilePath = await prepareCookiesFile(workDir);
     const video = await fetchVideoMetadata(youtubeId, cookiesFilePath);
-    const eligibility = isEligibleServiceVideo(video);
+    const eligibility = isEligibleServiceVideo(video, {
+      allowUnverifiedMetadata: options.allowUnverifiedMetadata,
+    });
     if (!eligibility.eligible && !force) {
-      console.log(`Skipping ${youtubeId} (${video.title}): ${eligibility.reason}`);
+      console.log(`Skipping ${youtubeId} (${sanitizeLogText(video.title)}): ${eligibility.reason}`);
       return null;
     }
 
@@ -151,7 +187,7 @@ async function processSingleVideo(options: {
     const geminiApiKey = process.env.GEMINI_API_KEY;
 
     console.log(
-      `Processing ${youtubeId}: "${video.title}" (${video.publishedAt}) [asr=${asr?.name ?? "captions"}, fast=${llms.fast.name}, editorial=${llms.editorial.name}]`,
+      `Processing ${youtubeId}: "${sanitizeLogText(video.title)}" (${video.publishedAt}) [asr=${asr?.name ?? "captions"}, fast=${llms.fast.name}, editorial=${llms.editorial.name}]`,
     );
 
     // Step 1: Fetch free YouTube auto-captions first (when yt-dlp isn't rate-limited).
@@ -184,6 +220,9 @@ async function processSingleVideo(options: {
     // Step 3: Slice full service into sermon + intro + contributor windows.
     let segmentation;
     let nativeVisualPreacherCue: string | undefined;
+    let fullAsr: TranscriptionResult | undefined;
+    // Captured before the native scan fills in an estimate, which is not a verified length.
+    const verifiedDurationSeconds = video.durationSeconds || undefined;
 
     if (!audioPath && captionCues.length === 0 && geminiApiKey) {
       console.log("  Analyzing full YouTube livestream directly via Gemini native YouTube URL...");
@@ -211,8 +250,8 @@ async function processSingleVideo(options: {
           0,
           video.durationSeconds || 7200,
         );
-        const fullAsr = await asr.transcribeChunks(fullChunks, {
-          speakerNames: people.map((p) => p.displayName),
+        fullAsr = await asr.transcribeChunks(fullChunks, {
+          speakerNames: people.flatMap((p) => [p.displayName, ...p.aliases]),
         });
         timelineForSlicing = fullAsr.cues;
       }
@@ -233,7 +272,11 @@ async function processSingleVideo(options: {
     let transcriptSource: TranscriptSource = "youtube_captions_fallback";
     const sliceStart = Math.min(segmentation.introStartSeconds, segmentation.sermonStartSeconds);
 
-    if (audioPath && asr) {
+    if (fullAsr) {
+      // Pass 1 already transcribed the whole recording with the same provider.
+      sermonAndIntroCues = fullAsr.cues;
+      transcriptSource = fullAsr.source;
+    } else if (audioPath && asr) {
       try {
         const chunks = await sliceAudioIntoChunks(
           audioPath,
@@ -248,7 +291,7 @@ async function processSingleVideo(options: {
         transcriptSource = transcription.source;
         console.log(`  Transcribed sermon via ${transcriptSource}: ${sermonAndIntroCues.length} cues`);
       } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = sanitizeLogText(error instanceof Error ? error.message : String(error));
         console.warn(`  ASR transcription failed (${reason}); trying Gemini YouTube or captions fallback.`);
         pipelineWarnings.push(`ASR transcription failed (${reason}); used fallback.`);
       }
@@ -258,15 +301,26 @@ async function processSingleVideo(options: {
       console.log(
         `  Transcribing sermon range (${sliceStart}s -> ${segmentation.sermonEndSeconds}s) directly from YouTube via Gemini...`,
       );
-      sermonAndIntroCues = await transcribeYouTubeRangeWithGemini({
-        youtubeUrl: video.url,
-        rangeStartSeconds: sliceStart,
-        rangeEndSeconds: segmentation.sermonEndSeconds,
-        speakerNames: people.flatMap((p) => [p.displayName, ...p.aliases, ...p.learnedAliases]),
-        apiKey: geminiApiKey,
-      });
-      transcriptSource = "gemini_youtube";
-      console.log(`  Transcribed sermon via gemini_youtube: ${sermonAndIntroCues.length} cues`);
+      try {
+        sermonAndIntroCues = await transcribeYouTubeRangeWithGemini({
+          youtubeUrl: video.url,
+          rangeStartSeconds: sliceStart,
+          rangeEndSeconds: segmentation.sermonEndSeconds,
+          speakerNames: people.flatMap((p) => [p.displayName, ...p.aliases, ...p.learnedAliases]),
+          apiKey: geminiApiKey,
+          knownDurationSeconds: verifiedDurationSeconds,
+          warnings: pipelineWarnings,
+        });
+        transcriptSource = "gemini_youtube";
+        console.log(`  Transcribed sermon via gemini_youtube: ${sermonAndIntroCues.length} cues`);
+      } catch (error) {
+        if (captionCues.length === 0) throw error;
+        const reason = sanitizeLogText(error instanceof Error ? error.message : String(error));
+        console.warn(`  Gemini YouTube transcription failed (${reason}); using YouTube captions.`);
+        pipelineWarnings.push(
+          `Gemini YouTube transcription failed (${reason}); used YouTube captions fallback.`,
+        );
+      }
     }
 
     if (sermonAndIntroCues.length === 0 && captionCues.length > 0) {
@@ -278,13 +332,19 @@ async function processSingleVideo(options: {
       transcriptSource = "youtube_captions_fallback";
     }
 
+    const serviceCues = selectServiceCues(sermonAndIntroCues, segmentation);
+    const { sermonCues } = serviceCues;
+    if (sermonCues.length === 0) {
+      throw new Error(
+        `No transcript text inside the detected sermon window (${segmentation.sermonStartSeconds}s-${segmentation.sermonEndSeconds}s).`,
+      );
+    }
+    // The native scan names whoever it saw. That stays useful while some ministers have no portrait
+    // to check against; photographed pastors are still subject to the visual veto below.
+    const hasUnphotographedPeople = people.length === 0 || people.some((p) => !p.photoUrl);
     const introCues = [
-      ...sermonAndIntroCues.filter(
-        (cue) =>
-          cue.endSeconds >= segmentation.introStartSeconds &&
-          cue.startSeconds <= segmentation.introEndSeconds,
-      ),
-      ...(nativeVisualPreacherCue && !people.some((p) => Boolean(p.photoUrl))
+      ...serviceCues.introCues,
+      ...(nativeVisualPreacherCue && hasUnphotographedPeople
         ? [
             {
               startSeconds: segmentation.introStartSeconds,
@@ -294,11 +354,6 @@ async function processSingleVideo(options: {
           ]
         : []),
     ];
-    const sermonCues = sermonAndIntroCues.filter(
-      (cue) =>
-        cue.endSeconds >= segmentation.sermonStartSeconds &&
-        cue.startSeconds <= segmentation.sermonEndSeconds,
-    );
     const sermonOpeningCues = sermonCues.filter(
       (cue) => cue.startSeconds <= segmentation.sermonStartSeconds + 120,
     );
@@ -342,13 +397,13 @@ async function processSingleVideo(options: {
         if (avgSermonVec.length > 0) {
           detectedVoiceEmbedding = avgSermonVec;
           detectedVoiceModel = embedResult.model;
-          primaryVoiceMatches = rankVoiceMatches(avgSermonVec, people);
+          primaryVoiceMatches = rankVoiceMatches(avgSermonVec, people, embedResult.model);
         }
 
         for (const [idx, wavPath] of contributorWavMap.entries()) {
           const vec = embedResult.embeddings.get(wavPath);
           if (vec) {
-            contributorVoiceMatches.set(idx, rankVoiceMatches(vec, people));
+            contributorVoiceMatches.set(idx, rankVoiceMatches(vec, people, embedResult.model));
           }
         }
       }
@@ -392,7 +447,7 @@ async function processSingleVideo(options: {
     // Step 7: Strictly transcript-grounded sermon extraction using the editorial model.
     const extracted = await extractGroundedSermonContent({
       video,
-      sermonCues: sermonCues.length > 0 ? sermonCues : sermonAndIntroCues,
+      sermonCues,
       sermonStartSeconds: segmentation.sermonStartSeconds,
       seriesCatalog,
       llm: llms.editorial,
@@ -408,6 +463,7 @@ async function processSingleVideo(options: {
       transcriptSource,
       detectedVoiceEmbedding,
       detectedVoiceModel,
+      notificationStatus: options.skipNotify ? "skipped" : "pending",
       force,
       dryRun,
     });
@@ -504,8 +560,44 @@ async function runEnrollVoices(args: CliArgs): Promise<void> {
   }
 }
 
+/** Alerts reviewers one draft at a time and records the outcome so failures are retried later. */
+async function deliverReviewAlerts(
+  sanityClient: ReturnType<typeof createPipelineSanityClient>,
+  summaries: readonly PipelineDraftSummary[],
+): Promise<void> {
+  for (const summary of summaries) {
+    const result = await notifyReviewers([summary]);
+    if (!result.attempted) continue;
+    try {
+      await setNotificationStatus(
+        sanityClient,
+        summary.documentId,
+        result.delivered ? "sent" : "failed",
+      );
+    } catch (error) {
+      console.warn(
+        `Could not record the alert status of ${summary.documentId}: ${sanitizeLogText(error instanceof Error ? error.message : String(error))}`,
+      );
+    }
+  }
+}
+
+async function listBackfillEntries(channelId: string, maxResults: number) {
+  const workDir = await mkdtemp(path.join(os.tmpdir(), "cornerstone-backfill-"));
+  try {
+    const cookiesFilePath = await prepareCookiesFile(workDir);
+    return await fetchChannelBackfillEntries({ channelId, maxResults, cookiesFilePath });
+  } finally {
+    await rm(workDir, { recursive: true, force: true });
+  }
+}
+
 async function main(): Promise<void> {
   const args = parseCliArgs(process.argv.slice(2));
+  if (args.help) {
+    console.log(USAGE);
+    return;
+  }
 
   if (args.command === "enroll-voices") {
     await runEnrollVoices(args);
@@ -548,23 +640,20 @@ async function main(): Promise<void> {
   }
 
   const summaries: PipelineDraftSummary[] = [];
+  const failedVideos: string[] = [];
+  const shouldNotify = !args.dryRun && !args.noNotify;
 
-  if (args.command === "ingest-video") {
-    if (!args.url) {
-      throw new Error("ingest-video requires --url <youtube-url-or-id>.");
-    }
-    const targets = args.url
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-    const failures: Array<{ youtubeId: string; message: string }> = [];
+  const processTargets = async (targets: string[], isExplicitTarget: boolean): Promise<void> => {
     for (const target of targets) {
       try {
         const summary = await processSingleVideo({
           youtubeUrlOrId: target,
-          audioUrlOverride: targets.length === 1 ? args.audioUrl : undefined,
+          audioUrlOverride:
+            isExplicitTarget && targets.length === 1 ? args.audioUrl : undefined,
           force: args.force,
           dryRun: args.dryRun,
+          skipNotify: args.noNotify,
+          allowUnverifiedMetadata: isExplicitTarget,
           people,
           seriesCatalog,
           sanityClient,
@@ -572,63 +661,57 @@ async function main(): Promise<void> {
         if (summary) summaries.push(summary);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        console.error(`Failed to process ${target}: ${message}`);
-        failures.push({ youtubeId: target, message });
+        console.error(`Failed to process ${target}: ${sanitizeLogText(message)}`);
+        failedVideos.push(target);
       }
     }
-    if (failures.length > 0) {
-      console.warn(
-        `Completed targeted batch with ${failures.length} failed video(s): ${failures.map((f) => f.youtubeId).join(", ")}`,
-      );
-      if (summaries.length === 0) {
-        process.exitCode = 1;
-      }
-    }
-  } else {
-    const channelId = args.channelId || process.env.YOUTUBE_CHANNEL_ID || DEFAULT_CHANNEL_ID;
-    const entries = args.backfill
-      ? await fetchChannelBackfillEntries({ channelId, maxResults: args.limit })
-      : await fetchChannelRssEntries({ channelId, maxResults: args.limit });
-    console.log(
-      `Checked YouTube ${args.backfill ? "channel backfill (/streams + /videos)" : "RSS"} for ${channelId}: ${entries.length} video(s).`,
-    );
+  };
 
-    const failures: Array<{ youtubeId: string; message: string }> = [];
-    for (const entry of entries) {
-      try {
-        const summary = await processSingleVideo({
-          youtubeUrlOrId: entry.youtubeId,
-          force: args.force,
-          dryRun: args.dryRun,
-          people,
-          seriesCatalog,
-          sanityClient,
-        });
-        if (summary) summaries.push(summary);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        console.error(`Failed to process ${entry.youtubeId}: ${message}`);
-        failures.push({ youtubeId: entry.youtubeId, message });
+  try {
+    if (args.command === "ingest-video") {
+      if (!args.url) {
+        throw new Error("ingest-video requires --url <youtube-url-or-id>.");
       }
-    }
-
-    if (failures.length > 0) {
-      console.warn(
-        `Completed batch with ${failures.length} failed video(s): ${failures.map((f) => f.youtubeId).join(", ")}`,
+      const targets = args.url
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+      await processTargets(targets, true);
+    } else {
+      const channelId = args.channelId || process.env.YOUTUBE_CHANNEL_ID || DEFAULT_CHANNEL_ID;
+      const entries = args.backfill
+        ? await listBackfillEntries(channelId, args.limit)
+        : await fetchChannelRssEntries({ channelId, maxResults: args.limit });
+      console.log(
+        `Checked YouTube ${args.backfill ? "channel backfill (/streams + /videos)" : "RSS"} for ${channelId}: ${entries.length} video(s).`,
       );
-      if (summaries.length === 0) {
-        process.exitCode = 1;
-      }
+      await processTargets(
+        entries.map((entry) => entry.youtubeId),
+        false,
+      );
+    }
+  } finally {
+    // Drafts that were already written must reach reviewers even if the run itself failed.
+    console.log(`\n${formatMarkdownSummary(summaries)}`);
+    if (shouldNotify) await deliverReviewAlerts(sanityClient, summaries);
+    await writeStepSummary(summaries).catch((error) => console.warn(String(error)));
+  }
+
+  if (shouldNotify && args.command === "ingest") {
+    const unnotified = await fetchUnnotifiedDrafts(sanityClient);
+    if (unnotified.length > 0) {
+      console.log(`Retrying reviewer alerts for ${unnotified.length} earlier draft(s).`);
+      await deliverReviewAlerts(sanityClient, unnotified);
     }
   }
 
-  console.log(`\n${formatMarkdownSummary(summaries)}`);
-  if (!args.dryRun && !args.noNotify) {
-    await notifyReviewers(summaries);
+  if (failedVideos.length > 0) {
+    console.warn(`Completed with ${failedVideos.length} failed video(s): ${failedVideos.join(", ")}`);
+    process.exitCode = 1;
   }
 }
 
 main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
+  console.error(sanitizeLogText(error instanceof Error ? error.message : String(error)));
   process.exitCode = 1;
 });

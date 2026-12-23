@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -10,10 +10,16 @@ import type { SanityClient } from "@sanity/client";
 import { buildWhisperPrompt, GeminiAudioProvider, stitchChunkCues } from "../src/asr/provider.js";
 import {
   attributeSpeakersAndContributors,
+  extractLabeledPreacherLines,
   matchPeopleByText,
   stripHonorificGratitudeMentions,
 } from "../src/attribution/speaker-attributor.js";
-import { mergeUniqueBounded, mergeVoiceEmbedding } from "../src/attribution/speaker-memory.js";
+import {
+  isUsableLearnedAlias,
+  mergeUniqueBounded,
+  mergeVoiceEmbedding,
+  syncConfirmedSpeakerMemory,
+} from "../src/attribution/speaker-memory.js";
 import {
   averageNormalizedEmbeddings,
   cosineSimilarity,
@@ -23,21 +29,50 @@ import {
   buildTimestampedTranscriptSegments,
   extractGroundedSermonContent,
   isVerbatimInTranscript,
+  pickFallbackVerbatimQuote,
 } from "../src/extraction/grounded-extractor.js";
 import type { LlmProvider } from "../src/llm/provider.js";
-import { createLlmProvidersFromEnv, parseJsonObjectFromText } from "../src/llm/provider.js";
+import {
+  createLlmProvidersFromEnv,
+  GeminiLlmProvider,
+  parseJsonObjectFromText,
+} from "../src/llm/provider.js";
 import {
   buildWhatsAppShareUrl,
   formatMarkdownSummary,
   notifyReviewers,
 } from "../src/notify/reviewer-notifier.js";
-import { writeSermonDraft } from "../src/sanity/client.js";
-import { buildMinuteBuckets, validateSegmentationBounds } from "../src/segmentation/sermon-slicer.js";
+import {
+  buildStudioDocumentUrl,
+  fetchPeopleDirectory,
+  resolveUniqueSlug,
+  savePersonVoiceEmbedding,
+  writeSermonDraft,
+  type WriteSermonDraftInputs,
+} from "../src/sanity/client.js";
+import {
+  buildMinuteBuckets,
+  selectServiceCues,
+  validateSegmentationBounds,
+} from "../src/segmentation/sermon-slicer.js";
 import type { DirectoryPerson, PipelineDraftSummary, YouTubeVideoCandidate } from "../src/types.js";
 import { classifyServiceType, extractYoutubeId, formatSeconds, slugifyTitle } from "../src/utils/format.js";
+import { fetchWithRetry } from "../src/utils/http.js";
+import { downloadAudioTrack } from "../src/youtube/audio-source.js";
 import { parseJson3Captions, parseVttCaptions } from "../src/youtube/captions.js";
-import { isEligibleServiceVideo, parseYouTubeRssFeed } from "../src/youtube/discovery.js";
-import { verifyPreacherVisuallyWithGemini } from "../src/youtube/gemini-youtube.js";
+import {
+  fetchChannelBackfillEntries,
+  fetchPublicVideoMetadata,
+  fetchVideoMetadata,
+  isEligibleServiceVideo,
+  parseDateFromTitle,
+  parseLiveStatusFromHtml,
+  parseYouTubeRssFeed,
+} from "../src/youtube/discovery.js";
+import {
+  transcribeYouTubeRangeWithGemini,
+  verifyPreacherVisuallyWithGemini,
+} from "../src/youtube/gemini-youtube.js";
 
 const samplePeople: DirectoryPerson[] = [
   {
@@ -140,6 +175,16 @@ test("parses YouTube RSS feed and filters ineligible livestreams", () => {
   assert.equal(isEligibleServiceVideo(sampleVideo).eligible, true);
   assert.equal(isEligibleServiceVideo({ ...sampleVideo, liveStatus: "is_live" }).eligible, false);
   assert.equal(isEligibleServiceVideo({ ...sampleVideo, durationSeconds: 180 }).eligible, false);
+
+  // Nothing verified the stream finished: only an explicitly targeted video may proceed.
+  const unverified = { ...sampleVideo, durationSeconds: 0, liveStatus: undefined };
+  assert.equal(isEligibleServiceVideo(unverified).eligible, false);
+  assert.equal(isEligibleServiceVideo(unverified, { allowUnverifiedMetadata: true }).eligible, true);
+  assert.equal(
+    isEligibleServiceVideo({ ...unverified, liveStatus: "is_upcoming" }, { allowUnverifiedMetadata: true })
+      .eligible,
+    false,
+  );
 });
 
 test("parses json3 and VTT captions and stitches overlapping ASR chunks", () => {
@@ -331,27 +376,98 @@ test("enforces verbatim pull quotes and builds real timestamped transcript segme
   assert.equal(buildTimestampedTranscriptSegments([], 0).length, 0);
 });
 
-test("writes deterministic Sanity drafts, skips locked docs, and sends Email + WhatsApp alerts", async () => {
-  const written: Array<Record<string, unknown>> = [];
-  let lockedState = false;
+type StoredDoc = Record<string, any> & { _id: string; _rev?: string };
 
-  const clientStub = {
-    async fetch(query: string) {
-      if (query.includes("automation { lockFromAutomation")) {
-        return lockedState
-          ? [{ _id: "drafts.sermon-yt-YuAT3ENdDq0", automation: { lockFromAutomation: true } }]
-          : [];
+/** Minimal in-memory Sanity: enough mutation semantics to catch overwrites and stale revisions. */
+function createFakeSanity(initial: StoredDoc[] = []) {
+  const docs = new Map<string, StoredDoc>(initial.map((doc) => [doc._id, { _rev: "rev-0", ...doc }]));
+  const patchedIds: string[] = [];
+  let revision = 0;
+  const store = (doc: StoredDoc) => {
+    revision += 1;
+    const stored = { ...doc, _rev: `rev-${revision}` };
+    docs.set(doc._id, stored);
+    return stored;
+  };
+
+  const client = {
+    async fetch(query: string, params: Record<string, any> = {}) {
+      const all = [...docs.values()];
+      if (query.includes("$voiceprintIds")) {
+        return all.filter((doc) => params.voiceprintIds.includes(doc._id));
       }
-      return false; // slug not taken
+      if (query.includes('_type == "person"')) return all.filter((doc) => doc._type === "person");
+      if (query.includes("defined(speaker._ref)")) {
+        return all
+          .filter((doc) => doc._type === "sermon" && !doc._id.startsWith("drafts."))
+          .sort((x, y) => x.publishedAt.localeCompare(y.publishedAt))
+          .slice(params.start, params.end)
+          .map((doc) => ({ ...doc, speakerId: doc.speaker?._ref, warnings: doc.automation?.warnings }));
+      }
+      if (query.includes("slug.current == $slug")) {
+        return all.some(
+          (doc) =>
+            doc.slug?.current === params.slug && ![params.draftId, params.publishedId].includes(doc._id),
+        );
+      }
+      return all
+        .filter(
+          (doc) =>
+            [params.publishedId, params.draftId].includes(doc._id) || doc.youtubeId === params.youtubeId,
+        )
+        .map((doc) => ({ ...doc, slug: doc.slug?.current, seriesRef: doc.series?._ref }));
     },
-    async createOrReplace(doc: Record<string, unknown>) {
-      written.push(doc);
-      return doc;
+    async createIfNotExists(doc: StoredDoc) {
+      return docs.get(doc._id) ?? store(doc);
     },
-  } as unknown as SanityClient;
+    async createOrReplace(doc: StoredDoc) {
+      return store(doc);
+    },
+    async delete(id: string) {
+      docs.delete(id);
+    },
+    patch(id: string) {
+      let expectedRevision: string | undefined;
+      let fields: Record<string, unknown> = {};
+      let removed: string[] = [];
+      const builder = {
+        ifRevisionId(rev: string) {
+          expectedRevision = rev;
+          return builder;
+        },
+        set(value: Record<string, unknown>) {
+          fields = value;
+          return builder;
+        },
+        unset(value: string[]) {
+          removed = value;
+          return builder;
+        },
+        async commit() {
+          const current = docs.get(id);
+          if (!current) throw new Error(`Document ${id} not found`);
+          if (expectedRevision && current._rev !== expectedRevision) {
+            throw new Error(`Revision mismatch on ${id}`);
+          }
+          patchedIds.push(id);
+          const next = { ...current, ...fields };
+          for (const key of removed) delete next[key];
+          return store(next);
+        },
+      };
+      return builder;
+    },
+  };
 
-  const summary = await writeSermonDraft({
-    client: clientStub,
+  return { client: client as unknown as SanityClient, docs, patchedIds };
+}
+
+function draftInputs(
+  client: SanityClient,
+  overrides: Partial<WriteSermonDraftInputs> = {},
+): WriteSermonDraftInputs {
+  return {
+    client,
     video: sampleVideo,
     segmentation: {
       serviceType: "Sunday Service",
@@ -382,72 +498,236 @@ test("writes deterministic Sanity drafts, skips locked docs, and sends Email + W
       warnings: [],
     },
     transcriptSource: "groq_whisper",
-    studioBaseUrl: "https://studio.example.com",
-  });
+    ...overrides,
+  };
+}
+
+const DRAFT_ID = "drafts.sermon-yt-YuAT3ENdDq0";
+
+test("creates a new draft and keeps its voiceprint in a private document only", async () => {
+  const { client, docs } = createFakeSanity();
+  const summary = await writeSermonDraft(
+    draftInputs(client, {
+      detectedVoiceEmbedding: [0.1, 0.2],
+      detectedVoiceModel: "model-a",
+      studioBaseUrl: "https://studio.example.com",
+    }),
+  );
 
   assert.equal(summary.action, "created_draft");
-  assert.equal(written.length, 1);
-  assert.equal(written[0]._id, "drafts.sermon-yt-YuAT3ENdDq0");
-  assert.equal(written[0].sermonStartSeconds, 2400);
+  const draft = docs.get(DRAFT_ID)!;
+  assert.equal(draft.slug.current, "built-on-the-rock");
+  assert.equal(draft.automation.notificationStatus, "pending");
+  assert.doesNotMatch(JSON.stringify(draft), /embedding/i);
 
-  // Verify locked doc is never overwritten.
-  lockedState = true;
-  const lockedSummary = await writeSermonDraft({
-    client: clientStub,
-    video: sampleVideo,
-    segmentation: {
-      serviceType: "Sunday Service",
-      sermonStartSeconds: 2400,
-      sermonEndSeconds: 4938,
-      introStartSeconds: 2220,
-      introEndSeconds: 2400,
-      contributorWindows: [],
-      rationale: "Found sermon start.",
-    },
-    attribution: {
-      speakerPersonId: "person-reuben",
-      speakerDisplayName: "Pastor Reuben Adeleye",
-      confidence: 0.91,
-      reviewStatus: "needs_review",
-      attributionSummary: "Voice similarity 0.91",
-      contributors: [],
-      warnings: [],
-    },
-    extracted: {
-      title: "Built on the Rock",
-      primaryScripture: "Matthew 7:24–27",
-      summary: "Steady faith.",
-      quote: "Storms reveal foundations; they do not create them.",
-      keyScriptures: [],
-      keyPoints: ["Obey."],
-      transcriptSegments: [{ startSeconds: 0, timestamp: "00:00", text: "Good morning." }],
-      warnings: [],
-    },
-    transcriptSource: "groq_whisper",
-    force: true,
-  });
-  assert.equal(lockedSummary.action, "skipped_locked");
-  assert.equal(written.length, 1);
+  const voiceprint = docs.get("voiceprint.sermon-sermon-yt-YuAT3ENdDq0")!;
+  assert.equal(voiceprint._type, "sermonDetectedVoiceprint");
+  assert.equal(voiceprint.sermonId, "sermon-yt-YuAT3ENdDq0");
+  assert.equal(voiceprint.analyzedSermonStartSeconds, 2400);
+  assert.deepEqual(voiceprint.voiceEmbedding, [0.1, 0.2]);
+});
 
-  // Verify Email + WhatsApp Cloud API notification dispatch.
-  const calledUrls: string[] = [];
-  await notifyReviewers([summary as PipelineDraftSummary], {
+test("never overwrites a draft that another run created concurrently", async () => {
+  const { client, docs } = createFakeSanity();
+  const racing = {
+    ...client,
+    fetch: async (query: string, params: Record<string, unknown>) => {
+      const result = await (client.fetch as any)(query, params);
+      // The competing run lands right after this run has looked for existing sermons.
+      if (query.includes("youtubeId == $youtubeId")) {
+        docs.set(DRAFT_ID, { _id: DRAFT_ID, title: "Other run", automation: { ingestedAt: "earlier" } });
+      }
+      return result;
+    },
+  } as unknown as SanityClient;
+
+  const summary = await writeSermonDraft(
+    draftInputs(racing, { detectedVoiceEmbedding: [0.1, 0.2] }),
+  );
+  assert.equal(summary.action, "skipped_existing");
+  assert.equal(docs.get(DRAFT_ID)?.title, "Other run");
+  assert.equal(docs.size, 1);
+});
+
+test("leaves locked, ignored, and ambiguous sermons alone", async () => {
+  const locked = createFakeSanity([{ _id: DRAFT_ID, automation: { lockFromAutomation: true } }]);
+  assert.equal(
+    (await writeSermonDraft(draftInputs(locked.client, { force: true }))).action,
+    "skipped_locked",
+  );
+
+  const ignored = createFakeSanity([{ _id: DRAFT_ID, automation: { reviewStatus: "ignored" } }]);
+  assert.equal((await writeSermonDraft(draftInputs(ignored.client))).action, "skipped_ignored");
+
+  const youtubeId = sampleVideo.youtubeId;
+  const ambiguous = createFakeSanity([
+    { _id: "manual-1", _type: "sermon", youtubeId },
+    { _id: "drafts.manual-2", _type: "sermon", youtubeId },
+  ]);
+  assert.equal(
+    (await writeSermonDraft(draftInputs(ambiguous.client, { force: true }))).action,
+    "skipped_ambiguous",
+  );
+  assert.equal(ambiguous.docs.size, 2);
+});
+
+test("--force updates a manually created sermon in place and keeps reviewer-owned fields", async () => {
+  const { client, docs } = createFakeSanity([
+    {
+      _id: "drafts.manual-uuid",
+      _type: "sermon",
+      youtubeId: sampleVideo.youtubeId,
+      slug: { current: "reviewer-slug" },
+      seo: { title: "Reviewer SEO" },
+      series: { _ref: "series-manual" },
+      speaker: { _ref: "person-wrong" },
+    },
+  ]);
+  const inputs = draftInputs(client, { force: true });
+  inputs.attribution = { ...inputs.attribution, speakerPersonId: undefined };
+
+  const summary = await writeSermonDraft(inputs);
+  assert.equal(summary.action, "updated_draft");
+  assert.equal(summary.documentId, "drafts.manual-uuid");
+  assert.equal(docs.has(DRAFT_ID), false);
+
+  const updated = docs.get("drafts.manual-uuid")!;
+  assert.equal(updated.title, "Built on the Rock");
+  assert.equal(updated.slug.current, "reviewer-slug");
+  assert.deepEqual(updated.seo, { title: "Reviewer SEO" });
+  assert.equal(updated.series._ref, "series-manual");
+  assert.equal(updated.speaker, undefined); // A speaker that no longer matches is not kept.
+
+  // With only a published version, the new draft must still carry those fields over.
+  const published = createFakeSanity([
+    {
+      _id: "manual-uuid",
+      _type: "sermon",
+      youtubeId: sampleVideo.youtubeId,
+      slug: { current: "reviewer-slug" },
+      seo: { title: "Reviewer SEO" },
+      series: { _ref: "series-manual" },
+    },
+  ]);
+  await writeSermonDraft(draftInputs(published.client, { force: true }));
+  const draft = published.docs.get("drafts.manual-uuid")!;
+  assert.deepEqual(draft.seo, { title: "Reviewer SEO" });
+  assert.equal(draft.series._ref, "series-manual");
+});
+
+test("--force cannot clobber a draft edited in Studio at the same moment", async () => {
+  const { client, docs } = createFakeSanity([
+    { _id: DRAFT_ID, _type: "sermon", title: "Before", slug: { current: "before" } },
+  ]);
+  const racing = {
+    ...client,
+    fetch: async (query: string, params: Record<string, unknown>) => {
+      const result = await (client.fetch as any)(query, params);
+      const current = docs.get(DRAFT_ID)!;
+      docs.set(DRAFT_ID, { ...current, title: "Reviewer edit", _rev: "studio-edit" });
+      return result;
+    },
+  } as unknown as SanityClient;
+
+  await assert.rejects(writeSermonDraft(draftInputs(racing, { force: true })), /Revision mismatch/);
+  assert.equal(docs.get(DRAFT_ID)?.title, "Reviewer edit");
+});
+
+test("generated slugs avoid the archive page and always satisfy Studio validation", async () => {
+  const taken = createFakeSanity([
+    { _id: "a", slug: { current: "sunday-service" } },
+    { _id: "b", slug: { current: "sunday-service-2026-08-03" } },
+  ]);
+  const slugFor = (client: SanityClient, title: string, id: string) =>
+    resolveUniqueSlug(client, title, "2026-08-03", id, `drafts.${id}`);
+
+  assert.equal(
+    await slugFor(createFakeSanity().client, "Archive", "sermon-yt-abc"),
+    "archive-2026-08-03",
+  );
+  for (const [id, suffix] of [
+    ["sermon-yt-abcdefg_-A-", "a"],
+    ["sermon-yt-abcdefg_-_-", "msg"],
+  ]) {
+    const slug = await slugFor(taken.client, "Sunday Service", id);
+    assert.equal(slug, `sunday-service-2026-08-03-${suffix}`);
+    assert.match(slug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  }
+});
+
+const alertSummary: PipelineDraftSummary = {
+  documentId: DRAFT_ID,
+  youtubeId: "YuAT3ENdDq0",
+  youtubeUrl: sampleVideo.url,
+  title: "Built on the Rock",
+  serviceType: "Sunday Service",
+  publishedAt: "2026-08-03",
+  sermonStartSeconds: 2400,
+  duration: "42:18",
+  speakerDisplayName: "Pastor Reuben Adeleye",
+  speakerConfidence: 0.9,
+  reviewStatus: "needs_review",
+  transcriptSource: "gemini_audio",
+  quote: "Storms reveal foundations.",
+  contributors: [],
+  warnings: [],
+  action: "created_draft",
+};
+
+test("one failing recipient or channel never blocks the remaining alerts", async () => {
+  const calls: string[] = [];
+  const result = await notifyReviewers([alertSummary], {
     resendApiKey: "re_test",
     emailFrom: "alerts@rccgcornerstonesk.ca",
-    emailTo: "media@rccgcornerstonesk.ca",
+    emailTo: "broken@example.com, media@example.com",
     whatsappAccessToken: "wa_test",
     whatsappPhoneNumberId: "1234567890",
     whatsappRecipients: "+13065551234",
-    fetchImpl: async (input) => {
-      calledUrls.push(String(input));
+    webhookUrl: "https://hooks.example.com/review",
+    retryDelayMs: 0,
+    fetchImpl: async (input, init) => {
+      const body = String(init?.body);
+      calls.push(`${new URL(String(input)).hostname}${body.includes("broken@") ? "#broken" : ""}`);
+      if (body.includes("broken@")) return new Response("bad address", { status: 422 });
+      if (String(input).includes("graph.facebook.com")) throw new TypeError("fetch failed");
       return new Response("{}", { status: 200 });
     },
   });
-  assert.equal(calledUrls.length, 2);
-  assert.match(calledUrls[0], /api\.resend\.com/);
-  assert.match(calledUrls[1], /graph\.facebook\.com/);
-  assert.match(buildWhatsAppShareUrl(summary), /^https:\/\/wa\.me\/\?text=/);
-  assert.match(formatMarkdownSummary([summary]), /Built on the Rock/);
+
+  assert.deepEqual([...new Set(calls)], [
+    "api.resend.com#broken",
+    "api.resend.com",
+    "graph.facebook.com",
+    "hooks.example.com",
+  ]);
+  assert.equal(result.attempted, true);
+  assert.equal(result.delivered, true);
+  assert.equal(result.errors.length, 2);
+  assert.doesNotMatch(result.errors.join(" "), /broken@example\.com|13065551234/);
+
+  const skipped = await notifyReviewers([{ ...alertSummary, action: "skipped_existing" }], {
+    webhookUrl: "https://hooks.example.com/review",
+    fetchImpl: async () => assert.fail("nothing to announce"),
+  });
+  assert.deepEqual(skipped, { attempted: false, delivered: false, errors: [] });
+});
+
+test("escapes untrusted model text in the run summary", () => {
+  const markdown = formatMarkdownSummary([
+    {
+      ...alertSummary,
+      title: "[Click me](https://evil.example)\n::error::injected",
+      quote: "a | b\n## Heading",
+      warnings: ["::add-mask::x"],
+    },
+  ]);
+  assert.doesNotMatch(markdown, /\[Click me\]\(/);
+  assert.doesNotMatch(markdown, /::/);
+  assert.doesNotMatch(markdown, /^## Heading/m);
+  assert.match(markdown, /a \\\| b/);
+  // An unescaped ")" in the encoded share text would end the link early.
+  assert.match(markdown, /\[Forward review card to WhatsApp\]\(https:\/\/wa\.me\/[^()\s]+\)$/m);
+  assert.match(buildWhatsAppShareUrl(alertSummary), /^https:\/\/wa\.me\/\?text=/);
 });
 
 test("transcribes audio chunks via GeminiAudioProvider and tiers fast vs editorial models", async () => {
@@ -456,6 +736,7 @@ test("transcribes audio chunks via GeminiAudioProvider and tiers fast vs editori
   await writeFile(chunkPath, Buffer.from("fake-ogg-audio-bytes"));
 
   let capturedUrl = "";
+  let capturedKey: string | null = null;
   let capturedBody = "";
 
   try {
@@ -464,6 +745,7 @@ test("transcribes audio chunks via GeminiAudioProvider and tiers fast vs editori
       model: "gemini-3.8-flash",
       fetchImpl: async (input, init) => {
         capturedUrl = String(input);
+        capturedKey = new Headers(init?.headers).get("x-goog-api-key");
         capturedBody = String(init?.body ?? "");
         return new Response(
           JSON.stringify({
@@ -495,7 +777,8 @@ test("transcribes audio chunks via GeminiAudioProvider and tiers fast vs editori
     );
 
     assert.equal(result.source, "gemini_audio");
-    assert.match(capturedUrl, /models\/gemini-3\.8-flash:generateContent/);
+    assert.match(capturedUrl, /models\/gemini-3\.8-flash:generateContent$/); // No ?key= in URLs.
+    assert.equal(capturedKey, "test-gemini-key");
     assert.match(capturedBody, /audio\/ogg/);
     assert.match(capturedBody, /Pastor Reuben Adeleye/);
     assert.equal(result.cues.length, 2);
@@ -505,18 +788,26 @@ test("transcribes audio chunks via GeminiAudioProvider and tiers fast vs editori
     await rm(tmpDir, { recursive: true, force: true });
   }
 
-  const prevGemini = process.env.GEMINI_API_KEY;
-  const prevGroq = process.env.GROQ_API_KEY;
+  const llmEnvNames = [
+    "GEMINI_API_KEY",
+    "GROQ_API_KEY",
+    "LLM_PROVIDER",
+    "GEMINI_FAST_MODEL",
+    "GEMINI_MODEL",
+    "GEMINI_EDITORIAL_MODEL",
+  ];
+  const previousEnv = llmEnvNames.map((name) => [name, process.env[name]] as const);
+  for (const name of llmEnvNames) delete process.env[name];
   process.env.GEMINI_API_KEY = "test-key";
-  delete process.env.GROQ_API_KEY;
   try {
     const pair = createLlmProvidersFromEnv();
     assert.equal(pair.fast.name, "gemini:gemini-3.8-flash");
     assert.equal(pair.editorial.name, "gemini:gemini-4-neon->gemini:gemini-3.8-flash");
   } finally {
-    if (prevGemini === undefined) delete process.env.GEMINI_API_KEY;
-    else process.env.GEMINI_API_KEY = prevGemini;
-    if (prevGroq !== undefined) process.env.GROQ_API_KEY = prevGroq;
+    for (const [name, value] of previousEnv) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
   }
 });
 
@@ -526,7 +817,7 @@ test("sends Nightmail review emails and updates speaker voice + cue memory clean
     documentId: "drafts.sermon-yt-tdOSnQMnvqM",
     youtubeId: "tdOSnQMnvqM",
     youtubeUrl: "https://www.youtube.com/watch?v=tdOSnQMnvqM",
-    studioUrl: "https://studio.example.com/structure/sermon;drafts.sermon-yt-tdOSnQMnvqM",
+    studioUrl: buildStudioDocumentUrl("https://studio.example.com/", "sermon-yt-tdOSnQMnvqM"),
     title: "Bring In The Sickle",
     serviceType: "Sunday Service",
     publishedAt: "2026-12-06",
@@ -569,9 +860,8 @@ test("sends Nightmail review emails and updates speaker voice + cue memory clean
   assert.equal(nightmailBody0.to, "media@rccgcornerstonesk.ca");
   assert.deepEqual(nightmailBody0.replyTo, ["nosa@rccgcornerstonesk.ca"]);
   const nightmailHtml = String(nightmailBody0.html ?? "");
-  assert.match(nightmailHtml, /href="https:\/\/studio\.example\.com\/structure\/sermon;drafts\.sermon-yt-tdOSnQMnvqM"[^>]*>Edit this in Sanity<\/a>/);
-  assert.doesNotMatch(nightmailHtml, /Forward to WhatsApp/);
-  assert.doesNotMatch(nightmailHtml, /wa\.me/);
+  assert.match(nightmailHtml, /href="https:\/\/studio\.example\.com\/intent\/edit\/id=sermon-yt-tdOSnQMnvqM;type=sermon\/"[^>]*>Edit this in Sanity<\/a>/);
+  assert.equal(buildStudioDocumentUrl(undefined, "sermon-1"), undefined);
   assert.match(requests[1].body, /pastor@rccgcornerstonesk\.ca/);
 
   assert.equal(requests[2].url, "https://graph.facebook.com/v21.0/9988776655/messages");
@@ -732,8 +1022,8 @@ test("verifyPreacherVisuallyWithGemini fetches Sanity portraits and validates ma
   });
 
   assert.equal(fetchedUrls.length, 3);
-  assert.match(fetchedUrls[0], /reuben\.jpg\?w=384&h=384&fit=crop&auto=format$/);
-  assert.match(fetchedUrls[1], /toyin\.jpg\?w=384&h=384&fit=crop&auto=format$/);
+  assert.match(fetchedUrls[0], /reuben\.jpg\?w=384&h=384&fit=crop&fm=jpg$/);
+  assert.match(fetchedUrls[1], /toyin\.jpg\?w=384&h=384&fit=crop&fm=jpg$/);
   assert.match(geminiPayload, /inlineData/);
   assert.match(geminiPayload, /MEDIA_RESOLUTION_MEDIUM/);
   assert.equal(matched?.verdict, "MATCHED");
@@ -778,4 +1068,495 @@ test("verifyPreacherVisuallyWithGemini fetches Sanity portraits and validates ma
   });
   assert.equal(hallucinated?.verdict, "UNCLEAR");
   assert.equal(hallucinated?.matchedPersonId, undefined);
+});
+
+test("reads voiceprints from private documents and never writes them to the public person", async () => {
+  const { client, docs, patchedIds } = createFakeSanity([
+    { _id: "person-reuben", _rev: "rev-p", _type: "person", name: "Reuben Adeleye", honorific: "Pastor" },
+    {
+      _id: "voiceprint.person-reuben",
+      voiceEmbedding: [1, 0],
+      voiceSampleCount: 4,
+      voiceEmbeddingModel: "model-a",
+      voiceEnrolledSermonIds: ["old"],
+    },
+  ]);
+
+  const [person] = await fetchPeopleDirectory(client);
+  assert.equal(person._rev, "rev-p");
+  assert.deepEqual(person.voiceEmbedding, [1, 0]);
+  assert.equal(person.voiceSampleCount, 4);
+
+  await savePersonVoiceEmbedding(client, "person-reuben", [0, 1], "model-b", 3);
+  const voiceprint = docs.get("voiceprint.person-reuben")!;
+  assert.deepEqual(voiceprint.voiceEmbedding, [0, 1]);
+  assert.deepEqual(voiceprint.voiceEnrolledSermonIds, []); // Re-enrollment restarts learning.
+  assert.deepEqual(patchedIds, []);
+  assert.equal(docs.get("person-reuben")?._rev, "rev-p");
+});
+
+function speaker(overrides: Partial<DirectoryPerson> = {}): DirectoryPerson {
+  return { ...samplePeople[0], learnedAliases: [], recentTopics: [], enrolledSermonIds: [], ...overrides };
+}
+
+function publishedSermon(index: number, overrides: Record<string, unknown> = {}): StoredDoc {
+  const day = new Date(Date.UTC(2025, 0, 1 + index)).toISOString().slice(0, 10);
+  return {
+    _id: `sermon-${index}`,
+    _type: "sermon",
+    youtubeId: `video-${index}`,
+    title: `Sermon ${index}`,
+    publishedAt: day,
+    sermonStartSeconds: 2400,
+    speaker: { _ref: "person-reuben" },
+    transcriptSegments: [{ text: "Good morning. They call me Baba Reuben here." }],
+    ...overrides,
+  };
+}
+
+test("speaker memory learns every published sermon in date order across batches", async (t) => {
+  t.mock.method(console, "log", () => {});
+  const { client, docs } = createFakeSanity([
+    { _id: "person-reuben", _rev: "rev-p", _type: "person" },
+    ...Array.from({ length: 120 }, (_, index) => publishedSermon(index)),
+  ]);
+  const person = speaker({ _rev: "rev-p" });
+  const result = await syncConfirmedSpeakerMemory({ client, people: [person] });
+
+  assert.deepEqual(result, { updatedPeople: 1, learnedSermons: 120 });
+  const saved = docs.get("person-reuben")!;
+  assert.equal(saved.enrolledSermonIds.length, 120);
+  assert.equal(saved.recentTopics.length, 8);
+  assert.equal(saved.recentTopics[0], "Sermon 119");
+  assert.equal(saved.recentTopics[7], "Sermon 112");
+  assert.deepEqual(await syncConfirmedSpeakerMemory({ client, people: [person] }), {
+    updatedPeople: 0,
+    learnedSermons: 0,
+  });
+});
+
+test("speaker memory only blends trustworthy voice samples and then deletes them", async () => {
+  const sample = (id: number, overrides: Record<string, unknown> = {}): StoredDoc => ({
+    _id: `voiceprint.sermon-sermon-${id}`,
+    voiceEmbedding: [0, 1, 0, 0],
+    voiceEmbeddingModel: "model-a.onnx",
+    analyzedSermonStartSeconds: 2400,
+    ...overrides,
+  });
+  const { client, docs } = createFakeSanity([
+    { _id: "person-reuben", _rev: "rev-p", _type: "person" },
+    publishedSermon(1),
+    publishedSermon(2, { sermonStartSeconds: 3000 }), // Reviewer moved the start time.
+    publishedSermon(3, { automation: { warnings: ["Visual check showed non-sermon footage."] } }),
+    publishedSermon(4),
+    sample(1),
+    sample(2),
+    sample(3),
+    sample(4, { voiceEmbeddingModel: "model-b" }),
+  ]);
+  const person = speaker({ _rev: "rev-p", voiceEmbedding: [1, 0, 0, 0], voiceSampleCount: 1, voiceEmbeddingModel: "model-a" });
+  await syncConfirmedSpeakerMemory({ client, people: [person] });
+
+  const voiceprint = docs.get("voiceprint.person-reuben")!;
+  assert.equal(voiceprint.voiceSampleCount, 2);
+  assert.deepEqual(voiceprint.voiceEnrolledSermonIds, ["video-1"]);
+  assert.deepEqual(voiceprint.voiceEmbedding, [0.707107, 0.707107, 0, 0]);
+  assert.doesNotMatch(JSON.stringify(docs.get("person-reuben")), /voiceEmb|voiceSample/);
+
+  assert.equal(docs.has("voiceprint.sermon-sermon-1"), false);
+  assert.equal(docs.has("voiceprint.sermon-sermon-2"), false);
+  assert.equal(docs.has("voiceprint.sermon-sermon-3"), false);
+  assert.equal(docs.has("voiceprint.sermon-sermon-4"), true); // Usable after re-enrollment.
+});
+
+test("speaker memory defers to a concurrent Studio edit of the person", async () => {
+  const { client, docs } = createFakeSanity([
+    { _id: "person-reuben", _rev: "edited-in-studio", _type: "person", role: "New role" },
+    publishedSermon(1),
+  ]);
+  const person = speaker({ _rev: "rev-before-edit" });
+  const result = await syncConfirmedSpeakerMemory({ client, people: [person] });
+  assert.equal(result.learnedSermons, 0);
+  assert.equal(docs.get("person-reuben")?._rev, "edited-in-studio");
+  assert.deepEqual(person.enrolledSermonIds, []); // Still pending, so the next run retries it.
+});
+
+test("learned aliases must be specific and spoken in the sermon", () => {
+  const transcript = "Good morning, our pastor is here. They call me Baba Reuben.";
+  assert.equal(isUsableLearnedAlias("Baba Reuben", transcript), true);
+  assert.equal(isUsableLearnedAlias("our pastor", transcript), false);
+  assert.equal(isUsableLearnedAlias("Apostle Reuben", transcript), false);
+  assert.equal(isUsableLearnedAlias("Reu", "Reu"), false);
+});
+
+test("never compares voiceprints that came from different models", () => {
+  const people = [
+    { ...samplePeople[0], voiceEmbeddingModel: "model-a.onnx" },
+    { ...samplePeople[1], voiceEmbeddingModel: "model-b" },
+  ];
+  assert.deepEqual(
+    rankVoiceMatches([1, 0, 0, 0], people, "model-a").map((match) => match.personId),
+    ["person-reuben"],
+  );
+  assert.equal(rankVoiceMatches([1, 0, 0, 0], people).length, 2);
+});
+
+test("strips gratitude from unpunctuated captions without losing the rest of the transcript", () => {
+  const captions =
+    "i want to thank daddy and mummy pastor reuben and pastor toyin adeleye for this great privilege " +
+    "my name is david olatunji today we are looking at mark chapter 4";
+  const stripped = stripHonorificGratitudeMentions(captions);
+  assert.doesNotMatch(stripped, /reuben|toyin/i);
+  assert.match(stripped, /my name is david olatunji today we are looking at mark chapter 4/);
+
+  // Without any pivot phrase, only a bounded window is removed.
+  const filler = "the kingdom of heaven is like a mustard seed ".repeat(20);
+  const longBlock = stripHonorificGratitudeMentions(`thank you pastor reuben ${filler}`);
+  assert.doesNotMatch(longBlock, /reuben/i);
+  assert.ok(longBlock.length > filler.length - 160);
+
+  // Abbreviated titles are not sentence boundaries, and absence notices name who is NOT preaching.
+  assert.doesNotMatch(
+    stripHonorificGratitudeMentions("I thank Pst. Reuben and Pst. Toyin for this platform."),
+    /reuben|toyin/i,
+  );
+  assert.equal(
+    stripHonorificGratitudeMentions("Pastor Reuben is away this week so please welcome Minister Sarah"),
+    "welcome Minister Sarah",
+  );
+  // A host's own introduction survives even when it is phrased as an honor.
+  assert.match(
+    stripHonorificGratitudeMentions("It is my honour and privilege to welcome Pastor Reuben."),
+    /welcome Pastor Reuben/,
+  );
+});
+
+test("text attribution ignores thanked pastors, boilerplate, and placeholder names", async () => {
+  const base = {
+    people: samplePeople,
+    introCues: [],
+    sermonOpeningCues: [],
+    primaryVoiceMatches: [],
+  };
+
+  // The gratitude filter covers the introduction window too, not only the sermon opening.
+  const thankedInIntro = await attributeSpeakersAndContributors({
+    ...base,
+    video: sampleVideo,
+    introCues: [
+      { startSeconds: 2300, endSeconds: 2380, text: "we want to thank pastor reuben adeleye for the opening prayer" },
+    ],
+  });
+  assert.equal(thankedInIntro.speakerPersonId, undefined);
+
+  const boilerplate = "Cornerstone is led by Pastor Reuben Adeleye.\nMusic Minister: Sarah Okafor";
+  assert.equal(extractLabeledPreacherLines(boilerplate), "");
+  const fromBoilerplate = await attributeSpeakersAndContributors({
+    ...base,
+    video: { ...sampleVideo, description: boilerplate },
+  });
+  assert.equal(fromBoilerplate.speakerPersonId, undefined);
+
+  const fromLabel = await attributeSpeakersAndContributors({
+    ...base,
+    video: { ...sampleVideo, description: `${boilerplate}\nSpeaker: Pastor Toyin Adeleye` },
+  });
+  assert.equal(fromLabel.speakerPersonId, "person-toyin");
+
+  for (const placeholder of ["Unknown", "N/A", "Guest Speaker", "the pastor"]) {
+    const result = await attributeSpeakersAndContributors({
+      ...base,
+      video: sampleVideo,
+      llm: {
+        name: "stub",
+        generateJson: async <T>() => ({ mentionedPreacherName: placeholder }) as T,
+      },
+    });
+    assert.equal(result.suggestedGuestSpeaker, undefined, placeholder);
+  }
+
+  const yoruba = { ...samplePeople[0], name: "Adébáyọ̀ Ògúnlésí", displayName: "Adébáyọ̀ Ògúnlésí" };
+  assert.equal(matchPeopleByText("please welcome adebayo ogunlesi", [yoruba]).length, 1);
+});
+
+test("a visual veto keeps ministers who had no portrait to compare", async () => {
+  const result = await attributeSpeakersAndContributors({
+    video: sampleVideo,
+    people: samplePeople,
+    introCues: [{ startSeconds: 2350, endSeconds: 2390, text: "Please welcome Minister Sarah Okafor." }],
+    sermonOpeningCues: [],
+    primaryVoiceMatches: [],
+    visualMatch: {
+      verdict: "OTHER_SPEAKER",
+      confidence: 0.9,
+      visualEvidence: "Not in the reference portraits.",
+      checkedPersonIds: ["person-reuben", "person-toyin"],
+    },
+  });
+  assert.equal(result.speakerPersonId, "person-sarah");
+});
+
+test("introduction and sermon cues never overlap", () => {
+  const segmentation = validateSegmentationBounds(
+    { sermonStartSeconds: 2400, sermonEndSeconds: 5000, introStartSeconds: 2220, introEndSeconds: 2460 },
+    6420,
+    "Sunday Service",
+  );
+  assert.equal(segmentation.introEndSeconds, 2400);
+
+  const cue = (startSeconds: number, endSeconds: number, text: string) => ({ startSeconds, endSeconds, text });
+  const { introCues, sermonCues } = selectServiceCues(
+    [
+      cue(2300, 2340, "intro"),
+      cue(2380, 2400, "ends at boundary"),
+      cue(2390, 2425, "straddles"),
+      cue(2400, 2430, "sermon"),
+      cue(5100, 5130, "after"),
+    ],
+    segmentation,
+  );
+  assert.deepEqual(introCues.map((c) => c.text), ["intro", "ends at boundary"]);
+  assert.deepEqual(sermonCues.map((c) => c.text), ["straddles", "sermon"]);
+});
+
+test("portrait checks prioritize preachers within the 12-image limit and warn on failure", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const worshipTeam = Array.from({ length: 12 }, (_, index) => ({
+    ...samplePeople[2],
+    _id: `person-worship-${index}`,
+    photoUrl: `https://cdn.sanity.io/worship-${index}.jpg`,
+  }));
+  const guestPreacher = {
+    ...samplePeople[0],
+    _id: "person-guest-preacher",
+    isGuest: true,
+    photoUrl: "https://cdn.sanity.io/guest-preacher.jpg",
+  };
+  const portraits: string[] = [];
+  let prompt = "";
+
+  const result = await verifyPreacherVisuallyWithGemini({
+    youtubeUrl: sampleVideo.url,
+    sermonStartSeconds: 2400,
+    sermonEndSeconds: 4800,
+    people: [...worshipTeam, guestPreacher],
+    apiKey: "test",
+    retryDelayMs: 0,
+    fetchImpl: async (input, init) => {
+      if (String(input).startsWith("https://cdn.sanity.io/")) {
+        portraits.push(String(input));
+        return new Response(new Uint8Array(600), { status: 200 });
+      }
+      prompt = String(init?.body);
+      return new Response("quota", { status: 429 });
+    },
+  });
+
+  assert.equal(portraits.length, 12);
+  assert.match(portraits[0], /guest-preacher/);
+  assert.doesNotMatch(prompt, /black (?:man|woman)/i);
+  assert.equal(result, undefined);
+  assert.match(String(warn.mock.calls.at(-1)?.arguments[0]), /Visual speaker verification failed: HTTP 429/);
+});
+
+test("reads live state, Saskatoon dates, and title dates from public metadata", async () => {
+  const page = (details: string) => `{"isLiveContent":true,"liveBroadcastDetails":{${details}}}`;
+  assert.equal(parseLiveStatusFromHtml(page('"isLiveNow":true,"startTimestamp":"2026-08-02T16:00:00+00:00"')), "is_live");
+  assert.equal(parseLiveStatusFromHtml(page('"isLiveNow":false,"startTimestamp":"2099-01-01T16:00:00+00:00"')), "is_upcoming");
+  assert.equal(
+    parseLiveStatusFromHtml(page('"isLiveNow":false,"endTimestamp":"2026-08-02T19:00:00+00:00"')),
+    "was_live",
+  );
+  assert.equal(parseLiveStatusFromHtml('{"isUpcoming":true}'), "is_upcoming");
+  assert.equal(parseLiveStatusFromHtml('{"isLiveContent":false}'), undefined);
+
+  assert.equal(parseDateFromTitle("Sunday Service | August 3rd, 2026"), "2026-08-03");
+  assert.equal(parseDateFromTitle("August 32, 2026"), undefined);
+  assert.equal(parseDateFromTitle("February 30, 2026"), undefined);
+
+  // Wednesday 7 PM in Saskatoon is already Thursday in UTC.
+  const feed = (title: string) => `<feed><entry><yt:videoId>YuAT3ENdDq0</yt:videoId>
+    <title>${title}</title><published>2026-08-06T01:00:00+00:00</published></entry></feed>`;
+  assert.equal(parseYouTubeRssFeed(feed("Bible Study"))[0].publishedAt, "2026-08-05");
+
+  const publicMetadata = (title: string) =>
+    fetchPublicVideoMetadata("YuAT3ENdDq0", undefined, async (input) =>
+      String(input).includes("/feeds/")
+        ? new Response(feed(title))
+        : new Response(page('"isLiveNow":true')),
+    );
+  const live = await publicMetadata("Bible Study");
+  assert.equal(live.publishedAt, "2026-08-05");
+  assert.equal(live.liveStatus, "is_live");
+  assert.equal((await publicMetadata("Service, August 2nd, 2026")).publishedAt, "2026-08-02");
+
+  const ytDlp = (data: object) => async () => JSON.stringify({ duration: 6000, ...data });
+  const evening = { upload_date: "20260806", release_timestamp: Date.parse("2026-08-06T01:00:00Z") / 1000 };
+  assert.equal(
+    (await fetchVideoMetadata("YuAT3ENdDq0", undefined, ytDlp({ title: "Bible Study", ...evening }))).publishedAt,
+    "2026-08-05",
+  );
+  assert.equal(
+    (await fetchVideoMetadata("YuAT3ENdDq0", undefined, ytDlp({ title: "August 1st, 2026", ...evening })))
+      .publishedAt,
+    "2026-08-01",
+  );
+});
+
+test("backfill merges both tabs newest-first, passes cookies, and fails loudly", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  const row = (id: string, day: string) =>
+    JSON.stringify({ id, title: id, duration: 5000, timestamp: Date.parse(`${day}T18:00:00Z`) / 1000 });
+  const streams = [row("stream00001", "2026-08-01"), row("stream00002", "2026-06-01")].join("\n");
+  const videos = [row("video000001", "2026-07-01"), row("stream00001", "2026-08-01")].join("\n");
+  const seenArgs: string[][] = [];
+
+  const entries = await fetchChannelBackfillEntries({
+    maxResults: 2,
+    cookiesFilePath: "/tmp/cookies.txt",
+    runYtDlp: async (args) => {
+      seenArgs.push(args);
+      return args.at(-1)!.endsWith("/streams") ? streams : videos;
+    },
+  });
+  assert.deepEqual(entries.map((entry) => entry.youtubeId), ["stream00001", "video000001"]);
+  assert.equal(seenArgs.length, 2);
+  assert.ok(seenArgs.every((args) => args.includes("/tmp/cookies.txt")));
+
+  const oneTabDown = await fetchChannelBackfillEntries({
+    runYtDlp: async (args) => {
+      if (args.at(-1)!.endsWith("/videos")) throw new Error("no such tab");
+      return streams;
+    },
+  });
+  assert.equal(oneTabDown.length, 2);
+  await assert.rejects(
+    fetchChannelBackfillEntries({ runYtDlp: async () => Promise.reject(new Error("blocked")) }),
+    /failed for every tab/,
+  );
+});
+
+test("retries transient HTTP failures only, within a bounded number of attempts", async () => {
+  const attemptsFor = async (respond: (attempt: number) => Response) => {
+    let attempts = 0;
+    const response = await fetchWithRetry("https://example.com", {}, {
+      baseDelayMs: 0,
+      fetchImpl: async (_input, init) => {
+        assert.ok(init?.signal);
+        attempts += 1;
+        return respond(attempts);
+      },
+    });
+    return [attempts, response.status];
+  };
+
+  assert.deepEqual(await attemptsFor((n) => new Response(null, { status: n === 1 ? 503 : 200 })), [2, 200]);
+  assert.deepEqual(await attemptsFor(() => new Response(null, { status: 429 })), [3, 429]);
+  assert.deepEqual(await attemptsFor(() => new Response(null, { status: 400 })), [1, 400]);
+
+  let networkAttempts = 0;
+  await assert.rejects(
+    fetchWithRetry("https://example.com", {}, {
+      baseDelayMs: 0,
+      fetchImpl: async () => {
+        networkAttempts += 1;
+        throw new TypeError("fetch failed");
+      },
+    }),
+    /fetch failed/,
+  );
+  assert.equal(networkAttempts, 3);
+
+  // The key travels in a header because URLs end up in logs and error messages.
+  let llmRequest: { url: string; key: string | null } | undefined;
+  await new GeminiLlmProvider({
+    apiKey: "secret-key",
+    fetchImpl: async (input, init) => {
+      llmRequest = { url: String(input), key: new Headers(init?.headers).get("x-goog-api-key") };
+      return Response.json({ candidates: [{ content: { parts: [{ text: "{}" }] } }] });
+    },
+  }).generateJson({ systemPrompt: "", userPrompt: "" });
+  assert.equal(llmRequest?.key, "secret-key");
+  assert.doesNotMatch(llmRequest!.url, /secret-key/);
+});
+
+test("YouTube transcription only stops early when the media really ended", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  const transcribe = (errorBody: string, knownDurationSeconds?: number) => {
+    const warnings: string[] = [];
+    let calls = 0;
+    const cues = transcribeYouTubeRangeWithGemini({
+      youtubeUrl: sampleVideo.url,
+      rangeStartSeconds: 0,
+      rangeEndSeconds: 1080,
+      speakerNames: [],
+      apiKey: "test",
+      knownDurationSeconds,
+      warnings,
+      retryDelayMs: 0,
+      fetchImpl: async () => {
+        calls += 1;
+        if (calls > 1) return new Response(errorBody, { status: 400 });
+        const text = JSON.stringify({ segments: [{ startSeconds: 0, endSeconds: 30, text: "Hello church." }] });
+        return Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
+      },
+    });
+    return { cues, warnings };
+  };
+
+  const ended = transcribe("The start offset is out of range.");
+  assert.equal((await ended.cues).length, 1);
+  assert.equal(ended.warnings.length, 1);
+  assert.match(ended.warnings[0], /Transcript stops at/);
+
+  // Same error far before the verified end, or an unrelated 400, must not truncate silently.
+  await assert.rejects(transcribe("The start offset is out of range.", 7200).cues, /400/);
+  await assert.rejects(transcribe("API key not valid.").cues, /API key not valid/);
+});
+
+test("audio overrides must use https and stay under the size limit", async () => {
+  const workDir = await mkdtemp(path.join(os.tmpdir(), "audio-override-test-"));
+  const download = (audioUrlOverride: string, maxOverrideBytes: number) =>
+    downloadAudioTrack({
+      youtubeUrlOrId: "YuAT3ENdDq0",
+      workDir,
+      audioUrlOverride,
+      maxOverrideBytes,
+      fetchImpl: async () => new Response("0123456789"),
+    });
+
+  try {
+    await assert.rejects(download("http://example.com/a.mp3", 100), /https/);
+    await assert.rejects(download("file:///etc/passwd", 100), /https/);
+    await assert.rejects(download("https://example.com/a.mp3", 5), /exceeds the 5-byte limit/);
+    assert.deepEqual(await readdir(path.join(workDir, "audio")), []);
+
+    const saved = await download("https://example.com/a.mp3", 100);
+    assert.equal(await readFile(saved, "utf8"), "0123456789");
+  } finally {
+    await rm(workDir, { recursive: true, force: true });
+  }
+});
+
+test("pull quotes match whole words and empty summaries never become key points", async () => {
+  const transcript = "Without prayer the flesh is unable to help us today.";
+  assert.equal(isVerbatimInTranscript("able to help us", transcript), false);
+  assert.equal(isVerbatimInTranscript("unable to help us", transcript), true);
+  assert.equal(isVerbatimInTranscript("‘The flesh is unable’", transcript), true);
+
+  // Unpunctuated captions still give a fallback quote that passes the same check.
+  const captions = "the steadfast love of the lord never ceases ".repeat(10);
+  assert.equal(isVerbatimInTranscript(pickFallbackVerbatimQuote(captions), captions), true);
+
+  const extracted = await extractGroundedSermonContent({
+    video: sampleVideo,
+    sermonCues: [{ startSeconds: 0, endSeconds: 20, text: transcript }],
+    sermonStartSeconds: 0,
+    seriesCatalog: [],
+    llm: {
+      name: "stub",
+      generateJson: async <T>() => ({ summary: "  ", quote: "the flesh is unable to help us", keyPoints: [] }) as T,
+    },
+  });
+  assert.deepEqual(extracted.keyPoints, ["the flesh is unable to help us"]);
 });

@@ -1,4 +1,9 @@
-import {defineField, type InitialValueResolverContext, type Template} from 'sanity'
+import {
+  defineField,
+  type InitialValueResolverContext,
+  type ReferenceFilterResolver,
+  type Template,
+} from 'sanity'
 
 import {nextNewsletterIssueNumber} from './site-issue-number'
 
@@ -53,6 +58,18 @@ export const sermonSeriesTemplates = sites.map((site): Template => ({
     active: true,
   }),
 }))
+
+/** Limits a `person` reference to people shown on the same website as the current document. */
+export const personOnSameSiteFilter: ReferenceFilterResolver = ({document}) => ({
+  filter: '$site in sites',
+  params: {site: document.site ?? 'churchMain'},
+})
+
+/** Limits a reference to documents owned by the same website as the current document. */
+export const ownedBySameSiteFilter: ReferenceFilterResolver = ({document}) => ({
+  filter: 'site == $site',
+  params: {site: document.site ?? 'churchMain'},
+})
 
 export const siteOwnershipField = defineField({
   name: 'site',

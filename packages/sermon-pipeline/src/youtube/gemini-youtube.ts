@@ -9,7 +9,8 @@ import type {
   VisualSpeakerVerdict,
   YouTubeVideoCandidate,
 } from "../types.js";
-import { classifyServiceType, formatSeconds } from "../utils/format.js";
+import { classifyServiceType, formatSeconds, sanitizeLogText } from "../utils/format.js";
+import { fetchWithRetry } from "../utils/http.js";
 
 /**
  * Gemini 3.5 Flash supports native public YouTube URLs via fileData.fileUri + videoMetadata
@@ -17,6 +18,8 @@ import { classifyServiceType, formatSeconds } from "../utils/format.js";
  */
 export const DEFAULT_GEMINI_YOUTUBE_MODEL = "gemini-3.5-flash";
 export const DEFAULT_GEMINI_YOUTUBE_SCAN_MODEL = "gemini-3.5-flash-lite";
+
+const GEMINI_VIDEO_TIMEOUT_MS = 240_000;
 
 interface GeminiApiResponse {
   candidates?: Array<{
@@ -75,8 +78,8 @@ async function callGeminiWithYouTubePart<T>(options: {
   responseSchema?: Record<string, unknown>;
   maxOutputTokens?: number;
   fetchImpl?: typeof fetch;
+  retryDelayMs?: number;
 }): Promise<T> {
-  const fetchImpl = options.fetchImpl ?? fetch;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(options.model)}:generateContent`;
 
   const videoMetadata: Record<string, unknown> = {};
@@ -97,7 +100,7 @@ async function callGeminiWithYouTubePart<T>(options: {
     ...(Object.keys(videoMetadata).length > 0 ? { videoMetadata } : {}),
   };
 
-  const response = await fetchImpl(endpoint, {
+  const response = await fetchWithRetry(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -121,6 +124,10 @@ async function callGeminiWithYouTubePart<T>(options: {
         ...(options.maxOutputTokens ? { maxOutputTokens: options.maxOutputTokens } : {}),
       },
     }),
+  }, {
+    fetchImpl: options.fetchImpl,
+    timeoutMs: GEMINI_VIDEO_TIMEOUT_MS,
+    baseDelayMs: options.retryDelayMs,
   });
 
   if (!response.ok) {
@@ -270,7 +277,7 @@ export async function segmentYouTubeVideoWithGemini(options: {
 
   // Synthesize exact sermon boundaries and speaker/contributor windows from the scanned timeline.
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(synthModel)}:generateContent`;
-  const synthResponse = await (options.fetchImpl ?? fetch)(endpoint, {
+  const synthResponse = await fetchWithRetry(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -330,7 +337,7 @@ export async function segmentYouTubeVideoWithGemini(options: {
         responseMimeType: "application/json",
       },
     }),
-  });
+  }, { fetchImpl: options.fetchImpl, timeoutMs: GEMINI_VIDEO_TIMEOUT_MS });
 
   if (!synthResponse.ok) {
     const body = await synthResponse.text().catch(() => "");
@@ -375,11 +382,16 @@ export async function verifyPreacherVisuallyWithGemini(options: {
   apiKey: string;
   model?: string;
   fetchImpl?: typeof fetch;
+  retryDelayMs?: number;
 }): Promise<VisualSpeakerMatch | undefined> {
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const retryOptions = { fetchImpl: options.fetchImpl, baseDelayMs: options.retryDelayMs };
   const candidates = [...options.people]
     .filter((p) => Boolean(p.photoUrl))
-    .sort((a, b) => Number(a.isGuest) - Number(b.isGuest))
+    .sort(
+      (a, b) =>
+        Number(b.ministryRoles.includes("preacher")) - Number(a.ministryRoles.includes("preacher")) ||
+        Number(a.isGuest) - Number(b.isGuest),
+    )
     .slice(0, 12);
 
   if (candidates.length === 0) return undefined;
@@ -394,15 +406,15 @@ export async function verifyPreacherVisuallyWithGemini(options: {
     try {
       const baseUrl = person.photoUrl!;
       const sep = baseUrl.includes("?") ? "&" : "?";
-      const thumbUrl = `${baseUrl}${sep}w=384&h=384&fit=crop&auto=format`;
-      const imgRes = await fetchImpl(thumbUrl);
-      if (!imgRes.ok) continue;
+      const thumbUrl = `${baseUrl}${sep}w=384&h=384&fit=crop&fm=jpg`;
+      const imgRes = await fetchWithRetry(thumbUrl, {}, { ...retryOptions, timeoutMs: 20_000 });
+      if (!imgRes.ok) throw new Error(`HTTP ${imgRes.status}`);
       const mimeType = imgRes.headers.get("content-type")?.split(";")[0]?.trim() || "image/jpeg";
       const bytes = Buffer.from(await imgRes.arrayBuffer());
-      if (bytes.length < 512) continue;
+      if (bytes.length < 512) throw new Error("image is empty or truncated");
       loadedPortraits.push({ person, mimeType, base64: bytes.toString("base64") });
-    } catch {
-      // Skip unreachable portrait; continue with remaining portraits.
+    } catch (error) {
+      console.warn(`  Skipping reference portrait for ${person.displayName}: ${describeError(error)}`);
     }
   }
 
@@ -439,7 +451,7 @@ export async function verifyPreacherVisuallyWithGemini(options: {
   parts.push({
     text: [
       `Compare the person preaching at the pulpit in this 90-second sermon video slice (${formatSeconds(clipStart)} to ${formatSeconds(clipEnd)}) strictly against the ${loadedPortraits.length} Reference Portraits provided above.`,
-      "BE VERY STRICT: Do NOT assume any Black man is Pastor Reuben Adeleye or any Black woman is Pastor Toyin Adeleye. Only return verdict='MATCHED' with a personId when face shape, facial features, glasses/hair/beard, and build clearly match that specific reference portrait.",
+      "BE VERY STRICT: Decide only by comparing individual facial features (face shape, eyes, nose, mouth, jawline, hairline, facial hair) with one specific reference portrait. Never infer identity from general resemblance, demographics, clothing, role, or who usually preaches. Only return verdict='MATCHED' with a personId when those features clearly match that portrait; when in doubt, return 'UNCLEAR'.",
       "Verdict options:",
       "- 'MATCHED': The preacher at the pulpit clearly matches one of the Reference Portraits above (set matchedPersonId to that exact personId).",
       "- 'OTHER_SPEAKER': A real single preacher/teacher is clearly visible at the pulpit/lectern, and they are DEFINITELY NOT any of the Reference Portraits above (set matchedPersonId to null and describe their appearance briefly).",
@@ -466,7 +478,7 @@ export async function verifyPreacherVisuallyWithGemini(options: {
 
   try {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const response = await fetchImpl(endpoint, {
+    const response = await fetchWithRetry(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -483,12 +495,15 @@ export async function verifyPreacherVisuallyWithGemini(options: {
           maxOutputTokens: 1024,
         },
       }),
-    });
+    }, { ...retryOptions, timeoutMs: GEMINI_VIDEO_TIMEOUT_MS });
 
-    if (!response.ok) return undefined;
+    if (!response.ok) {
+      const body = await response.text().catch(() => "");
+      throw new Error(`HTTP ${response.status}: ${body.slice(0, 200)}`);
+    }
     const payload = (await response.json()) as GeminiApiResponse;
     const rawText = payload.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-    if (!rawText.trim()) return undefined;
+    if (!rawText.trim()) throw new Error("empty response");
 
     const parsed = parseJsonObjectFromText<GeminiVisualVerifyRaw>(rawText);
     const checkedIds = loadedPortraits.map((p) => p.person._id);
@@ -521,9 +536,24 @@ export async function verifyPreacherVisuallyWithGemini(options: {
       visualEvidence: (parsed.visualEvidence ?? "").trim() || "Visual comparison completed.",
       checkedPersonIds: checkedIds,
     };
-  } catch {
+  } catch (error) {
+    console.warn(`  Visual speaker verification failed: ${describeError(error)}`);
     return undefined;
   }
+}
+
+function describeError(error: unknown): string {
+  return sanitizeLogText(error instanceof Error ? error.message : String(error));
+}
+
+/** A 400 that names the media range itself, as opposed to a bad key, schema, or private video. */
+function isMediaRangeError(message: string): boolean {
+  return (
+    message.includes("(400)") &&
+    /out[ -]of[ -]range|(?:start|end)[ _]?offset|exceeds?\b.*\bduration|(?:past|beyond)\b.*\bend\b|empty, corrupted, or malformed/i.test(
+      message,
+    )
+  );
 }
 
 interface GeminiYouTubeTranscriptRaw {
@@ -546,7 +576,12 @@ export async function transcribeYouTubeRangeWithGemini(options: {
   apiKey: string;
   model?: string;
   chunkDurationSeconds?: number;
+  /** Verified recording length, when known; an early stop is only trusted near this point. */
+  knownDurationSeconds?: number;
+  /** Receives a reviewer-visible message when the transcript had to be truncated. */
+  warnings?: string[];
   fetchImpl?: typeof fetch;
+  retryDelayMs?: number;
 }): Promise<TimedCue[]> {
   const model =
     options.model || process.env.GEMINI_YOUTUBE_MODEL?.trim() || DEFAULT_GEMINI_YOUTUBE_MODEL;
@@ -609,20 +644,18 @@ export async function transcribeYouTubeRangeWithGemini(options: {
         responseSchema: transcriptSchema,
         maxOutputTokens: 8192,
         fetchImpl: options.fetchImpl,
+        retryDelayMs: options.retryDelayMs,
       });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
-      // A 400 / empty-media error after we already transcribed earlier chunks usually means
-      // chunkStart/chunkEnd ran past the true end of the YouTube recording.
-      if (
-        index > 0 &&
-        (msg.includes("(400)") ||
-          msg.includes("INVALID_ARGUMENT") ||
-          msg.includes("empty, corrupted, or malformed"))
-      ) {
-        console.warn(
-          `  Stopped YouTube transcription cleanly at ${chunkStart}s (reached end of video media).`,
-        );
+      // Only treat a failed later chunk as "ran past the end of the recording" when the error says
+      // so and nothing we know about the length contradicts it. Anything else is a real failure.
+      const nearKnownEnd =
+        !options.knownDurationSeconds || chunkEnd >= options.knownDurationSeconds - 60;
+      if (index > 0 && nearKnownEnd && isMediaRangeError(msg)) {
+        const warning = `Transcript stops at ${formatSeconds(chunkStart)}: YouTube media ended before the detected sermon end (${formatSeconds(safeEnd)}). Verify the sermon end time.`;
+        console.warn(`  ${warning}`);
+        options.warnings?.push(warning);
         break;
       }
       throw error;

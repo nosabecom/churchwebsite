@@ -58,7 +58,7 @@ const latestMessage = await getLatestMessage();
                                     data-youtube-id={latestMessage.youtubeId}
                                     data-sermon-start={String(latestMessage.sermonStartSeconds)}
                                     data-sermon-title={latestMessage.title}
-                                    data-sermon-meta={`${latestMessage.series} · ${latestMessage.scripture} · ${latestMessage.duration}`}
+                                    data-sermon-meta={[latestMessage.series, latestMessage.scripture, latestMessage.duration].filter(Boolean).join(" · ")}
                                     data-sermon-href={`/messages/${latestMessage.slug}`}
                                     data-sermon-points={JSON.stringify(latestMessage.keyPoints)}
                                     data-magnetic

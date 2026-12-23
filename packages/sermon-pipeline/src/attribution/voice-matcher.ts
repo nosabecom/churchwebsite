@@ -50,14 +50,26 @@ export function averageNormalizedEmbeddings(vectors: readonly (readonly number[]
   return sum.map((val) => Number((val / denom).toFixed(6)));
 }
 
+/** Embeddings from different models live in different vector spaces and must never be mixed. */
+export function areVoiceModelsCompatible(a?: string, b?: string): boolean {
+  if (!a || !b) return true;
+  return a.replace(/\.onnx$/i, "") === b.replace(/\.onnx$/i, "");
+}
+
 export function rankVoiceMatches(
   queryEmbedding: readonly number[],
   people: readonly DirectoryPerson[],
+  expectedModel?: string,
 ): VoiceMatchScore[] {
   if (queryEmbedding.length === 0) return [];
 
   return people
-    .filter((person) => Array.isArray(person.voiceEmbedding) && person.voiceEmbedding.length > 0)
+    .filter(
+      (person) =>
+        Array.isArray(person.voiceEmbedding) &&
+        person.voiceEmbedding.length > 0 &&
+        areVoiceModelsCompatible(person.voiceEmbeddingModel, expectedModel),
+    )
     .map((person) => ({
       personId: person._id,
       displayName: person.displayName,

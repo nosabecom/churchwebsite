@@ -9,6 +9,7 @@ import type { CHURCH_MAIN_SERMONS_QUERY_RESULT } from "../sanity.types";
 
 const CHURCH_MAIN_SITE = "churchMain";
 const SANITY_API_VERSION = "2026-08-13";
+const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 
 export const CHURCH_MAIN_SERMONS_QUERY = defineQuery(/* groq */ `
   *[
@@ -165,6 +166,13 @@ function normalizeSanitySermon(sermon: SanitySermon): Message | undefined {
     return undefined;
   }
 
+  if (!YOUTUBE_ID_PATTERN.test(sermon.youtubeId)) {
+    console.warn(
+      `Skipping ${CHURCH_MAIN_SITE} sermon ${sermon._id}: invalid YouTube video ID.`,
+    );
+    return undefined;
+  }
+
   const speakerDisplayName =
     formatDisplayName(sermon.speaker?.honorific, sermon.speaker?.name) ||
     "Cornerstone Assembly";
@@ -180,21 +188,23 @@ function normalizeSanitySermon(sermon: SanitySermon): Message | undefined {
       : (sermon.speaker?.photo?.alt ?? speakerDisplayName),
   };
 
-  const contributors: MessageContributor[] = (sermon.contributors ?? [])
-    .map((item) => {
+  const contributors = (sermon.contributors ?? []).flatMap(
+    (item): MessageContributor[] => {
       const displayName = formatDisplayName(
         item.person?.honorific,
         item.person?.name,
       );
-      if (!displayName || !item.role) return undefined;
-      return {
-        displayName,
-        role: item.role,
-        timestampSeconds: item.timestampSeconds ?? undefined,
-        note: item.note ?? undefined,
-      };
-    })
-    .filter((item): item is MessageContributor => item !== undefined);
+      if (!displayName || !item.role) return [];
+      return [
+        {
+          displayName,
+          role: item.role,
+          timestampSeconds: item.timestampSeconds ?? undefined,
+          note: item.note ?? undefined,
+        },
+      ];
+    },
+  );
 
   const transcriptSegments: MessageTranscriptSegment[] =
     sermon.transcriptSegments
@@ -286,9 +296,20 @@ async function loadMessages(): Promise<Message[]> {
       CHURCH_MAIN_SERMONS_QUERY,
     );
 
-    return result
-      .map(normalizeSanitySermon)
-      .filter((message): message is Message => message !== undefined);
+    // Astro fails the whole build when two pages share a path, so keep only the newest sermon.
+    const messagesBySlug = new Map<string, Message>();
+    for (const sermon of result) {
+      const message = normalizeSanitySermon(sermon);
+      if (!message) continue;
+      if (messagesBySlug.has(message.slug)) {
+        console.warn(
+          `Skipping ${CHURCH_MAIN_SITE} sermon ${sermon._id}: slug "${message.slug}" is already used by a newer sermon.`,
+        );
+        continue;
+      }
+      messagesBySlug.set(message.slug, message);
+    }
+    return [...messagesBySlug.values()];
   } catch (error) {
     throw new Error("Unable to fetch Church Main sermons from Sanity.", {
       cause: error,

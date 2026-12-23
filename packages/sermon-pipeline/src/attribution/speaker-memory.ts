@@ -1,8 +1,10 @@
 import type { SanityClient } from "@sanity/client";
 
 import type { LlmProvider } from "../llm/provider.js";
+import { savePersonVoiceEmbedding, sermonVoiceprintId } from "../sanity/client.js";
 import type { DirectoryPerson } from "../types.js";
-import { normalizeForMatching } from "../utils/format.js";
+import { isGenericSpeakerLabel, normalizeForMatching } from "../utils/format.js";
+import { areVoiceModelsCompatible } from "./voice-matcher.js";
 
 export interface ConfirmedSermonForMemory {
   _id: string;
@@ -11,8 +13,6 @@ export interface ConfirmedSermonForMemory {
   primaryScripture?: string;
   speakerId: string;
   openingTranscript: string;
-  detectedVoiceEmbedding?: number[];
-  detectedVoiceModel?: string;
 }
 
 /**
@@ -83,6 +83,17 @@ export function mergeUniqueBounded(
   return result;
 }
 
+/** A learned alias must name someone specific and actually be spoken in this sermon. */
+export function isUsableLearnedAlias(alias: string, transcript: string): boolean {
+  const normalized = normalizeForMatching(alias);
+  return (
+    normalized.length >= 4 &&
+    alias.length <= 60 &&
+    !isGenericSpeakerLabel(alias) &&
+    ` ${normalizeForMatching(transcript)} `.includes(` ${normalized} `)
+  );
+}
+
 interface RawMemoryDistillation {
   newAliases?: string[];
   speakingCues?: string[];
@@ -98,7 +109,7 @@ export async function distillSpeakerCuesFromSermon(options: {
   }
 
   const systemPrompt = [
-    "You maintain a factual, non-PII public speaker memory for RCCG Cornerstone Assembly Saskatoon.",
+    "You maintain a factual memory of public speaking habits for RCCG Cornerstone Assembly Saskatoon.",
     "Given a confirmed sermon by a specific speaker, extract ONLY genuinely useful public speaking signatures (e.g., recurring greetings, preaching phrases, teaching habits) or spoken name aliases that help identify this speaker in future services.",
     "Never include private/personal details. Keep each cue under 90 characters. Return valid JSON only.",
   ].join(" ");
@@ -121,7 +132,7 @@ export async function distillSpeakerCuesFromSermon(options: {
     return {
       newAliases: (raw.newAliases ?? [])
         .map((s) => s.trim())
-        .filter((s) => s.length >= 3 && s.length <= 60)
+        .filter((s) => isUsableLearnedAlias(s, options.sermon.openingTranscript))
         .slice(0, 3),
       speakingCues: (raw.speakingCues ?? [])
         .map((s) => s.trim())
@@ -139,15 +150,24 @@ interface RawPublishedSermonMemoryRow {
   title?: string;
   primaryScripture?: string;
   speakerId?: string;
+  sermonStartSeconds?: number;
+  warnings?: string[];
   transcriptSegments?: Array<{ text?: string }>;
-  detectedVoiceEmbedding?: number[];
-  detectedVoiceModel?: string;
 }
 
+interface RawSermonVoiceprint {
+  _id: string;
+  voiceEmbedding?: number[];
+  voiceEmbeddingModel?: string;
+  analyzedSermonStartSeconds?: number;
+}
+
+const MEMORY_BATCH_SIZE = 50;
+
 /**
- * Self-learning loop: scans published (human-confirmed) sermons in Sanity that have not yet
- * been folded into their speaker's memory, and updates each Person's rolling voiceEmbedding,
- * learnedAliases, speakingCues, and recentTopics without re-downloading YouTube video.
+ * Self-learning loop: walks every published (human-confirmed) sermon oldest-first and folds the
+ * ones not learned yet into their speaker's memory. Cues, aliases, and topics go to the `person`
+ * document; voice learning goes only to the private `voiceprint.<personId>` document.
  */
 export async function syncConfirmedSpeakerMemory(options: {
   client: SanityClient;
@@ -158,93 +178,160 @@ export async function syncConfirmedSpeakerMemory(options: {
   const { client, people, llm, dryRun = false } = options;
   if (people.length === 0) return { updatedPeople: 0, learnedSermons: 0 };
 
-  const publishedSermons = await client.fetch<RawPublishedSermonMemoryRow[]>(
-    `*[_type == "sermon" && site == "churchMain" && !(_id in path("drafts.**")) && defined(speaker._ref) && defined(youtubeId)] | order(publishedAt desc) [0...30] {
-      _id,
-      youtubeId,
-      title,
-      primaryScripture,
-      "speakerId": speaker._ref,
-      transcriptSegments[0...3] { text },
-      "detectedVoiceEmbedding": automation.detectedVoiceEmbedding,
-      "detectedVoiceModel": automation.detectedVoiceModel
-    }`,
-  );
-
   const peopleById = new Map(people.map((p) => [p._id, p]));
-  let updatedPeople = 0;
+  const updatedPersonIds = new Set<string>();
   let learnedSermons = 0;
 
-  for (const row of publishedSermons) {
-    if (!row.youtubeId || !row.speakerId || !row.title) continue;
-    const person = peopleById.get(row.speakerId);
-    if (!person) continue;
-    if (person.enrolledSermonIds.includes(row.youtubeId)) continue;
-
-    const confirmed: ConfirmedSermonForMemory = {
-      _id: row._id,
-      youtubeId: row.youtubeId,
-      title: row.title,
-      primaryScripture: row.primaryScripture,
-      speakerId: row.speakerId,
-      openingTranscript: (row.transcriptSegments ?? [])
-        .map((s) => s.text?.trim() ?? "")
-        .filter(Boolean)
-        .join("\n"),
-      detectedVoiceEmbedding: row.detectedVoiceEmbedding,
-      detectedVoiceModel: row.detectedVoiceModel,
-    };
-
-    const distilled = await distillSpeakerCuesFromSermon({ person, sermon: confirmed, llm });
-    const topicLabel = confirmed.primaryScripture
-      ? `${confirmed.title} (${confirmed.primaryScripture})`
-      : confirmed.title;
-
-    const nextLearnedAliases = mergeUniqueBounded(person.learnedAliases, distilled.newAliases, 12);
-    const nextSpeakingCues = mergeUniqueBounded(person.speakingCues, distilled.speakingCues, 12);
-    const nextRecentTopics = mergeUniqueBounded(person.recentTopics, [topicLabel], 8);
-    const nextEnrolledIds = [...new Set([...person.enrolledSermonIds, confirmed.youtubeId])];
-
-    const patchFields: Record<string, unknown> = {
-      learnedAliases: nextLearnedAliases,
-      speakingCues: nextSpeakingCues,
-      recentTopics: nextRecentTopics,
-      enrolledSermonIds: nextEnrolledIds,
-      memoryUpdatedAt: new Date().toISOString(),
-    };
-
-    if (confirmed.detectedVoiceEmbedding?.length) {
-      const mergedVoice = mergeVoiceEmbedding(
-        person.voiceEmbedding,
-        person.voiceSampleCount,
-        confirmed.detectedVoiceEmbedding,
-      );
-      patchFields.voiceEmbedding = mergedVoice.embedding;
-      patchFields.voiceSampleCount = mergedVoice.sampleCount;
-      if (confirmed.detectedVoiceModel) {
-        patchFields.voiceEmbeddingModel = confirmed.detectedVoiceModel;
-      }
-      patchFields.voiceEnrolledAt = new Date().toISOString();
-
-      person.voiceEmbedding = mergedVoice.embedding;
-      person.voiceSampleCount = mergedVoice.sampleCount;
-    }
-
-    person.learnedAliases = nextLearnedAliases;
-    person.speakingCues = nextSpeakingCues;
-    person.recentTopics = nextRecentTopics;
-    person.enrolledSermonIds = nextEnrolledIds;
-
-    if (!dryRun) {
-      await client.patch(person._id).set(patchFields).commit();
-    }
-
-    learnedSermons += 1;
-    updatedPeople += 1;
-    console.log(
-      `  [memory] Learned from published sermon "${confirmed.title}" -> updated ${person.displayName} (voice samples: ${person.voiceSampleCount}, cues: ${person.speakingCues.length})`,
+  for (let start = 0; ; start += MEMORY_BATCH_SIZE) {
+    const batch = await client.fetch<RawPublishedSermonMemoryRow[]>(
+      `*[_type == "sermon" && site == "churchMain" && !(_id in path("drafts.**")) && defined(speaker._ref) && defined(youtubeId)] | order(publishedAt asc, _createdAt asc, _id asc) [$start...$end] {
+        _id,
+        youtubeId,
+        title,
+        primaryScripture,
+        "speakerId": speaker._ref,
+        sermonStartSeconds,
+        "warnings": automation.warnings,
+        transcriptSegments[0...3] { text }
+      }`,
+      { start, end: start + MEMORY_BATCH_SIZE },
     );
+    const voiceprints = await client.fetch<RawSermonVoiceprint[]>(
+      `*[_id in $voiceprintIds] { _id, voiceEmbedding, voiceEmbeddingModel, analyzedSermonStartSeconds }`,
+      { voiceprintIds: batch.map((row) => sermonVoiceprintId(row._id)) },
+    );
+    const voiceprintsById = new Map(voiceprints.map((doc) => [doc._id, doc]));
+
+    for (const row of batch) {
+      const person = row.speakerId ? peopleById.get(row.speakerId) : undefined;
+      if (!person || !row.youtubeId || !row.title) continue;
+
+      // A concurrent Studio edit or a failed write must not stop the sync for everyone else. This
+      // speaker is left alone until the next run, which reloads them and resumes in date order.
+      try {
+        const voiceprint = voiceprintsById.get(sermonVoiceprintId(row._id));
+        const learnedVoice =
+          voiceprint !== undefined &&
+          (await learnVoice({ client, person, row, voiceprint, dryRun }));
+        const learnedCues =
+          !person.enrolledSermonIds.includes(row.youtubeId) &&
+          (await learnCues({ client, person, row, llm, dryRun }));
+        if (!learnedVoice && !learnedCues) continue;
+
+        learnedSermons += 1;
+        updatedPersonIds.add(person._id);
+        console.log(
+          `  [memory] Learned from published sermon "${row.title}" -> updated ${person.displayName} (voice samples: ${person.voiceSampleCount}, cues: ${person.speakingCues.length})`,
+        );
+      } catch (error) {
+        console.warn(
+          `  [memory] Deferred ${person.displayName} at "${row.title}": ${error instanceof Error ? error.message : String(error)}`,
+        );
+        peopleById.delete(person._id);
+      }
+    }
+
+    if (batch.length < MEMORY_BATCH_SIZE) break;
   }
 
-  return { updatedPeople, learnedSermons };
+  return { updatedPeople: updatedPersonIds.size, learnedSermons };
+}
+
+async function learnVoice(options: {
+  client: SanityClient;
+  person: DirectoryPerson;
+  row: RawPublishedSermonMemoryRow;
+  voiceprint: RawSermonVoiceprint;
+  dryRun: boolean;
+}): Promise<boolean> {
+  const { client, person, row, voiceprint, dryRun } = options;
+  const enrolledIds = person.voiceEnrolledSermonIds ?? [];
+
+  // The sample only represents the speaker if a reviewer kept the analyzed start time and nothing
+  // flagged that window as singing, drama, or other non-sermon footage.
+  const isTrustworthy =
+    Boolean(voiceprint.voiceEmbedding?.length) &&
+    row.sermonStartSeconds === voiceprint.analyzedSermonStartSeconds &&
+    !(row.warnings ?? []).some((warning) => /non-sermon/i.test(warning));
+  const shouldLearn = isTrustworthy && !enrolledIds.includes(row.youtubeId!);
+
+  if (shouldLearn) {
+    const embedding = voiceprint.voiceEmbedding!;
+    const isCompatible =
+      !person.voiceEmbedding?.length ||
+      (person.voiceEmbedding.length === embedding.length &&
+        areVoiceModelsCompatible(person.voiceEmbeddingModel, voiceprint.voiceEmbeddingModel));
+    if (!isCompatible) {
+      // Kept on purpose: it becomes usable once this speaker is re-enrolled with the newer model.
+      console.warn(
+        `  [memory] Voice sample for "${row.title}" uses a different model than ${person.displayName}'s voiceprint; re-run enroll-voices.`,
+      );
+      return false;
+    }
+
+    const merged = mergeVoiceEmbedding(person.voiceEmbedding, person.voiceSampleCount, embedding);
+    const model = voiceprint.voiceEmbeddingModel ?? person.voiceEmbeddingModel;
+    const nextEnrolledIds = [...enrolledIds, row.youtubeId!];
+    if (!dryRun) {
+      await savePersonVoiceEmbedding(
+        client,
+        person._id,
+        merged.embedding,
+        model,
+        merged.sampleCount,
+        nextEnrolledIds,
+      );
+    }
+    person.voiceEmbedding = merged.embedding;
+    person.voiceSampleCount = merged.sampleCount;
+    person.voiceEmbeddingModel = model;
+    person.voiceEnrolledSermonIds = nextEnrolledIds;
+  }
+
+  // Learned or unusable: either way there is no reason to keep this biometric sample.
+  if (!dryRun) await client.delete(voiceprint._id);
+  return shouldLearn;
+}
+
+async function learnCues(options: {
+  client: SanityClient;
+  person: DirectoryPerson;
+  row: RawPublishedSermonMemoryRow;
+  llm?: LlmProvider;
+  dryRun: boolean;
+}): Promise<boolean> {
+  const { client, person, row, llm, dryRun } = options;
+  const confirmed: ConfirmedSermonForMemory = {
+    _id: row._id,
+    youtubeId: row.youtubeId!,
+    title: row.title!,
+    primaryScripture: row.primaryScripture,
+    speakerId: person._id,
+    openingTranscript: (row.transcriptSegments ?? [])
+      .map((s) => s.text?.trim() ?? "")
+      .filter(Boolean)
+      .join("\n"),
+  };
+
+  const distilled = await distillSpeakerCuesFromSermon({ person, sermon: confirmed, llm });
+  const topicLabel = confirmed.primaryScripture
+    ? `${confirmed.title} (${confirmed.primaryScripture})`
+    : confirmed.title;
+
+  const memory = {
+    learnedAliases: mergeUniqueBounded(person.learnedAliases, distilled.newAliases, 12),
+    speakingCues: mergeUniqueBounded(person.speakingCues, distilled.speakingCues, 12),
+    recentTopics: mergeUniqueBounded(person.recentTopics, [topicLabel], 8),
+    enrolledSermonIds: [...new Set([...person.enrolledSermonIds, confirmed.youtubeId])],
+  };
+
+  if (!dryRun) {
+    const patch = client
+      .patch(person._id)
+      .set({ ...memory, memoryUpdatedAt: new Date().toISOString() });
+    const updated = await (person._rev ? patch.ifRevisionId(person._rev) : patch).commit();
+    person._rev = updated._rev;
+  }
+  Object.assign(person, memory);
+  return true;
 }

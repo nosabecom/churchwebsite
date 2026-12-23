@@ -157,7 +157,7 @@ export type Sermon = {
 
 export type SermonAutomation = {
   _type: "sermonAutomation";
-  reviewStatus?: "needs_review" | "needs_speaker" | "approved";
+  reviewStatus?: "needs_review" | "needs_speaker" | "approved" | "ignored";
   lockFromAutomation?: boolean;
   transcriptSource?:
     | "gemini_youtube"
@@ -175,8 +175,7 @@ export type SermonAutomation = {
   warnings?: Array<string>;
   ingestedAt?: string;
   pipelineVersion?: string;
-  detectedVoiceEmbedding?: Array<number>;
-  detectedVoiceModel?: string;
+  notificationStatus?: "pending" | "sent" | "failed" | "skipped";
 };
 
 export type SermonSeries = {
@@ -256,10 +255,6 @@ export type Person = {
     _type: "voiceReferenceClip";
     _key: string;
   }>;
-  voiceEmbedding?: Array<number>;
-  voiceSampleCount?: number;
-  voiceEmbeddingModel?: string;
-  voiceEnrolledAt?: string;
   learnedAliases?: Array<string>;
   speakingCues?: Array<string>;
   recentTopics?: Array<string>;

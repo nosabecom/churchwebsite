@@ -2,7 +2,12 @@ import {VideoIcon} from '@sanity/icons/Video'
 import {defineField, defineType} from 'sanity'
 import {isSlugUniqueWithinSite} from '../shared/site-slug-is-unique'
 import {isYoutubeIdUniqueWithinSite} from '../shared/site-youtube-id-is-unique'
-import {siteOwnershipField, siteTitle} from '../shared/sites'
+import {
+  ownedBySameSiteFilter,
+  personOnSameSiteFilter,
+  siteOwnershipField,
+  siteTitle,
+} from '../shared/sites'
 
 export const serviceTypeOptions = [
   {title: 'Sunday Service', value: 'Sunday Service'},
@@ -45,6 +50,9 @@ export const sermon = defineType({
       validation: (rule) =>
         rule.required().custom((slug) => {
           if (!slug?.current) return true
+          if (slug.current === 'archive') {
+            return '"archive" is reserved for the /messages/archive page.'
+          }
           return (
             /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug.current) ||
             'Use lowercase letters, numbers, and single hyphens only.'
@@ -75,6 +83,7 @@ export const sermon = defineType({
       type: 'reference',
       group: 'content',
       to: [{type: 'sermonSeries'}],
+      options: {filter: ownedBySameSiteFilter},
     }),
     defineField({
       name: 'youtubeId',
@@ -169,6 +178,7 @@ export const sermon = defineType({
       type: 'reference',
       group: 'attribution',
       to: [{type: 'person'}],
+      options: {filter: personOnSameSiteFilter},
       validation: (rule) => rule.required(),
     }),
     defineField({
@@ -234,7 +244,9 @@ export const sermon = defineType({
           ? 'Needs speaker'
           : reviewStatus === 'needs_review'
             ? 'Needs review'
-            : undefined
+            : reviewStatus === 'ignored'
+              ? 'Ignored'
+              : undefined
       const subtitle = [publishedAt, speakerLabel, serviceType, statusBadge, siteTitle(site)]
         .filter(Boolean)
         .join(' · ')

@@ -136,7 +136,7 @@ export const person = defineType({
       name: 'voiceReferenceClips',
       title: 'Voice reference clips (YouTube timestamps)',
       description:
-        'Add 2–3 clean 25–45 second YouTube timestamps where only this person is speaking. Used by enroll-voices to build a non-PII speaker embedding.',
+        'Add 2–3 clean 25–45 second YouTube timestamps where only this person is speaking. Used by enroll-voices to build a private voiceprint, which is never stored on this public profile.',
       type: 'array',
       group: 'attribution',
       of: [
@@ -197,39 +197,6 @@ export const person = defineType({
           },
         }),
       ],
-    }),
-    defineField({
-      name: 'voiceEmbedding',
-      title: 'Voice embedding vector',
-      description: 'Generated automatically from reference clips and confirmed published sermons. Do not edit manually.',
-      type: 'array',
-      group: 'attribution',
-      of: [{type: 'number'}],
-      readOnly: true,
-      hidden: true,
-    }),
-    defineField({
-      name: 'voiceSampleCount',
-      title: 'Voice samples learned',
-      description: 'Number of enrolled clips and confirmed sermons blended into this speaker’s voice profile.',
-      type: 'number',
-      group: 'attribution',
-      initialValue: 0,
-      readOnly: true,
-    }),
-    defineField({
-      name: 'voiceEmbeddingModel',
-      title: 'Voice embedding model',
-      type: 'string',
-      group: 'attribution',
-      readOnly: true,
-    }),
-    defineField({
-      name: 'voiceEnrolledAt',
-      title: 'Voice enrolled at',
-      type: 'datetime',
-      group: 'attribution',
-      readOnly: true,
     }),
     defineField({
       name: 'learnedAliases',

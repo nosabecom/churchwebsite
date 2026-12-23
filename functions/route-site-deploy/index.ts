@@ -284,12 +284,27 @@ export async function handleDeploymentEvent(
     return handleSingleRouteDeployment(routes[0], context, event.data, options);
   }
 
-  const results = [];
-  for (const route of routes) {
-    results.push(
-      await handleSingleRouteDeployment(route, context, event.data, options),
+  // Each route debounces and retries for up to ~24s, so they must overlap to fit the function's
+  // 30s limit, and one site's failure must not stop the other from deploying.
+  const outcomes = await Promise.allSettled(
+    routes.map((route) =>
+      handleSingleRouteDeployment(route, context, event.data, options),
+    ),
+  );
+  const errors = outcomes.flatMap((outcome) =>
+    outcome.status === "rejected" ? [outcome.reason] : [],
+  );
+  if (errors.length > 0) {
+    throw new AggregateError(
+      errors,
+      `${errors.length} of ${routes.length} site deployments failed: ${errors
+        .map((error) => (error instanceof Error ? error.message : String(error)))
+        .join("; ")}`,
     );
   }
+  const results = outcomes.flatMap((outcome) =>
+    outcome.status === "fulfilled" ? [outcome.value] : [],
+  );
 
   return {
     status: results.some((r) => r.status === "triggered")

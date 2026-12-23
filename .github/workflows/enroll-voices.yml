@@ -32,6 +32,7 @@ jobs:
       SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
       SANITY_DATASET: ${{ inputs.dataset || 'development' }}
       VOICE_EMBED_MODEL_PATH: /tmp/voice-models/wespeaker_en_voxceleb_resnet34_LM.onnx
+      VOICE_EMBED_MODEL_SHA256: ce2c5db3fb2c438f1d58de35577c951bc27ea0d41ef74968de4a480a1a59e39b
 
     steps:
       - name: Check out repository
@@ -70,8 +71,10 @@ jobs:
       - name: Install ffmpeg, yt-dlp, and CPU voice-embedding runtime
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg python3-pip
-          python3 -m pip install --quiet --upgrade yt-dlp sherpa-onnx
+          sudo apt-get install -y -qq ffmpeg python3-venv
+          python3 -m venv "$RUNNER_TEMP/sermon-venv"
+          "$RUNNER_TEMP/sermon-venv/bin/pip" install --quiet yt-dlp==2026.12.6 sherpa-onnx==2.0.3
+          echo "$RUNNER_TEMP/sermon-venv/bin" >> "$GITHUB_PATH"
 
       - name: Download ONNX speaker-embedding model
         run: |
@@ -79,6 +82,7 @@ jobs:
           curl -fsSL \
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/wespeaker_en_voxceleb_resnet34_LM.onnx" \
             -o "$VOICE_EMBED_MODEL_PATH"
+          echo "$VOICE_EMBED_MODEL_SHA256  $VOICE_EMBED_MODEL_PATH" | sha256sum -c -
 
       - name: Compute and save Sanity voice embeddings
         env:

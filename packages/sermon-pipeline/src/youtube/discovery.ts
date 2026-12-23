@@ -19,6 +19,25 @@ export interface DiscoveryOptions {
   minDurationSeconds?: number;
   cookiesFilePath?: string;
   fetchImpl?: typeof fetch;
+  runYtDlp?: (args: string[]) => Promise<string>;
+}
+
+async function runYtDlp(args: string[]): Promise<string> {
+  const { stdout } = await execFileAsync("yt-dlp", args, { maxBuffer: 16 * 1024 * 1024 });
+  return stdout;
+}
+
+const SASKATOON_DATE = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Regina",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Local Saskatoon calendar date (UTC-6 all year), so evening services keep their real date. */
+export function toSaskatoonDate(value: string | number | Date): string {
+  const parsed = new Date(value);
+  return SASKATOON_DATE.format(Number.isNaN(parsed.getTime()) ? new Date() : parsed);
 }
 
 function decodeXmlEntities(value: string): string {
@@ -51,10 +70,7 @@ export function parseYouTubeRssFeed(xml: string): RssEntry[] {
       continue;
     }
 
-    const publishedIso = publishedMatch?.[1]?.trim() ?? "";
-    const publishedAt = /^\d{4}-\d{2}-\d{2}/.test(publishedIso)
-      ? publishedIso.slice(0, 10)
-      : new Date().toISOString().slice(0, 10);
+    const publishedAt = toSaskatoonDate(publishedMatch?.[1]?.trim() ?? "");
 
     entries.push({
       youtubeId,
@@ -90,6 +106,7 @@ interface FlatPlaylistEntry {
   id?: string;
   title?: string;
   upload_date?: string;
+  timestamp?: number;
   duration?: number;
 }
 
@@ -107,13 +124,16 @@ export async function fetchChannelBackfillEntries(
     `https://www.youtube.com/channel/${encodeURIComponent(channelId)}/videos`,
   ];
 
-  const seen = new Set<string>();
-  const collected: RssEntry[] = [];
+  const collected = new Map<string, RssEntry>();
+  const execYtDlp = options.runYtDlp ?? runYtDlp;
+  const tabErrors: string[] = [];
 
   for (const tabUrl of tabUrls) {
     const args = [
       "--flat-playlist",
       "--dump-json",
+      "--extractor-args",
+      "youtubetab:approximate_date", // Flat listings carry no dates at all without this.
       "--playlist-end",
       String(limit),
       "--no-warnings",
@@ -122,9 +142,7 @@ export async function fetchChannelBackfillEntries(
     ];
 
     try {
-      const { stdout } = await execFileAsync("yt-dlp", args, {
-        maxBuffer: 16 * 1024 * 1024,
-      });
+      const stdout = await execYtDlp(args);
       for (const line of stdout.split("\n")) {
         const trimmed = line.trim();
         if (!trimmed) continue;
@@ -141,34 +159,44 @@ export async function fetchChannelBackfillEntries(
         } catch {
           continue;
         }
-        if (seen.has(youtubeId)) continue;
+        if (collected.has(youtubeId)) continue;
         if (typeof row.duration === "number" && row.duration > 0 && row.duration < (options.minDurationSeconds ?? 900)) {
           continue;
         }
-        seen.add(youtubeId);
-        collected.push({
+        const title = (row.title || "").trim();
+        collected.set(youtubeId, {
           youtubeId,
-          title: (row.title || "").trim(),
-          publishedAt: parseUploadDate(row.upload_date),
+          title,
+          publishedAt: resolveServiceDate(title, row.timestamp, row.upload_date) ?? "",
           url: `https://www.youtube.com/watch?v=${youtubeId}`,
         });
       }
     } catch (error) {
-      console.warn(
-        `Could not list tab ${tabUrl}: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      const message = `Could not list tab ${tabUrl}: ${error instanceof Error ? error.message : String(error)}`;
+      console.warn(message);
+      tabErrors.push(message);
     }
   }
 
-  return collected.slice(0, limit);
+  if (tabErrors.length === tabUrls.length) {
+    throw new Error(`YouTube channel backfill failed for every tab. ${tabErrors.join(" | ")}`);
+  }
+
+  return [...collected.values()]
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+    .slice(0, limit);
 }
 
 export function isEligibleServiceVideo(
   candidate: YouTubeVideoCandidate,
-  minDurationSeconds = 900,
+  options: { minDurationSeconds?: number; allowUnverifiedMetadata?: boolean } = {},
 ): { eligible: boolean; reason?: string } {
+  const { minDurationSeconds = 900, allowUnverifiedMetadata = false } = options;
   if (candidate.liveStatus && ["is_live", "is_upcoming", "post_live"].includes(candidate.liveStatus)) {
     return { eligible: false, reason: `Video is not a completed recording (${candidate.liveStatus})` };
+  }
+  if (candidate.durationSeconds === 0 && !candidate.liveStatus && !allowUnverifiedMetadata) {
+    return { eligible: false, reason: "Could not verify that the stream has finished or how long it is" };
   }
   if (candidate.durationSeconds > 0 && candidate.durationSeconds < minDurationSeconds) {
     return {
@@ -185,16 +213,25 @@ interface YtDlpMetadata {
   description?: string;
   upload_date?: string;
   release_date?: string;
+  release_timestamp?: number;
+  timestamp?: number;
   duration?: number;
   live_status?: string;
   webpage_url?: string;
 }
 
-function parseUploadDate(raw?: string): string {
-  if (raw && /^\d{8}$/.test(raw)) {
-    return `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`;
-  }
-  return new Date().toISOString().slice(0, 10);
+/** Service date from the title, else the exact timestamp in Saskatoon time, else yt-dlp's UTC day. */
+function resolveServiceDate(
+  title: string,
+  timestampSeconds?: number,
+  uploadDate?: string,
+): string | undefined {
+  const titleDate = parseDateFromTitle(title);
+  if (titleDate) return titleDate;
+  if (timestampSeconds) return toSaskatoonDate(timestampSeconds * 1000);
+  return uploadDate?.match(/^\d{8}$/)
+    ? `${uploadDate.slice(0, 4)}-${uploadDate.slice(4, 6)}-${uploadDate.slice(6, 8)}`
+    : undefined;
 }
 
 const MONTHS: Record<string, string> = {
@@ -214,13 +251,15 @@ const MONTHS: Record<string, string> = {
 
 export function parseDateFromTitle(title: string): string | undefined {
   const match = title.match(
-    /\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2}),?\s+(20\d{2})\b/i,
+    /\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d{2})\b/i,
   );
   if (!match) return undefined;
   const month = MONTHS[match[1].toLowerCase()];
-  const day = match[2].padStart(2, "0");
-  const year = match[3];
-  return month ? `${year}-${month}-${day}` : undefined;
+  const day = Number(match[2]);
+  const year = Number(match[3]);
+  const daysInMonth = new Date(Date.UTC(year, Number(month), 0)).getUTCDate();
+  if (day < 1 || day > daysInMonth) return undefined;
+  return `${year}-${month}-${String(day).padStart(2, "0")}`;
 }
 
 export function parseIso8601DurationSeconds(iso: string): number {
@@ -232,7 +271,20 @@ export function parseIso8601DurationSeconds(iso: string): number {
   return hours * 3600 + minutes * 60 + seconds;
 }
 
-async function fetchPublicVideoMetadataFallback(
+/** Reads live/upcoming/finished state from the player data embedded in a public watch page. */
+export function parseLiveStatusFromHtml(html: string): string | undefined {
+  const broadcast = html.match(/"liveBroadcastDetails":\{([^}]*)\}/)?.[1] ?? "";
+  if (/"endTimestamp":"[^"]+"/.test(broadcast)) return "was_live";
+  if (/"isLiveNow":true/.test(broadcast || html)) return "is_live";
+
+  const startTimestamp = broadcast.match(/"startTimestamp":"([^"]+)"/)?.[1];
+  if (/"isUpcoming":true/.test(html) || (startTimestamp && Date.parse(startTimestamp) > Date.now())) {
+    return "is_upcoming";
+  }
+  return /"isLiveContent":true/.test(html) ? "was_live" : undefined;
+}
+
+export async function fetchPublicVideoMetadata(
   youtubeId: string,
   channelId?: string,
   fetchImpl: typeof fetch = fetch,
@@ -240,8 +292,9 @@ async function fetchPublicVideoMetadataFallback(
   const url = `https://www.youtube.com/watch?v=${youtubeId}`;
   let title = "Untitled Church Service";
   let description = "";
-  let publishedAt = new Date().toISOString().slice(0, 10);
+  let publishedAt: string | undefined;
   let durationSeconds = 0;
+  let liveStatus: string | undefined;
 
   // 1. Check channel RSS feed first (bot-proof, exact publishedAt & title).
   try {
@@ -249,7 +302,7 @@ async function fetchPublicVideoMetadataFallback(
     const matched = rssEntries.find((entry) => entry.youtubeId === youtubeId);
     if (matched) {
       title = matched.title || title;
-      publishedAt = matched.publishedAt || publishedAt;
+      publishedAt = matched.publishedAt;
     }
   } catch {
     // Non-fatal; try oEmbed next.
@@ -283,6 +336,7 @@ async function fetchPublicVideoMetadataFallback(
     });
     if (pageRes.ok) {
       const html = await pageRes.text();
+      liveStatus = parseLiveStatusFromHtml(html);
       const lengthMatch = html.match(/"lengthSeconds":"(\d+)"/);
       const metaDurMatch = html.match(/itemprop="duration"\s+content="(PT[^"]+)"/i);
       const approxMsMatch = html.match(/"approxDurationMs":"(\d+)"/);
@@ -293,14 +347,10 @@ async function fetchPublicVideoMetadataFallback(
       } else if (approxMsMatch?.[1]) {
         durationSeconds = Math.max(0, Math.round(Number(approxMsMatch[1]) / 1000));
       }
-      const dateMatch =
-        html.match(/"publishDate":"(\d{4}-\d{2}-\d{2})"/) ??
-        html.match(/itemprop="datePublished"\s+content="(\d{4}-\d{2}-\d{2})/i);
-      const titleDate = parseDateFromTitle(title);
-      if (titleDate) {
-        publishedAt = titleDate;
-      } else if (dateMatch?.[1]) {
-        publishedAt = dateMatch[1];
+      const pageDate = (html.match(/"publishDate":"(\d{4}-\d{2}-\d{2}[^"]*)"/) ??
+        html.match(/itemprop="datePublished"\s+content="(\d{4}-\d{2}-\d{2}[^"]*)"/i))?.[1];
+      if (pageDate) {
+        publishedAt ??= pageDate.length === 10 ? pageDate : toSaskatoonDate(pageDate);
       }
       const descMatch = html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
       if (descMatch?.[1]) {
@@ -315,24 +365,21 @@ async function fetchPublicVideoMetadataFallback(
     // Non-fatal.
   }
 
-  if (publishedAt === new Date().toISOString().slice(0, 10)) {
-    const titleDate = parseDateFromTitle(title);
-    if (titleDate) publishedAt = titleDate;
-  }
-
   return {
     youtubeId,
     url,
     title,
     description,
-    publishedAt,
+    publishedAt: parseDateFromTitle(title) ?? publishedAt ?? toSaskatoonDate(new Date()),
     durationSeconds,
+    liveStatus,
   };
 }
 
 export async function fetchVideoMetadata(
   youtubeUrlOrId: string,
   cookiesFilePath?: string,
+  execYtDlp = runYtDlp,
 ): Promise<YouTubeVideoCandidate> {
   const youtubeId = extractYoutubeId(youtubeUrlOrId);
   const url = `https://www.youtube.com/watch?v=${youtubeId}`;
@@ -346,18 +393,20 @@ export async function fetchVideoMetadata(
   ];
 
   try {
-    const { stdout } = await execFileAsync("yt-dlp", args, {
-      maxBuffer: 16 * 1024 * 1024,
-    });
-
-    const data = JSON.parse(stdout) as YtDlpMetadata;
+    const data = JSON.parse(await execYtDlp(args)) as YtDlpMetadata;
+    const title = (data.title || "Untitled Church Service").trim();
 
     return {
       youtubeId,
       url: data.webpage_url || url,
-      title: (data.title || "Untitled Church Service").trim(),
+      title,
       description: (data.description || "").trim(),
-      publishedAt: parseUploadDate(data.release_date || data.upload_date),
+      publishedAt:
+        resolveServiceDate(
+          title,
+          data.release_timestamp ?? data.timestamp,
+          data.release_date || data.upload_date,
+        ) ?? toSaskatoonDate(new Date()),
       durationSeconds: Math.max(0, Math.round(data.duration ?? 0)),
       liveStatus: data.live_status,
     };
@@ -367,6 +416,6 @@ export async function fetchVideoMetadata(
         error instanceof Error ? error.message.split("\n")[0] : String(error)
       }); using public RSS/oEmbed fallback.`,
     );
-    return fetchPublicVideoMetadataFallback(youtubeId);
+    return fetchPublicVideoMetadata(youtubeId);
   }
 }

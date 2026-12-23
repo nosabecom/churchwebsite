@@ -1,3 +1,5 @@
+import { fetchWithRetry } from "../utils/http.js";
+
 export interface LlmJsonRequest {
   systemPrompt: string;
   userPrompt: string;
@@ -34,6 +36,8 @@ interface GeminiResponse {
   }>;
 }
 
+const LLM_TIMEOUT_MS = 180_000;
+
 export const DEFAULT_GEMINI_FAST_MODEL = "gemini-3.8-flash";
 export const DEFAULT_GEMINI_EDITORIAL_MODEL = "gemini-4-neon";
 
@@ -51,10 +55,10 @@ export class GeminiLlmProvider implements LlmProvider {
   }
 
   async generateJson<T>(request: LlmJsonRequest): Promise<T> {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
-    const response = await this.fetchImpl(endpoint, {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`;
+    const response = await fetchWithRetry(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": this.apiKey },
       body: JSON.stringify({
         systemInstruction: {
           parts: [{ text: request.systemPrompt }],
@@ -70,7 +74,7 @@ export class GeminiLlmProvider implements LlmProvider {
           responseMimeType: "application/json",
         },
       }),
-    });
+    }, { fetchImpl: this.fetchImpl, timeoutMs: LLM_TIMEOUT_MS });
 
     if (!response.ok) {
       const body = await response.text().catch(() => "");
@@ -107,7 +111,7 @@ export class GroqLlmProvider implements LlmProvider {
   }
 
   async generateJson<T>(request: LlmJsonRequest): Promise<T> {
-    const response = await this.fetchImpl("https://api.groq.com/openai/v1/chat/completions", {
+    const response = await fetchWithRetry("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${this.apiKey}`,
@@ -122,7 +126,7 @@ export class GroqLlmProvider implements LlmProvider {
           { role: "user", content: request.userPrompt },
         ],
       }),
-    });
+    }, { fetchImpl: this.fetchImpl, timeoutMs: LLM_TIMEOUT_MS });
 
     if (!response.ok) {
       const body = await response.text().catch(() => "");

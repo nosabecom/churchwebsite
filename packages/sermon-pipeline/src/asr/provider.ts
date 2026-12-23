@@ -3,7 +3,10 @@ import path from "node:path";
 
 import { parseJsonObjectFromText } from "../llm/provider.js";
 import type { TimedCue, TranscriptSource } from "../types.js";
+import { fetchWithRetry } from "../utils/http.js";
 import type { AudioChunk } from "../youtube/audio-source.js";
+
+const ASR_TIMEOUT_MS = 240_000;
 
 export const DEFAULT_GEMINI_AUDIO_MODEL = "gemini-3.8-flash";
 
@@ -100,13 +103,13 @@ export class GroqWhisperProvider implements TranscriptionProvider {
       form.append("language", context.language || "en");
       form.append("prompt", prompt);
 
-      const response = await this.fetchImpl("https://api.groq.com/openai/v1/audio/transcriptions", {
+      const response = await fetchWithRetry("https://api.groq.com/openai/v1/audio/transcriptions", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${this.apiKey}`,
         },
         body: form,
-      });
+      }, { fetchImpl: this.fetchImpl, timeoutMs: ASR_TIMEOUT_MS });
 
       if (!response.ok) {
         const body = await response.text().catch(() => "");
@@ -187,14 +190,14 @@ export class DeepgramProvider implements TranscriptionProvider {
         url.searchParams.append("keyterm", term);
       }
 
-      const response = await this.fetchImpl(url, {
+      const response = await fetchWithRetry(url, {
         method: "POST",
         headers: {
           Authorization: `Token ${this.apiKey}`,
           "Content-Type": "audio/ogg",
         },
         body: buffer,
-      });
+      }, { fetchImpl: this.fetchImpl, timeoutMs: ASR_TIMEOUT_MS });
 
       if (!response.ok) {
         const body = await response.text().catch(() => "");
@@ -267,7 +270,7 @@ export class GeminiAudioProvider implements TranscriptionProvider {
     for (const chunk of chunks) {
       const buffer = await readFile(chunk.filePath);
       const chunkDuration = Math.max(1, Math.round(chunk.endSeconds - chunk.startSeconds));
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`;
 
       const prompt = [
         "Transcribe the spoken words in this church sermon audio clip VERBATIM in English.",
@@ -278,9 +281,9 @@ export class GeminiAudioProvider implements TranscriptionProvider {
         'Return ONLY valid JSON: {"segments": [{"startSeconds": 0, "endSeconds": 32, "text": "..."}]}',
       ].join("\n");
 
-      const response = await this.fetchImpl(endpoint, {
+      const response = await fetchWithRetry(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": this.apiKey },
         body: JSON.stringify({
           contents: [
             {
@@ -301,7 +304,7 @@ export class GeminiAudioProvider implements TranscriptionProvider {
             responseMimeType: "application/json",
           },
         }),
-      });
+      }, { fetchImpl: this.fetchImpl, timeoutMs: ASR_TIMEOUT_MS });
 
       if (!response.ok) {
         const body = await response.text().catch(() => "");

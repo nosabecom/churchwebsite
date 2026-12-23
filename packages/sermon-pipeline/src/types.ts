@@ -22,7 +22,9 @@ export type TranscriptSource =
   | "youtube_captions_fallback"
   | "manual";
 
-export type ReviewStatus = "needs_review" | "needs_speaker" | "approved";
+export type ReviewStatus = "needs_review" | "needs_speaker" | "approved" | "ignored";
+
+export type NotificationStatus = "pending" | "sent" | "failed" | "skipped";
 
 export interface YouTubeVideoCandidate {
   youtubeId: string;
@@ -50,6 +52,7 @@ export interface VoiceReferenceClip {
 
 export interface DirectoryPerson {
   _id: string;
+  _rev?: string;
   name: string;
   honorific?: string;
   displayName: string;
@@ -62,9 +65,11 @@ export interface DirectoryPerson {
   recentTopics: string[];
   enrolledSermonIds: string[];
   voiceReferenceClips: VoiceReferenceClip[];
+  /** Biometric fields below are joined in memory from the private `voiceprint.<personId>` document. */
   voiceEmbedding?: number[];
   voiceSampleCount: number;
   voiceEmbeddingModel?: string;
+  voiceEnrolledSermonIds?: string[];
   photoUrl?: string;
 }
 
@@ -172,5 +177,12 @@ export interface PipelineDraftSummary {
   contributors: Array<{ displayName: string; role: ContributorRole }>;
   warnings: string[];
   studioUrl?: string;
-  action: "created_draft" | "updated_draft" | "skipped_existing" | "skipped_locked" | "dry_run";
+  action:
+    | "created_draft"
+    | "updated_draft"
+    | "skipped_existing"
+    | "skipped_locked"
+    | "skipped_ignored"
+    | "skipped_ambiguous"
+    | "dry_run";
 }

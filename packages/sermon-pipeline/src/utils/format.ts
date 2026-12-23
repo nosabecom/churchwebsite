@@ -65,11 +65,38 @@ export function slugifyTitle(input: string, maxLength = 80): string {
 
 export function normalizeForMatching(text: string): string {
   return text
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
     .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
     .replace(/[^a-z0-9\s']/g, " ")
     .replace(/\s+/g, " ")
+    .trim();
+}
+
+const GENERIC_SPEAKER_WORDS = new Set(
+  (
+    "a an the our my your n not no none null unknown unidentified unnamed unspecified mentioned provided " +
+    "guest visiting speaker preacher teacher host pastor pastors pst minister ministers reverend rev " +
+    "evangelist deacon deaconess elder brother sister daddy mummy mommy dad mum mom papa mama sir ma " +
+    "man woman of god senior assistant resident"
+  ).split(" "),
+);
+
+/** True for labels that never identify a person ("unknown", "N/A", "our pastor", "guest speaker"). */
+export function isGenericSpeakerLabel(label: string): boolean {
+  return normalizeForMatching(label)
+    .split(" ")
+    .every((word) => !word || GENERIC_SPEAKER_WORDS.has(word));
+}
+
+/** Flattens untrusted text to one line and defuses GitHub Actions `::workflow commands::`. */
+export function sanitizeLogText(value: string): string {
+  return value
+    .replace(/\s+/g, " ")
+    .replace(/:(?=:)/g, ":\u200b")
+    .replaceAll("##[", "## [")
     .trim();
 }
 

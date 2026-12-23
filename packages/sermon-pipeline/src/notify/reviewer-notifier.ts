@@ -1,7 +1,8 @@
 import { appendFile } from "node:fs/promises";
 
 import type { PipelineDraftSummary } from "../types.js";
-import { formatSeconds } from "../utils/format.js";
+import { formatSeconds, sanitizeLogText } from "../utils/format.js";
+import { fetchWithRetry } from "../utils/http.js";
 
 function escapeHtml(value: string): string {
   return value
@@ -65,6 +66,16 @@ export function buildWhatsAppTemplateParameters(
   ];
 }
 
+/** Keeps untrusted model/YouTube text from adding links, tables, headings, or log commands. */
+function escapeMarkdown(value: string): string {
+  return sanitizeLogText(value).replace(/[\\`*_[\]()<>|#!~]/g, "\\$&");
+}
+
+/** encodeURIComponent leaves parentheses alone, and those would end a Markdown link early. */
+function escapeLinkUrl(url: string): string {
+  return url.replaceAll("(", "%28").replaceAll(")", "%29");
+}
+
 export function formatMarkdownSummary(summaries: readonly PipelineDraftSummary[]): string {
   if (summaries.length === 0) {
     return "## Sermon Ingestion Run\n\nNo new completed service recordings found on YouTube.\n";
@@ -74,29 +85,29 @@ export function formatMarkdownSummary(summaries: readonly PipelineDraftSummary[]
   for (const item of summaries) {
     const statusLabel =
       item.reviewStatus === "needs_speaker" ? "Needs speaker confirmation" : "Ready for review";
-    lines.push(`### ${item.title}`);
+    lines.push(`### ${escapeMarkdown(item.title)}`);
     lines.push(`- **Action:** \`${item.action}\` (${statusLabel})`);
     lines.push(`- **Service:** ${item.serviceType} · ${item.publishedAt}`);
     lines.push(
-      `- **Speaker:** ${item.speakerDisplayName} (${Math.round(item.speakerConfidence * 100)}% confidence)`,
+      `- **Speaker:** ${escapeMarkdown(item.speakerDisplayName)} (${Math.round(item.speakerConfidence * 100)}% confidence)`,
     );
     lines.push(
       `- **Sermon slice:** starts at \`${formatSeconds(item.sermonStartSeconds)}\` · duration \`${item.duration}\` · source \`${item.transcriptSource}\``,
     );
     if (item.contributors.length > 0) {
       lines.push(
-        `- **Contributors:** ${item.contributors.map((c) => `${c.displayName} (${c.role})`).join(", ")}`,
+        `- **Contributors:** ${item.contributors.map((c) => `${escapeMarkdown(c.displayName)} (${c.role})`).join(", ")}`,
       );
     }
-    lines.push(`- **Quote:** “${item.quote}”`);
+    lines.push(`- **Quote:** “${escapeMarkdown(item.quote)}”`);
     if (item.studioUrl) {
-      lines.push(`- **Sanity Studio:** [Open draft to review & publish](${item.studioUrl})`);
+      lines.push(`- **Sanity Studio:** [Open draft to review & publish](${escapeLinkUrl(item.studioUrl)})`);
     }
-    lines.push(`- **WhatsApp:** [Forward review card to WhatsApp](${buildWhatsAppShareUrl(item)})`);
+    lines.push(`- **WhatsApp:** [Forward review card to WhatsApp](${escapeLinkUrl(buildWhatsAppShareUrl(item))})`);
     if (item.warnings.length > 0) {
       lines.push(`- **Warnings:**`);
       for (const warning of item.warnings) {
-        lines.push(`  - ${warning}`);
+        lines.push(`  - ${escapeMarkdown(warning)}`);
       }
     }
     lines.push("");
@@ -158,24 +169,73 @@ export interface NotificationEnv {
   whatsappTemplateLang?: string;
   webhookUrl?: string;
   fetchImpl?: typeof fetch;
+  retryDelayMs?: number;
+}
+
+export interface NotificationResult {
+  /** At least one channel is configured and there was something to announce. */
+  attempted: boolean;
+  /** At least one reviewer channel accepted the alert. */
+  delivered: boolean;
+  errors: string[];
+}
+
+function splitList(raw: string | undefined): string[] {
+  return (raw ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+export async function writeStepSummary(
+  summaries: readonly PipelineDraftSummary[],
+  stepSummaryPath = process.env.GITHUB_STEP_SUMMARY,
+): Promise<void> {
+  if (!stepSummaryPath) return;
+  await appendFile(stepSummaryPath, `${formatMarkdownSummary(summaries)}\n`, "utf8");
 }
 
 export async function notifyReviewers(
   summaries: readonly PipelineDraftSummary[],
   env: NotificationEnv = {},
-): Promise<void> {
-  const fetchImpl = env.fetchImpl ?? fetch;
-  const markdown = formatMarkdownSummary(summaries);
-
-  const stepSummaryPath = env.githubStepSummaryPath ?? process.env.GITHUB_STEP_SUMMARY;
-  if (stepSummaryPath) {
-    await appendFile(stepSummaryPath, `${markdown}\n`, "utf8");
-  }
-
+): Promise<NotificationResult> {
+  const result: NotificationResult = { attempted: false, delivered: false, errors: [] };
   const actionable = summaries.filter(
     (item) => item.action === "created_draft" || item.action === "updated_draft",
   );
-  if (actionable.length === 0) return;
+
+  // Every recipient on every channel goes through here, so one failure never blocks another.
+  // Labels carry a position instead of the address because CI logs may be public.
+  const send = async (
+    label: string,
+    url: string,
+    headers: Record<string, string>,
+    payload: unknown,
+  ): Promise<void> => {
+    result.attempted = true;
+    try {
+      const response = await fetchWithRetry(
+        url,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...headers },
+          body: JSON.stringify(payload),
+        },
+        { fetchImpl: env.fetchImpl, timeoutMs: 20_000, baseDelayMs: env.retryDelayMs },
+      );
+      if (!response.ok) {
+        const body = await response.text().catch(() => "");
+        throw new Error(`HTTP ${response.status}: ${body.slice(0, 200)}`);
+      }
+      result.delivered = true;
+    } catch (error) {
+      const message = sanitizeLogText(
+        `${label} alert failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      console.warn(message);
+      result.errors.push(message);
+    }
+  };
 
   const nightmailApiKey = env.nightmailApiKey?.trim() || process.env.NIGHTMAIL_API_KEY?.trim();
   const nightmailApiUrl = (
@@ -185,153 +245,107 @@ export async function notifyReviewers(
   ).replace(/\/+$/, "");
   const resendApiKey = env.resendApiKey?.trim() || process.env.RESEND_API_KEY?.trim();
   const emailFrom = env.emailFrom?.trim() || process.env.SERMON_ALERT_EMAIL_FROM?.trim();
-  const emailToRaw = env.emailTo?.trim() || process.env.SERMON_ALERT_EMAIL_TO?.trim();
-  const emailReplyToRaw =
+  const emailRecipients = splitList(
+    env.emailTo?.trim() || process.env.SERMON_ALERT_EMAIL_TO?.trim(),
+  );
+  const replyToAddresses = splitList(
     env.emailReplyTo?.trim() ||
-    process.env.SERMON_ALERT_REPLY_TO?.trim() ||
-    (emailFrom?.toLowerCase().includes("@rccgcornerstonesk.ca")
-      ? "nosa@rccgcornerstonesk.ca"
-      : undefined);
-
-  if (emailFrom && emailToRaw) {
-    const recipients = emailToRaw
-      .split(",")
-      .map((addr) => addr.trim())
-      .filter(Boolean);
-    const replyToAddresses = (emailReplyToRaw ?? "")
-      .split(",")
-      .map((addr) => addr.trim())
-      .filter(Boolean);
-
-    if (nightmailApiKey) {
-      for (const summary of actionable) {
-        const html = buildReviewEmailHtml(summary);
-        const text = buildWhatsAppForwardText(summary);
-        const subject = `[Sermon Review] ${summary.title} (${summary.publishedAt})`;
-
-        for (const recipient of recipients) {
-          const response = await fetchImpl(`${nightmailApiUrl}/v1/emails/send`, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${nightmailApiKey}`,
-              "Content-Type": "application/json",
-              "Idempotency-Key": `sermon-review-${summary.action}-${summary.youtubeId}-${summary.sermonStartSeconds}-${recipient}`,
-            },
-            body: JSON.stringify({
-              from: emailFrom,
-              to: recipient,
-              ...(replyToAddresses.length > 0 ? { replyTo: replyToAddresses } : {}),
-              subject,
-              html,
-              text,
-            }),
-          });
-          if (!response.ok) {
-            const body = await response.text().catch(() => "");
-            console.warn(`Nightmail email alert failed (${response.status}): ${body.slice(0, 200)}`);
-          }
-        }
-      }
-    } else if (resendApiKey) {
-      for (const summary of actionable) {
-        const response = await fetchImpl("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${resendApiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            from: emailFrom,
-            to: recipients,
-            ...(replyToAddresses.length > 0 ? { reply_to: replyToAddresses } : {}),
-            subject: `[Sermon Review] ${summary.title} (${summary.publishedAt})`,
-            html: buildReviewEmailHtml(summary),
-            text: buildWhatsAppForwardText(summary),
-          }),
-        });
-        if (!response.ok) {
-          const body = await response.text().catch(() => "");
-          console.warn(`Resend email alert failed (${response.status}): ${body.slice(0, 200)}`);
-        }
-      }
-    }
-  }
+      process.env.SERMON_ALERT_REPLY_TO?.trim() ||
+      (emailFrom?.toLowerCase().includes("@rccgcornerstonesk.ca")
+        ? "nosa@rccgcornerstonesk.ca"
+        : undefined),
+  );
 
   const waToken = env.whatsappAccessToken?.trim() || process.env.WHATSAPP_ACCESS_TOKEN?.trim();
   const waPhoneId = env.whatsappPhoneNumberId?.trim() || process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
-  const waRecipientsRaw = env.whatsappRecipients?.trim() || process.env.WHATSAPP_ALERT_RECIPIENTS?.trim();
+  const waRecipients = splitList(
+    env.whatsappRecipients?.trim() || process.env.WHATSAPP_ALERT_RECIPIENTS?.trim(),
+  )
+    .map((num) => num.replace(/[^\d]/g, ""))
+    .filter((num) => num.length >= 10);
   const waTemplateName = env.whatsappTemplateName?.trim() || process.env.WHATSAPP_TEMPLATE_NAME?.trim();
   const waTemplateLang =
     env.whatsappTemplateLang?.trim() || process.env.WHATSAPP_TEMPLATE_LANG?.trim() || "en_US";
 
-  if (waToken && waPhoneId && waRecipientsRaw) {
-    const recipients = waRecipientsRaw
-      .split(",")
-      .map((num) => num.replace(/[^\d]/g, ""))
-      .filter((num) => num.length >= 10);
+  const webhookUrl = env.webhookUrl ?? process.env.SERMON_REVIEW_WEBHOOK_URL;
 
-    for (const summary of actionable) {
-      const bodyText = buildWhatsAppForwardText(summary);
-      const templateParams = buildWhatsAppTemplateParameters(summary);
-      for (const recipient of recipients) {
-        const payload = waTemplateName
-          ? {
-              messaging_product: "whatsapp",
-              to: recipient,
-              type: "template",
-              template: {
-                name: waTemplateName,
-                language: { code: waTemplateLang },
-                components: [
-                  {
-                    type: "body",
-                    parameters: templateParams.map((text) => ({ type: "text", text })),
-                  },
-                ],
-              },
-            }
-          : {
-              messaging_product: "whatsapp",
-              to: recipient,
-              type: "text",
-              text: { preview_url: true, body: bodyText },
-            };
+  for (const summary of actionable) {
+    const text = buildWhatsAppForwardText(summary);
 
-        const response = await fetchImpl(
-          `https://graph.facebook.com/v21.0/${encodeURIComponent(waPhoneId)}/messages`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${waToken}`,
-              "Content-Type": "application/json",
+    if (emailFrom && (nightmailApiKey || resendApiKey)) {
+      const email = {
+        from: emailFrom,
+        subject: `[Sermon Review] ${sanitizeLogText(summary.title)} (${summary.publishedAt})`,
+        html: buildReviewEmailHtml(summary),
+        text,
+      };
+      for (const [index, recipient] of emailRecipients.entries()) {
+        const idempotencyKey = `sermon-review-${summary.action}-${summary.youtubeId}-${summary.sermonStartSeconds}-${recipient}`;
+        if (nightmailApiKey) {
+          await send(
+            `Nightmail recipient #${index + 1}`,
+            `${nightmailApiUrl}/v1/emails/send`,
+            { Authorization: `Bearer ${nightmailApiKey}`, "Idempotency-Key": idempotencyKey },
+            {
+              ...email,
+              to: recipient,
+              ...(replyToAddresses.length > 0 ? { replyTo: replyToAddresses } : {}),
             },
-            body: JSON.stringify(payload),
-          },
-        );
-        if (!response.ok) {
-          const body = await response.text().catch(() => "");
-          console.warn(`WhatsApp Cloud API alert failed (${response.status}): ${body.slice(0, 200)}`);
+          );
+        } else {
+          await send(
+            `Resend recipient #${index + 1}`,
+            "https://api.resend.com/emails",
+            { Authorization: `Bearer ${resendApiKey}`, "Idempotency-Key": idempotencyKey },
+            {
+              ...email,
+              to: [recipient],
+              ...(replyToAddresses.length > 0 ? { reply_to: replyToAddresses } : {}),
+            },
+          );
         }
       }
     }
-  }
 
-  const webhookUrl = env.webhookUrl ?? process.env.SERMON_REVIEW_WEBHOOK_URL;
-  if (webhookUrl) {
-    for (const summary of actionable) {
-      const text = buildWhatsAppForwardText(summary);
-      const response = await fetchImpl(webhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          content: text,
-          text,
-          summary,
-        }),
-      });
-      if (!response.ok) {
-        console.warn(`Reviewer webhook failed (${response.status}).`);
+    if (waToken && waPhoneId) {
+      for (const [index, recipient] of waRecipients.entries()) {
+        await send(
+          `WhatsApp recipient #${index + 1}`,
+          `https://graph.facebook.com/v21.0/${encodeURIComponent(waPhoneId)}/messages`,
+          { Authorization: `Bearer ${waToken}` },
+          waTemplateName
+            ? {
+                messaging_product: "whatsapp",
+                to: recipient,
+                type: "template",
+                template: {
+                  name: waTemplateName,
+                  language: { code: waTemplateLang },
+                  components: [
+                    {
+                      type: "body",
+                      parameters: buildWhatsAppTemplateParameters(summary).map((value) => ({
+                        type: "text",
+                        text: value,
+                      })),
+                    },
+                  ],
+                },
+              }
+            : {
+                messaging_product: "whatsapp",
+                to: recipient,
+                type: "text",
+                text: { preview_url: true, body: text },
+              },
+        );
       }
     }
+
+    if (webhookUrl) {
+      await send("Reviewer webhook", webhookUrl, {}, { content: text, text, summary });
+    }
   }
+
+  return result;
 }

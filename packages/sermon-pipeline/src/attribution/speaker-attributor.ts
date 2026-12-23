@@ -10,7 +10,12 @@ import type {
   VoiceMatchScore,
   YouTubeVideoCandidate,
 } from "../types.js";
-import { clamp, formatSeconds, normalizeForMatching } from "../utils/format.js";
+import {
+  clamp,
+  formatSeconds,
+  isGenericSpeakerLabel,
+  normalizeForMatching,
+} from "../utils/format.js";
 
 export interface TextMatchScore {
   personId: string;
@@ -31,23 +36,71 @@ function personSearchTerms(person: DirectoryPerson): string[] {
   return [...new Set(terms)].sort((a, b) => b.length - a.length);
 }
 
-const HONORIFIC_GRATITUDE_CLAUSE_RE =
+const HONORIFIC_GRATITUDE_TRIGGER_RE =
   /\b(?:thank(?:s|ing)?\s+(?!god\b|jesus\b|the\s+lord\b|you\s+lord\b|you\s+jesus\b|you\s+god\b)|appreciate(?:d|s)?|grateful|honou?r(?:ing)?|privilege|opportunity|standing\s+in\s+for|on\s+behalf\s+of|greetings?\s+from|in\s+the\s+absence\s+of|are\s+away|is\s+away|travel(?:ing|ling)|daddy\s+and\s+mummy|mummy\s+and\s+daddy|our\s+senior\s+pastors?|for\s+inviting\s+me|for\s+this\s+platform)\b/i;
 
+/** Triggers that follow the honored name ("Pastor Reuben is away") instead of preceding it. */
+const ABSENCE_TRIGGER_RE = /^(?:is|are|travel)/i;
+
+/** Phrases that explicitly name who is preaching; the words right after them must survive. */
+const INTRODUCTION_PIVOT =
+  "my\\s+name\\s+is|welcom(?:e|ing)|invit(?:e|ing)\\s+(?!me\\b)|introduc(?:e|ing)|put\\s+your\\s+hands\\s+together|our\\s+(?:guest\\s+)?(?:preacher|speaker)|bring(?:ing)?\\s+(?:us\\s+)?the\\s+word";
+const INTRODUCTION_CLAUSE_RE = new RegExp(`^\\s*(?:${INTRODUCTION_PIVOT})`, "i");
+
+/** Clause boundaries that still exist in unpunctuated auto-captions. */
+const CLAUSE_PIVOT_RE = new RegExp(
+  `(?=\\b(?:${INTRODUCTION_PIVOT}|today\\s+(?:we|i)\\b|let\\s+us\\b|open\\s+(?:your|our)\\s+bibles?\\b|turn\\s+with\\s+me\\b|good\\s+(?:morning|afternoon|evening)\\b|praise\\s+the\\s+lord\\b))`,
+  "i",
+);
+
+function stripGratitudeFromClause(clause: string): string {
+  const isIntroduction = INTRODUCTION_CLAUSE_RE.test(clause);
+  let kept = "";
+  let rest = clause;
+
+  for (
+    let match = HONORIFIC_GRATITUDE_TRIGGER_RE.exec(rest);
+    match;
+    match = HONORIFIC_GRATITUDE_TRIGGER_RE.exec(rest)
+  ) {
+    // Names can also come first ("Pastor Reuben, I thank you"), so drop a short lead-in too,
+    // unless this clause is itself introducing the preacher.
+    const lead = rest.slice(0, match.index);
+    if (ABSENCE_TRIGGER_RE.test(match[0])) kept += lead.replace(/\S*.{0,40}$/, "");
+    else kept += isIntroduction ? lead : lead.replace(/\S*.{0,80}$/, "");
+    kept += " ";
+    rest = rest.slice(match.index).replace(/^.{0,140}\S*/, "");
+  }
+
+  return kept + rest;
+}
+
 /**
- * Strips opening gratitude/honorific clauses where a visiting or mid-week speaker
- * thanks the senior pastors (e.g. "I want to thank Daddy and Mummy, Pastor Reuben and
- * Pastor Toyin Adeleye, for this privilege") so regex matching does not misattribute
- * the sermon to the pastors being thanked.
+ * Strips gratitude/honorific clauses where a visiting or mid-week speaker thanks the senior
+ * pastors (e.g. "I want to thank Daddy and Mummy, Pastor Reuben and Pastor Toyin Adeleye, for
+ * this privilege") so text matching does not misattribute the sermon to the pastors being thanked.
+ * Each removal ends at a sentence boundary, a clear pivot phrase, or after ~140 characters, so an
+ * unpunctuated caption block never loses the rest of its text.
  */
 export function stripHonorificGratitudeMentions(text: string): string {
-  if (!text) return "";
   return text
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/\b(pst|ps|dr|min|rev|evang|bro|sis|mr|mrs)\./gi, "$1")
     .split(/[.!?\n]+/)
-    .filter((sentence) => !HONORIFIC_GRATITUDE_CLAUSE_RE.test(sentence))
+    .flatMap((sentence) => sentence.split(CLAUSE_PIVOT_RE))
+    .map(stripGratitudeFromClause)
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** Only description lines that explicitly label the preacher count; boilerplate never does. */
+export function extractLabeledPreacherLines(description: string): string {
+  const labels =
+    description.match(
+      /\b(?<!\b(?:music|worship|praise|choir)\s)(?:speaker|preacher|minister(?:ing)?|message\s+by|taught\s+by|preached\s+by)\s*[:\-]\s*[^\n]+/gi,
+    ) ?? [];
+  return labels.join("\n");
 }
 
 export function matchPeopleByText(
@@ -130,11 +183,15 @@ export async function extractPreacherMentionFromIntro(options: {
   ].join("\n\n");
 
   try {
-    return await options.llm.generateJson<LlmGuestCueResponse>({
+    const response = await options.llm.generateJson<LlmGuestCueResponse>({
       systemPrompt,
       userPrompt,
       temperature: 0,
     });
+    // Models sometimes answer "Unknown" or "Guest Speaker" instead of null.
+    return isGenericSpeakerLabel(response.mentionedPreacherName ?? "")
+      ? { ...response, mentionedPreacherName: null }
+      : response;
   } catch {
     return null;
   }
@@ -175,11 +232,15 @@ export async function attributeSpeakersAndContributors(
   const warnings: string[] = [];
   const introText = introCues.map((c) => c.text).join(" ");
   const openingText = sermonOpeningCues.map((c) => c.text).join(" ");
-  const sanitizedOpeningText = stripHonorificGratitudeMentions(openingText);
-  const metadataText = `${video.title}\n${video.description}`;
 
-  const metadataMatches = matchPeopleByText(metadataText, people);
-  const introMatches = matchPeopleByText(`${introText}\n${sanitizedOpeningText}`, people);
+  const metadataMatches = matchPeopleByText(
+    `${video.title}\n${extractLabeledPreacherLines(video.description)}`,
+    people,
+  );
+  const introMatches = matchPeopleByText(
+    `${stripHonorificGratitudeMentions(introText)}\n${stripHonorificGratitudeMentions(openingText)}`,
+    people,
+  );
 
   const llmMention = await extractPreacherMentionFromIntro({
     video,
@@ -315,7 +376,7 @@ export async function attributeSpeakersAndContributors(
     warnings.push(
       `Unrecognized guest speaker "${unrecognizedGuestName}" detected. Create or select a Person record in Studio before publishing.`,
     );
-  } else if (visualVetoIds.size > 0 && (!best || Math.max(best.voiceScore, best.visualScore) < 0.72)) {
+  } else if (visualVetoIds.size > 0 && !best) {
     confidence = 0;
     reviewStatus = "needs_speaker";
     attributionSummary = `Visual check confirmed pulpit speaker is not among enrolled reference portraits (${visualMatch?.visualEvidence}).`;

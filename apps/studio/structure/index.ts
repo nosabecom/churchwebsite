@@ -34,7 +34,7 @@ const siteSection = (S: StructureBuilder, site: (typeof sites)[number]) => {
                 .title(`${site.title} sermons awaiting review`)
                 .schemaType('sermon')
                 .filter(
-                  '_type == "sermon" && site == $site && (_id in path("drafts.**") || automation.reviewStatus in ["needs_review", "needs_speaker"])',
+                  '_type == "sermon" && site == $site && ((_id in path("drafts.**") && automation.reviewStatus != "ignored") || automation.reviewStatus == "needs_speaker")',
                 )
                 .params({site: site.value})
                 .defaultOrdering([{field: 'publishedAt', direction: 'desc'}])
