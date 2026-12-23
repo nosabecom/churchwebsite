@@ -5,19 +5,19 @@ packages:
   - packages/*
 
 catalog:
-  "@astrojs/check": ^0.9.10
-  "@sanity/client": ^7.27.0
-  "@sanity/image-url": ^2.1.1
-  "@types/node": ^24.19.2
+  "@astrojs/check": ^0.9.12
+  "@sanity/client": ^8.18.0
+  "@sanity/image-url": ^2.2.0
+  "@types/node": ^26.6.12
   "@tailwindcss/vite": ^4.3.5
   "@vercel/analytics": ^2.0.1
-  astro: 7.4.14
-  astro-portabletext: ^0.13.0
-  groq: ^6.26.0
+  astro: 7.5.3
+  astro-portabletext: ^1.0.1
+  groq: ^7.1.0
   sharp: ^0.35.6
   tailwindcss: ^4.3.5
-  typescript: ^5.9.3
-  vite: ^8.4.2
+  typescript: ^6.0.3
+  vite: ^8.4.5
 
 catalogMode: prefer
 
@@ -25,24 +25,14 @@ allowBuilds:
   esbuild: true
   sharp: true
 
-minimumReleaseAgeExclude:
-  - "@astrojs/internal-helpers@0.10.1"
-  - "@astrojs/markdown-satteri@0.3.3"
-  - "@sanity/blueprints@0.23.6"
-  - "@sanity/functions@1.6.6"
-
-onlyBuiltDependencies:
-  - esbuild
-  - sharp
-
 overrides:
-  '@sanity/runtime-cli': 17.4.0
   js-yaml@>=3.0.0 <3.15.2: 3.15.2
-  smol-toml@<1.8.1: ^1.8.1
-  undici@>=7.0.0 <7.29.1: 7.29.1
-  adm-zip@<0.6.1: 0.6.1
-  typeid-js>uuid: 11.1.1
+  smol-toml@<1.9.0: ^1.9.1
+  minimatch@>=10.0.0 <11.0.8: ^11.0.21
+  svgo>css-select: ^7.0.0
+  svgo>css-what: ^8.1.0
+  domutils@<4.1.0: ^4.1.0
 
-auditConfig:
-  ignoreGhsas:
+audit:
+  ignore:
     - GHSA-vfj7-8cjw-p6xm

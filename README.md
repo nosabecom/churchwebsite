@@ -17,14 +17,14 @@ This repository is a pnpm workspace containing multiple Astro websites for RCCG 
 
 ## Requirements
 
-- Node.js `>=22.13.0`
-- pnpm `11.9.0` or compatible with the lockfile
+- Node.js `26.x` (see `.nvmrc`)
+- pnpm `12.30.1` or compatible with the lockfile
 
 If pnpm is not already installed, use Corepack:
 
 ```sh
 corepack enable
-corepack prepare pnpm@11.9.0 --activate
+corepack prepare pnpm@12.30.1 --activate
 ```
 
 ## Getting Started

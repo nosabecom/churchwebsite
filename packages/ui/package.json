@@ -6,6 +6,9 @@
     ".": "./src/index.ts"
   },
   "peerDependencies": {
-    "astro": "^7.4.0"
+    "astro": "^7.5.0"
+  },
+  "engines": {
+    "node": "26.x"
   }
 }
