@@ -20,23 +20,26 @@
   ],
   "dependencies": {
     "@sanity/icons": "^5.4.1",
-    "@sanity/vision": "6.26.0",
+    "@sanity/vision": "7.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sanity": "6.26.0",
+    "sanity": "7.1.0",
     "styled-components": "^6.7.0"
   },
   "devDependencies": {
-    "@sanity/eslint-config-studio": "^6.0.0",
-    "@types/react": "^19.3.3",
-    "eslint": "^9.39.5",
-    "prettier": "^3.10.2",
-    "typescript": "^5.9.3"
+    "@sanity/eslint-config-studio": "^7.0.0",
+    "@types/react": "^19.3.4",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "catalog:"
   },
   "prettier": {
     "bracketSpacing": false,
     "printWidth": 100,
     "semi": false,
     "singleQuote": true
+  },
+  "engines": {
+    "node": "26.x"
   }
 }

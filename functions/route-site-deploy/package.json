@@ -8,11 +8,14 @@
   },
   "dependencies": {
     "@sanity/client": "catalog:",
-    "@sanity/functions": "1.12.1"
+    "@sanity/functions": "1.13.0"
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "engines": {
+    "node": "26.x"
   }
 }
