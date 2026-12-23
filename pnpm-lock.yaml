@@ -76,6 +76,9 @@ importers:
       '@sanity/client':
         specifier: 'catalog:'
         version: 7.27.0
+      '@sanity/image-url':
+        specifier: 'catalog:'
+        version: 2.2.0
       '@tailwindcss/vite':
         specifier: 'catalog:'
         version: 4.3.5(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -101,9 +104,15 @@ importers:
         specifier: 'catalog:'
         version: 8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
     devDependencies:
+      '@astrojs/check':
+        specifier: 'catalog:'
+        version: 0.9.12(prettier@3.10.2)(typescript@5.9.3)
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/studio:
     dependencies:
