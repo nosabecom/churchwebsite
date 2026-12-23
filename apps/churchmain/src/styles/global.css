@@ -3937,10 +3937,6 @@ button {
     gap: 0.75rem 1.25rem;
 }
 
-.give-breeze__header h2 {
-    margin-bottom: 0;
-}
-
 .give-breeze__intro {
     margin: 0;
 }
@@ -3950,39 +3946,22 @@ button {
     border: 1px solid var(--border-light);
     border-radius: var(--radius-inner);
     background: var(--white);
-    min-height: 29rem;
 }
 
-.give-breeze__embed {
-    width: 100%;
-}
-
-.give-breeze__embed iframe {
+.give-breeze__iframe {
     display: block;
     width: 100%;
+    height: 42rem;
+    min-height: 36rem;
     border: 0;
-}
-
-.give-breeze__fallback {
-    display: grid;
-    justify-items: start;
-    gap: 1rem;
-    padding: clamp(1.5rem, 3vw, 2rem);
-}
-
-.give-breeze__fallback p {
-    margin: 0;
+    background: var(--white);
 }
 
 .give-breeze__footer {
+    display: grid;
+    gap: 0.75rem;
     padding-top: 1rem;
     border-top: 1px solid var(--border-light);
-}
-
-.give-breeze__footer p {
-    margin: 0;
-    font-size: 0.94rem;
-    line-height: 1.65;
 }
 
 .give-breeze__footer a {
@@ -4012,6 +3991,17 @@ button {
 .give-option p {
     color: var(--ink-muted);
     line-height: 1.7;
+}
+
+/* After the .give-option h2/p rules above so these equal-specificity overrides win. */
+.give-breeze__header h2 {
+    margin-bottom: 0;
+}
+
+.give-breeze__footer p {
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.65;
 }
 
 .give-option__email {
@@ -4724,6 +4714,10 @@ html.cs-anim-ready [data-animate].is-visible {
 
     .give-options {
         grid-template-columns: 1fr;
+    }
+
+    .give-option--breeze {
+        padding: 1.25rem 1rem;
     }
 }
 

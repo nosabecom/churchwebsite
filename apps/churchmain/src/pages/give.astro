@@ -34,7 +34,7 @@ const { interacEmail, textToGive, textToGiveHref } = CHURCH_LINKS.giving;
                 <BreezeGivingEmbed />
 
                 <aside class="give-sidebar" aria-label="Other ways to give">
-                    <article class="give-option give-option--transfer" aria-labelledby="transfer-heading" data-animate data-delay="60" data-spotlight>
+                    <article class="give-option give-option--transfer" aria-labelledby="transfer-heading">
                         <span class="detail-label">Interac e-Transfer</span>
                         <h2 id="transfer-heading">Give from your banking app</h2>
                         <p>Send your gift directly from your Canadian banking app to the church’s giving email:</p>
@@ -49,10 +49,10 @@ const { interacEmail, textToGive, textToGiveHref } = CHURCH_LINKS.giving;
                         </p>
                     </article>
 
-                    <article class="give-option" aria-labelledby="text-give-heading" data-animate data-delay="100" data-spotlight>
+                    <article class="give-option" aria-labelledby="text-give-heading">
                         <span class="detail-label">Text to give</span>
                         <h2 id="text-give-heading">Give by text message</h2>
-                        <p>Text your gift amount from your phone to our Cornerstone BreezeChMS giving number:</p>
+                        <p>Text your gift amount from your phone to our Cornerstone giving number:</p>
                         <span class="give-option__email" data-copy-value="phone">{textToGive}</span>
                         <div class="flex flex-wrap gap-3">
                             <a class="cs-btn cs-btn--dark" href={textToGiveHref} data-magnetic>
@@ -66,7 +66,7 @@ const { interacEmail, textToGive, textToGiveHref } = CHURCH_LINKS.giving;
                         <p class="give-option__status" role="status" data-copy-status="phone"></p>
                     </article>
 
-                    <article class="give-option" aria-labelledby="in-person-heading" data-animate data-delay="140" data-spotlight>
+                    <article class="give-option" aria-labelledby="in-person-heading">
                         <span class="detail-label">When we come together</span>
                         <h2 id="in-person-heading">Give in person</h2>
                         <p>You’re welcome to give during any Sunday or mid-week service. Ask a member of our welcome team if you need a hand.</p>
@@ -85,7 +85,7 @@ const { interacEmail, textToGive, textToGiveHref } = CHURCH_LINKS.giving;
                 </aside>
             </div>
 
-            <p class="give-page__help" data-animate data-delay="180">
+            <p class="give-page__help">
                 Questions about giving or CRA charitable tax receipts? Email{" "}
                 <a href={`mailto:${CHURCH_LINKS.email}`}>{CHURCH_LINKS.email}</a> or{" "}
                 <a href="/contact">contact the church team</a>.
