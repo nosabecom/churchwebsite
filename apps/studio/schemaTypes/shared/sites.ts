@@ -14,6 +14,10 @@ export const siteTitle = (site: unknown) =>
 
 export const newsletterIssueTemplateId = (site: Site) => `newsletterIssue-${site}`
 
+export const sermonTemplateId = (site: Site) => `sermon-${site}`
+
+export const sermonSeriesTemplateId = (site: Site) => `sermonSeries-${site}`
+
 export const newsletterIssueTemplates = sites.map((site): Template => ({
   id: newsletterIssueTemplateId(site.value),
   title: `${site.title} newsletter issue`,
@@ -21,6 +25,32 @@ export const newsletterIssueTemplates = sites.map((site): Template => ({
   value: async (_parameters: unknown, context: InitialValueResolverContext) => ({
     site: site.value,
     issue: await nextNewsletterIssueNumber(site.value, context),
+  }),
+}))
+
+export const sermonTemplates = sites.map((site): Template => ({
+  id: sermonTemplateId(site.value),
+  title: `${site.title} sermon`,
+  schemaType: 'sermon',
+  value: () => ({
+    site: site.value,
+    serviceType: 'Sunday Service',
+    sermonStartSeconds: 0,
+    automation: {
+      reviewStatus: 'needs_review',
+      transcriptSource: 'manual',
+      lockFromAutomation: false,
+    },
+  }),
+}))
+
+export const sermonSeriesTemplates = sites.map((site): Template => ({
+  id: sermonSeriesTemplateId(site.value),
+  title: `${site.title} sermon series`,
+  schemaType: 'sermonSeries',
+  value: () => ({
+    site: site.value,
+    active: true,
   }),
 }))
 

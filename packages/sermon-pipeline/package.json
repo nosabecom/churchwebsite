@@ -1,0 +1,20 @@
+{
+  "name": "@churchwebsite/sermon-pipeline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "ingest": "node --env-file-if-exists=../../.env.development ./node_modules/.bin/tsx src/cli.ts ingest",
+    "ingest:video": "node --env-file-if-exists=../../.env.development ./node_modules/.bin/tsx src/cli.ts ingest-video",
+    "enroll-voices": "node --env-file-if-exists=../../.env.development ./node_modules/.bin/tsx src/cli.ts enroll-voices"
+  },
+  "dependencies": {
+    "@sanity/client": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "tsx": "^4.23.1",
+    "typescript": "^5.8.3"
+  }
+}
