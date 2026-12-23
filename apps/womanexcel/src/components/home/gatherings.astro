@@ -6,9 +6,9 @@ import conferencePhoto from "../../../public/images/conference/2026/day-two-01.j
 
 const gatherings = [
     {
-        cadence: "Monthly",
-        title: "Women’s Fellowship",
-        description: "Worship, Word study, and unhurried conversation at RCCG Cornerstone Assembly.",
+        cadence: "Quarterly",
+        title: "Sisters Circle",
+        description: "Our quarterly fellowship — worship, Word study, and unhurried conversation at RCCG Cornerstone Assembly.",
         meta: "70-3904 Millar Avenue · Saskatoon",
         href: "/contact",
         cta: "Ask for next date",
@@ -18,7 +18,7 @@ const gatherings = [
     },
     {
         cadence: "Weekly",
-        title: "Prayer Circle",
+        title: "Prayer Meeting",
         description: "Standing together in intercession for families, careers, and our city.",
         meta: "Open to every woman",
         href: "/contact",
@@ -46,9 +46,10 @@ const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const yearX = (day: number) => Number((10 + (day / 365) * 980).toFixed(1));
 const daysBefore = (month: number, date = 1) => (Date.UTC(2027, month, date) - Date.UTC(2027, 0, 1)) / 86_400_000;
 const weeklyTicks = Array.from({ length: 52 }, (_, i) => ({ week: i + 1, x: yearX(i * 7 + 3.5) }));
-const monthlyNodes = Array.from({ length: 12 }, (_, i) => ({
-    month: i,
-    x: yearX((daysBefore(i) + daysBefore(i + 1)) / 2),
+// One blossom in the middle of each quarter: the season it falls in, not an exact date
+const quarterlyNodes = Array.from({ length: 4 }, (_, i) => ({
+    quarter: i + 1,
+    x: yearX((daysBefore(i * 3) + daysBefore(i * 3 + 3)) / 2),
 }));
 const conferenceX = yearX(daysBefore(4, 9)); // midnight between May 8 and May 9
 ---
@@ -155,7 +156,7 @@ const conferenceX = yearX(daysBefore(4, 9)); // midnight between May 8 and May 9
                 <div class="we-year-rows">
                     <button type="button" class="we-year-row" data-year-sync="1" data-year-kind="prayer" aria-pressed="false">
                         <div class="we-year-row__meta">
-                            <strong>Prayer Circle</strong>
+                            <strong>Prayer Meeting</strong>
                             <span>52 weeks · Intercession</span>
                         </div>
                         <svg class="we-year-track" data-year-track="prayer" viewBox="0 0 1000 34" preserveAspectRatio="none" aria-hidden="true">
@@ -178,13 +179,13 @@ const conferenceX = yearX(daysBefore(4, 9)); // midnight between May 8 and May 9
 
                     <button type="button" class="we-year-row is-active" data-year-sync="0" data-year-kind="fellowship" aria-pressed="true">
                         <div class="we-year-row__meta">
-                            <strong>Women’s Fellowship</strong>
-                            <span>12 months · Word &amp; table</span>
+                            <strong>Sisters Circle</strong>
+                            <span>4 quarters · Word &amp; table</span>
                         </div>
                         <svg class="we-year-track" data-year-track="fellowship" viewBox="0 0 1000 34" preserveAspectRatio="none" aria-hidden="true">
                             <line x1="8" y1="17" x2="992" y2="17" class="we-year-thread" />
-                            {monthlyNodes.map((node) => (
-                                <g transform={`translate(${node.x} 17)`} class="we-year-blossom" data-month={String(node.month)}>
+                            {quarterlyNodes.map((node) => (
+                                <g transform={`translate(${node.x} 17)`} class="we-year-blossom" data-quarter={String(node.quarter)}>
                                     <line x1="-6" y1="0" x2="6" y2="0" />
                                     <line x1="0" y1="-6" x2="0" y2="6" />
                                     <line x1="-4.2" y1="-4.2" x2="4.2" y2="4.2" />
@@ -283,6 +284,8 @@ const conferenceX = yearX(daysBefore(4, 9)); // midnight between May 8 and May 9
         const daysInYear = daysBetween(yearStart, new Date(year + 1, 0, 1));
         const dayOfYear = daysBetween(yearStart, today); // Jan 1 = 0
         const currentMonth = now.getMonth();
+        const quarterOf = (month: number) => Math.floor(month / 3) + 1;
+        const currentQuarter = quarterOf(currentMonth);
         const currentWeek = weekOf(dayOfYear);
         // Middle of today's slot on the 10–990 track scale used by the frontmatter
         const todayX = 10 + ((dayOfYear + 0.5) / daysInYear) * 980;
@@ -336,10 +339,10 @@ const conferenceX = yearX(daysBefore(4, 9)); // midnight between May 8 and May 9
             line.classList.toggle("is-current", w === currentWeek);
         });
 
-        section.querySelectorAll<SVGGElement>(".we-year-blossom[data-month]").forEach((node) => {
-            const m = Number(node.dataset.month || "0");
-            node.classList.toggle("is-past", m < currentMonth);
-            node.classList.toggle("is-current", m === currentMonth);
+        section.querySelectorAll<SVGGElement>(".we-year-blossom[data-quarter]").forEach((node) => {
+            const q = Number(node.dataset.quarter || "1");
+            node.classList.toggle("is-past", q < currentQuarter);
+            node.classList.toggle("is-current", q === currentQuarter);
         });
 
         section.querySelectorAll<HTMLLIElement>("[data-month-label]").forEach((li) => {
@@ -350,10 +353,7 @@ const conferenceX = yearX(daysBefore(4, 9)); // midnight between May 8 and May 9
         // Interactive scrub/hover date communication along each track
         const hoverPin = section.querySelector<HTMLElement>("[data-year-hover-pin]");
         const hoverFlag = section.querySelector<HTMLElement>("[data-year-hover-flag]");
-        const monthNames = [
-            "January", "February", "March", "April", "May", "June",
-            "July", "August", "September", "October", "November", "December",
-        ];
+        const quarterLabels = ["Q1 · Jan – Mar", "Q2 · Apr – Jun", "Q3 · Jul – Sep", "Q4 · Oct – Dec"];
 
         const scrubAt = (track: Element, clientX: number, kind: string) => {
             const rect = track.getBoundingClientRect();
@@ -362,7 +362,7 @@ const conferenceX = yearX(daysBefore(4, 9)); // midnight between May 8 and May 9
             const dayAt = Math.min(daysInYear - 1, Math.max(0, Math.floor(((ratio * 1000 - 10) / 980) * daysInYear)));
             const dateAt = new Date(year, 0, 1 + dayAt);
             const weekNum = weekOf(dayAt);
-            const monthIdx = dateAt.getMonth();
+            const quarterLabel = quarterLabels[quarterOf(dateAt.getMonth()) - 1];
             const formatted = dateAt.toLocaleDateString("en-CA", { month: "short", day: "numeric" });
 
             if (hoverPin && hoverFlag) {
@@ -374,15 +374,15 @@ const conferenceX = yearX(daysBefore(4, 9)); // midnight between May 8 and May 9
                     kind === "prayer"
                         ? `Wk ${weekNum} · ${formatted}`
                         : kind === "fellowship"
-                          ? `${monthNames[monthIdx]}`
+                          ? quarterLabel
                           : "May 8 & 9, 2027";
             }
 
             if (readoutEl) {
                 if (kind === "prayer") {
-                    readoutEl.textContent = `Week ${weekNum} (${formatted}) · Weekly Prayer Circle — intercession for families & our city.`;
+                    readoutEl.textContent = `Week ${weekNum} (${formatted}) · Weekly Prayer Meeting — intercession for families & our city.`;
                 } else if (kind === "fellowship") {
-                    readoutEl.textContent = `${monthNames[monthIdx]} · Monthly Women’s Fellowship — worship, Bible study & table conversation.`;
+                    readoutEl.textContent = `${quarterLabel} · Quarterly Sisters Circle — worship, Bible study & table conversation.`;
                 } else {
                     readoutEl.textContent = `May 8 & 9, 2027 · Woman Excel International Conference: “Divine Power” (${countdownText}).`;
                 }
