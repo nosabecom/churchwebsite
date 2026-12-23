@@ -1,0 +1,91 @@
+---
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+const butterflyHalfEllipsesUpper = range(8).map((i) => ({
+	x: (84 - i * 2.8 - i * i * 0.25).toFixed(2),
+	y: (-70 + i * 8).toFixed(2),
+}));
+
+const butterflyHalfEllipsesLower = range(6).map((i) => ({
+	x: (60 - i * 3 - i * i * 0.8).toFixed(2),
+	y: (6 + i * 6.3).toFixed(2),
+}));
+
+const butterflyVeins = range(24).map((i) =>
+	`M5 5Q${(15 + i * 1.7).toFixed(2)} ${(-50 + i * 3.9).toFixed(2)} ${(80 - i * 2).toFixed(2)} ${(-72 + i * 4.8).toFixed(2)}`
+);
+
+const flowerPetals = range(12).map((i) => ({
+	angle: i * 30,
+	scale: (1 - 0.04 * (i % 3)).toFixed(2),
+	veins: range(11).map((j) =>
+		`M0-8Q${(j - 6) * 6} -58 ${((j - 5) * 3.6).toFixed(2)} ${(-82 + 6 * Math.sin(i + j)).toFixed(2)}`
+	),
+}));
+
+const flowerStamens = range(80).map((i) => ({
+	cx: (Math.sqrt(i) * 2 * Math.sin(i * 2.4)).toFixed(2),
+	cy: (Math.sqrt(i) * 2 * Math.cos(i * 2.4)).toFixed(2),
+}));
+---
+
+<svg class="we-botanical-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+	<defs>
+		<g id="we-butterfly-half">
+			<path
+				fill="currentColor"
+				d="M1 4C6-35 42-75 80-81Q94-85 90-68C102-58 87-46 88-40C86-29 81-28 79-23Q74-11 56-6C71-5 72 5 65 11Q71 21 60 27Q62 38 47 39Q44 47 37 45C25 44 18 67 16 60Q15 52 20 41C5 35 7 15 1 4"
+			/>
+			<g fill="var(--we-wing, #f6c4dc)">
+				<path d="M8-3Q20-48 78-75C40-47 36-25 8-3M10 0C38-21 40-42 74-65Q63-31 39-17ZM11 2L46-17Q57-21 75-48Q68-17 48-12ZM12 4Q48-7 60-14C52-2 43 2 12 4" />
+				<path d="M9 8C19 4 49-1 55 6Q31 14 9 8M10 10Q34 15 54 10C41 30 25 17 10 10M11 12Q35 25 46 21C34 40 23 26 11 12M10 14Q26 32 34 32C22 43 14 32 10 14" />
+				{butterflyHalfEllipsesUpper.map((pt) => (
+					<ellipse rx="2.5" ry="4" transform={`translate(${pt.x} ${pt.y}) rotate(28)`} />
+				))}
+				{butterflyHalfEllipsesLower.map((pt) => (
+					<ellipse rx="2.4" ry="3.3" transform={`translate(${pt.x} ${pt.y}) rotate(40)`} />
+				))}
+			</g>
+			<g fill="none" stroke="currentColor" stroke-width="0.66">
+				{butterflyVeins.map((d) => (
+					<path d={d} />
+				))}
+				<path stroke-width="1.6" d="M3-4Q6-32 24-45" />
+				<circle fill="currentColor" cx="24" cy="-45" r="2" />
+			</g>
+		</g>
+
+		<symbol id="we-butterfly" viewBox="-100 -90 200 160">
+			<use href="#we-butterfly-half" />
+			<use href="#we-butterfly-half" transform="scale(-1 1)" />
+			<ellipse cy="10" rx="4" ry="30" fill="currentColor" />
+		</symbol>
+
+		<symbol id="we-flower" viewBox="-105 -105 210 210">
+			<g fill="none" stroke="currentColor" stroke-width="0.68">
+				{flowerPetals.map((petal) => (
+					<g transform={`rotate(${petal.angle}) scale(${petal.scale})`}>
+						<path d="M0 0C-15-27-42-88-15-94Q-7-103 0-94Q21-105 25-82Q31-64 0 0Z" />
+						{petal.veins.map((d) => (
+							<path stroke-width="0.36" d={d} />
+						))}
+					</g>
+				))}
+				{flowerStamens.map((dot) => (
+					<circle fill="currentColor" cx={dot.cx} cy={dot.cy} r="1.15" />
+				))}
+			</g>
+		</symbol>
+
+		<symbol id="we-flourish" viewBox="0 0 406 78" preserveAspectRatio="none">
+			<path
+				d="M7 48Q177-6 397 20C367 20 115 35 58 69Q207 30 356 49"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="5"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			/>
+		</symbol>
+	</defs>
+</svg>

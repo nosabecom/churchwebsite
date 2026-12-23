@@ -7,22 +7,27 @@ import portrait from "../../public/images/speakers/toyin-adeleye.png";
     <div class="we-host__aura" aria-hidden="true"></div>
 
     <div class="we-host__stage" data-animate>
-        <figure class="we-host__arch" data-tilt>
-            <span class="we-host__sheen" aria-hidden="true"></span>
-            <span class="we-host__ring" aria-hidden="true"></span>
-            <Image
-                src={portrait}
-                alt="Pastor Toyin Adeleye, host of the Woman Excel International Conference"
-                width="1000"
-                height="1000"
-                loading="eager"
-                decoding="async"
-                format="webp"
-                quality={85}
-                widths={[360, 640, 960]}
-                sizes="(max-width: 900px) 86vw, 460px"
-            />
-        </figure>
+        <div class="we-host__arch-wrap">
+            <svg class="we-botanical we-host__bloom-outer" aria-hidden="true"><use href="#we-flower" /></svg>
+            <svg class="we-botanical we-host__butter" aria-hidden="true"><use href="#we-butterfly" /></svg>
+            <figure class="we-host__arch" data-tilt>
+                <svg class="we-botanical we-host__bloom-inner" aria-hidden="true"><use href="#we-flower" /></svg>
+                <span class="we-host__sheen" aria-hidden="true"></span>
+                <span class="we-host__ring" aria-hidden="true"></span>
+                <Image
+                    src={portrait}
+                    alt="Pastor Toyin Adeleye, host of the Woman Excel International Conference"
+                    width="1000"
+                    height="1000"
+                    loading="eager"
+                    decoding="async"
+                    format="webp"
+                    quality={85}
+                    widths={[360, 640, 960]}
+                    sizes="(max-width: 900px) 86vw, 460px"
+                />
+            </figure>
+        </div>
     </div>
 
     <div class="we-host__copy" data-animate data-delay="90">

@@ -3,6 +3,7 @@ import '../styles/global.css'
 import Analytics from "@vercel/analytics/astro"
 import ConferenceMark from '../assets/logo.png'
 import FellowshipLogo from '../assets/excellent-women-logo.jpg'
+import BotanicalDefs from '../components/botanical-defs.astro'
 import { Image } from 'astro:assets'
 
 interface Props {
@@ -56,7 +57,7 @@ const footerTheme = isConference
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
-			href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Manrope:wght@400;500;600;700;800&display=swap"
+			href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap"
 			rel="stylesheet"
 		/>
 		<title>{title} | {siteName}</title>
@@ -64,6 +65,7 @@ const footerTheme = isConference
 	</head>
 
 	<body class:list={["we-body min-h-dvh flex flex-col", isConference ? "we-theme--conference" : "we-theme--fellowship", bodyClass]}>
+		<BotanicalDefs />
 		<Analytics />
 		<div class="we-aura" aria-hidden="true"></div>
 		<div class="we-progress" aria-hidden="true"></div>
@@ -163,6 +165,8 @@ const footerTheme = isConference
 
 		<footer class="we-footer">
 			<canvas class="we-footer__canvas" data-finale-canvas aria-hidden="true"></canvas>
+			<svg class="we-botanical we-botanical--footer-bloom" aria-hidden="true"><use href="#we-flower" /></svg>
+			<svg class="we-botanical we-botanical--footer-butter" aria-hidden="true"><use href="#we-butterfly" /></svg>
 			<div class="we-footer__inner">
 				<div class="we-footer__top">
 					<div class="we-footer__brand">

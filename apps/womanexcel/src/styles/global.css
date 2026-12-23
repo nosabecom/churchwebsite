@@ -20,6 +20,7 @@
     --cew-violet: #7a3f86;
     --cew-violet-deep: #4f285e;
     --cew-orchid: #bd5b9d;
+    --cew-berry: #ad2068;
     --cew-pink: #d73782;
     --cew-lilac: #e5d8ee;
     --cew-sky: #d9e9f2;
@@ -40,7 +41,7 @@
     --shadow-lg: 0 36px 96px rgb(31 17 38 / 22%);
 
     /* Typography & Disciplined Geometry */
-    --font-serif: "Cormorant Garamond", Georgia, serif;
+    --font-serif: "Instrument Serif", Georgia, serif;
     --font-display: "Bricolage Grotesque", "Manrope", system-ui, sans-serif;
     --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
 
@@ -215,8 +216,9 @@ html {
 .we-nav__title {
     color: var(--cew-ink);
     font-family: var(--font-serif);
-    font-size: clamp(1rem, 1.38vw, 1.34rem);
-    font-weight: 600;
+    font-size: clamp(1.12rem, 1.55vw, 1.52rem);
+    font-weight: 400;
+    font-synthesis: none;
     letter-spacing: -.018em;
     white-space: nowrap;
 }
@@ -362,17 +364,18 @@ html {
     margin: .85rem 0 1.25rem;
     color: var(--cew-ink);
     font-family: var(--font-serif);
-    font-size: clamp(2.55rem, 5.2vw, 4.65rem);
-    font-weight: 600;
-    letter-spacing: -.028em;
-    line-height: 1.02;
+    font-size: clamp(2.85rem, 5.7vw, 5.25rem);
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -.032em;
+    line-height: .96;
     text-wrap: balance;
 }
 
 .we-display-h2 em {
-    color: var(--cew-violet);
+    color: var(--cew-berry);
     font-style: italic;
-    font-weight: 500;
+    font-weight: 400;
 }
 
 .we-display-h2--light { color: white; }
@@ -648,21 +651,39 @@ html {
 .we-hero__main { max-width: 42rem; }
 
 .we-hero__title {
-    margin: .5rem 0 1.2rem;
+    margin: .5rem 0 1.35rem;
     font-family: var(--font-serif);
-    font-size: clamp(3.35rem, 7.2vw, 6.5rem);
-    font-weight: 600;
-    letter-spacing: -.028em;
-    line-height: .96;
+    font-size: clamp(3.9rem, 8.4vw, 7.65rem);
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -.036em;
+    line-height: .88;
     text-shadow: 0 14px 44px rgb(18 8 24 / 38%);
 }
 
 .we-hero__line { display: block; }
 
+.we-hero__word-wrap {
+    position: relative;
+    display: inline-block;
+}
+
+.we-hero__flourish {
+    position: absolute;
+    left: 0;
+    bottom: -.18em;
+    width: 104%;
+    height: .28em;
+    color: var(--cew-gold);
+    opacity: .88;
+    pointer-events: none;
+    filter: drop-shadow(0 6px 14px rgb(24 8 34 / 32%));
+}
+
 .we-hero__title em {
     color: var(--cew-gold);
     font-style: italic;
-    font-weight: 500;
+    font-weight: 400;
 }
 
 /* Kinetic Cycling Display Word (generous vertical buffer prevents descender clipping) */
@@ -902,9 +923,11 @@ html {
     margin: 0;
     color: var(--cew-ink);
     font-family: var(--font-serif);
-    font-size: clamp(1.65rem, 2.4vw, 2.25rem);
-    font-weight: 600;
-    line-height: 1.08;
+    font-size: clamp(1.95rem, 2.9vw, 2.7rem);
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -.024em;
+    line-height: 1.02;
 }
 
 .we-host__role {
@@ -960,30 +983,82 @@ html {
 }
 
 .we-host__stage {
+    position: relative;
+    z-index: 1;
     display: flex;
     justify-content: center;
     align-items: center;
 }
 
+.we-host__arch-wrap {
+    position: relative;
+    width: min(100%, 28.5rem);
+    isolation: isolate;
+}
+
+.we-host__bloom-outer {
+    position: absolute;
+    top: -10%;
+    right: -14%;
+    z-index: 0;
+    width: 78%;
+    height: auto;
+    aspect-ratio: 1;
+    color: rgb(173 32 104 / 34%);
+    transform: rotate(16deg);
+}
+
+.we-host__butter {
+    position: absolute;
+    top: 4%;
+    left: -8%;
+    z-index: 3;
+    width: 24%;
+    height: auto;
+    aspect-ratio: 5 / 4;
+    color: #592064;
+    --we-wing: #f6c4dc;
+    transform: rotate(-22deg);
+    filter: drop-shadow(0 8px 16px rgb(47 33 56 / 18%));
+}
+
 .we-host__arch {
     position: relative;
+    z-index: 1;
     isolation: isolate;
     display: flex;
-    width: min(100%, 28.5rem);
-    aspect-ratio: 4 / 4.7;
+    width: 100%;
+    aspect-ratio: 4 / 4.75;
     margin: 0;
     align-items: flex-end;
     justify-content: center;
     overflow: hidden;
-    border: 1px solid rgb(255 255 255 / 78%);
+    border: 1px solid rgb(255 255 255 / 82%);
     border-radius: 999px 999px var(--r-card) var(--r-card);
     background:
-        radial-gradient(85% 65% at 50% 24%, rgb(255 255 255 / 52%), rgb(229 216 238 / 26%) 56%, rgb(217 233 242 / 34%) 100%);
+        radial-gradient(88% 68% at 50% 24%, rgb(255 236 245 / 78%), rgb(246 196 220 / 42%) 52%, rgb(229 216 238 / 36%) 82%, rgb(217 233 242 / 34%) 100%);
     box-shadow:
         var(--glass-rim),
         inset 0 -24px 48px rgb(79 40 94 / 8%),
         0 28px 68px rgb(47 33 56 / 15%);
     backdrop-filter: blur(22px) saturate(1.7);
+}
+
+.we-host__bloom-inner {
+    position: absolute;
+    top: -7%;
+    left: -13%;
+    z-index: 0;
+    width: 124%;
+    height: auto;
+    aspect-ratio: 1;
+    color: rgb(179 65 128 / 68%);
+    transform: rotate(-8deg);
+    transition: transform 1.2s var(--ease);
+}
+
+.we-host__arch:hover .we-host__bloom-inner {
+    transform: rotate(4deg) scale(1.03);
 }
 
 .we-host__sheen {
@@ -3991,6 +4066,881 @@ html {
     .we-hero__loc { font-size: .58rem; padding: .35rem .72rem; }
 }
 
+/* =========================================================================
+   ASTRA BOTANICAL SVGS · INSTRUMENT SERIF CRISP WEIGHT · OPUS RHYTHM & 2027
+   ========================================================================= */
+
+h1, h2, h3, blockquote {
+    font-synthesis-weight: none;
+}
+
+.we-manifesto__text,
+.we-tile__body h3,
+.we-tile--goal h3,
+.we-tile--map h3,
+.we-sanctuary__quote blockquote,
+.we-dark-pillar h3,
+.we-gather-glass__copy h3,
+.we-gather-collapsed span,
+.we-finale__card h3,
+.we-news-card h3,
+.we-chapter-card__body h3 {
+    font-weight: 400;
+    letter-spacing: -.022em;
+}
+
+.we-tile--goal h3 em,
+.we-tile__body h3 em {
+    color: var(--cew-berry);
+}
+
+.we-tile--moment .we-tile__body h3 em,
+.we-tile--prayer .we-tile__body h3 em {
+    color: var(--cew-gold);
+}
+
+.we-botanical-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.we-botanical {
+    display: block;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* Hero floral & butterfly accents */
+.we-botanical--hero-bloom {
+    position: absolute;
+    right: -4.5rem;
+    bottom: -5.5rem;
+    z-index: 2;
+    width: clamp(14rem, 23vw, 24rem);
+    height: auto;
+    aspect-ratio: 1;
+    color: rgb(246 196 220 / 34%);
+    transform: rotate(18deg);
+}
+
+.we-botanical--hero-butter {
+    position: absolute;
+    right: clamp(1.25rem, 4vw, 3.5rem);
+    top: clamp(1.5rem, 4vw, 3rem);
+    z-index: 2;
+    width: clamp(4.5rem, 7.5vw, 7.5rem);
+    height: auto;
+    aspect-ratio: 5 / 4;
+    color: rgb(255 255 255 / 72%);
+    --we-wing: rgb(246 196 220 / 56%);
+    transform: rotate(-18deg);
+    filter: drop-shadow(0 10px 22px rgb(16 6 26 / 34%));
+}
+
+/* About Goal card botanical petals & butterfly */
+.we-tile--goal {
+    position: relative;
+    overflow: hidden;
+}
+
+.we-botanical--goal-bloom {
+    position: absolute;
+    right: -4.25rem;
+    bottom: -4.5rem;
+    z-index: 0;
+    width: 14.5rem;
+    height: auto;
+    aspect-ratio: 1;
+    color: rgb(173 32 104 / 24%);
+    transform: rotate(14deg);
+}
+
+.we-botanical--goal-butter {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.45rem;
+    z-index: 0;
+    width: 4.1rem;
+    height: auto;
+    aspect-ratio: 5 / 4;
+    color: rgb(122 63 134 / 45%);
+    --we-wing: rgb(246 196 220 / 72%);
+    transform: rotate(-20deg);
+}
+
+.we-tile--goal > :not(.we-botanical) {
+    position: relative;
+    z-index: 1;
+}
+
+/* Mission sanctuary subtle petal watermark */
+.we-botanical--sanctuary-bloom {
+    position: absolute;
+    left: -6rem;
+    top: -5rem;
+    z-index: 0;
+    width: clamp(16rem, 26vw, 26rem);
+    height: auto;
+    aspect-ratio: 1;
+    color: rgb(246 196 220 / 16%);
+    transform: rotate(-16deg);
+}
+
+/* Conference Recap botanical corners */
+.we-botanical--recap-bloom {
+    position: absolute;
+    left: -5rem;
+    bottom: -5.5rem;
+    z-index: 0;
+    width: clamp(14rem, 21vw, 22rem);
+    height: auto;
+    aspect-ratio: 1;
+    color: rgb(173 32 104 / 22%);
+    transform: rotate(22deg);
+}
+
+.we-botanical--recap-butter {
+    position: absolute;
+    top: clamp(1.2rem, 3vw, 2.2rem);
+    right: clamp(1.2rem, 3.5vw, 3rem);
+    z-index: 0;
+    width: clamp(4.2rem, 6.2vw, 6.4rem);
+    height: auto;
+    aspect-ratio: 5 / 4;
+    color: rgb(122 63 134 / 38%);
+    --we-wing: rgb(246 196 220 / 78%);
+    transform: rotate(16deg);
+}
+
+/* Gatherings overlapping botanical flower & butterfly */
+.we-gather-section {
+    position: relative;
+    overflow-x: clip;
+}
+
+.we-gather-shell {
+    position: relative;
+}
+
+.we-botanical--gather-bloom {
+    position: absolute;
+    left: -3.5rem;
+    top: 3.5rem;
+    z-index: 0;
+    width: clamp(13rem, 20vw, 21rem);
+    height: auto;
+    aspect-ratio: 1;
+    color: rgb(195 45 122 / 34%);
+    transform: rotate(-12deg);
+}
+
+.we-botanical--gather-butter {
+    position: absolute;
+    right: 1rem;
+    top: -1rem;
+    z-index: 0;
+    width: clamp(4.5rem, 7vw, 6.8rem);
+    height: auto;
+    aspect-ratio: 5 / 4;
+    color: rgb(89 32 100 / 52%);
+    --we-wing: rgb(246 196 220 / 82%);
+    transform: rotate(18deg);
+}
+
+.we-gather-shell > :not(.we-botanical) {
+    position: relative;
+    z-index: 1;
+}
+
+/* =========================================================================
+   OPUS-INSPIRED SEA-GLASS YEAR-AT-A-GLANCE STITCHED CADENCE
+   ========================================================================= */
+
+.we-year-card {
+    position: relative;
+    margin-top: clamp(1.4rem, 2.8vw, 2.2rem);
+    border: 1px solid rgb(255 255 255 / 76%);
+    border-radius: var(--r-frame);
+    padding: clamp(1.35rem, 3vw, 2.35rem);
+    background:
+        radial-gradient(36rem 28rem at 92% 14%, rgb(243 214 223 / 52%), transparent 68%),
+        radial-gradient(38rem 30rem at 8% 88%, rgb(229 216 238 / 50%), transparent 68%),
+        linear-gradient(138deg, rgb(255 255 255 / 54%) 0%, rgb(251 247 242 / 36%) 54%, rgb(229 216 238 / 30%) 100%);
+    box-shadow: var(--glass-rim), var(--shadow-sm);
+    backdrop-filter: var(--glass-blur);
+}
+
+.we-year-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: .85rem 1.5rem;
+    margin-bottom: 1.35rem;
+}
+
+.we-year-card__head h3 {
+    margin: 0;
+    color: var(--cew-ink);
+    font-family: var(--font-serif);
+    font-size: clamp(1.75rem, 3vw, 2.55rem);
+    font-weight: 400;
+    line-height: 1;
+}
+
+.we-year-card__head h3 em {
+    color: var(--cew-berry);
+    font-style: italic;
+}
+
+.we-year-card__head p {
+    margin: .35rem 0 0;
+    color: var(--cew-muted);
+    font-size: .9rem;
+    line-height: 1.5;
+}
+
+.we-year-card__today {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    border: 1px solid rgb(173 32 104 / 24%);
+    border-radius: 999px;
+    padding: .38rem .88rem;
+    color: var(--cew-berry);
+    background: rgb(255 255 255 / 64%);
+    font-size: .74rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    white-space: nowrap;
+}
+
+.we-year-card__today::before {
+    content: "";
+    width: .45rem;
+    height: .45rem;
+    border-radius: 50%;
+    background: var(--cew-berry);
+}
+
+.we-year-rows {
+    display: flex;
+    flex-direction: column;
+    gap: .55rem;
+}
+
+.we-year-row {
+    display: grid;
+    grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr);
+    align-items: center;
+    gap: .75rem 1.5rem;
+    width: 100%;
+    border: 1px solid transparent;
+    border-radius: var(--r-media);
+    padding: .68rem .95rem;
+    text-align: left;
+    background: rgb(255 255 255 / 32%);
+    cursor: pointer;
+    transition: background .35s ease, border-color .35s ease, box-shadow .35s ease;
+}
+
+.we-year-row:hover,
+.we-year-row.is-active {
+    border-color: rgb(255 255 255 / 86%);
+    background: linear-gradient(135deg, rgb(255 255 255 / 78%), rgb(243 214 223 / 36%));
+    box-shadow: inset 0 1px 0 white, 0 8px 22px rgb(47 33 56 / 8%);
+}
+
+.we-year-row__meta strong {
+    display: block;
+    color: var(--cew-ink);
+    font-family: var(--font-serif);
+    font-size: 1.32rem;
+    font-weight: 400;
+    line-height: 1.06;
+}
+
+.we-year-row.is-active .we-year-row__meta strong {
+    color: var(--cew-berry);
+}
+
+.we-year-row__meta span {
+    display: block;
+    margin-top: .14rem;
+    color: var(--cew-muted);
+    font-size: .74rem;
+    font-weight: 600;
+}
+
+.we-year-track {
+    width: 100%;
+    height: 2.15rem;
+    overflow: visible;
+}
+
+.we-year-thread {
+    stroke: rgb(122 63 134 / 22%);
+    stroke-width: 1.25;
+}
+
+.we-year-thread--dashed {
+    stroke-dasharray: 4 6;
+}
+
+.we-year-stitch {
+    stroke: var(--cew-violet);
+    stroke-width: 1.85;
+    stroke-linecap: round;
+    opacity: .68;
+}
+
+.we-year-row.is-active .we-year-stitch {
+    opacity: 1;
+}
+
+.we-year-needle line {
+    stroke: var(--cew-berry);
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.we-year-needle circle {
+    fill: var(--cew-berry);
+    stroke: white;
+    stroke-width: 2;
+}
+
+.we-year-blossom line {
+    stroke: var(--cew-berry);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}
+
+.we-year-blossom circle {
+    fill: #f6c4dc;
+    stroke: var(--cew-berry);
+    stroke-width: 1.1;
+}
+
+.we-year-star__halo {
+    fill: rgb(246 196 220 / 52%);
+}
+
+.we-year-star line {
+    stroke: var(--cew-berry);
+    stroke-width: 1.85;
+    stroke-linecap: round;
+}
+
+.we-year-star__core {
+    fill: var(--cew-violet-deep);
+    stroke: #ffd57e;
+    stroke-width: 1.6;
+}
+
+.we-year-months {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    margin: .75rem 0 0;
+    padding: .6rem .95rem 0 calc(15rem + 2.45rem);
+    border-top: 1px solid rgb(122 63 134 / 15%);
+    list-style: none;
+    color: var(--cew-muted);
+    font-size: .72rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.we-year-months .is-may {
+    color: var(--cew-berry);
+}
+
+/* =========================================================================
+   FINALE · 2027 SAVE THE DATE FLYER + BOTANICAL KEEPSAKE STAMP CANVAS
+   ========================================================================= */
+
+.we-finale__wrap {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 104rem);
+    margin-inline: auto;
+    padding: clamp(3.25rem, 6vw, 5.25rem) clamp(1.35rem, 5vw, 5rem);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2rem, 3.8vw, 3rem);
+}
+
+.we-finale__wrap .we-finale__grid {
+    width: 100%;
+    padding: 0;
+}
+
+.we-botanical--finale-bloom {
+    position: absolute;
+    right: -6rem;
+    top: -5rem;
+    z-index: 0;
+    width: clamp(16rem, 25vw, 26rem);
+    height: auto;
+    aspect-ratio: 1;
+    color: rgb(246 196 220 / 16%);
+    transform: rotate(24deg);
+}
+
+.we-botanical--finale-butter {
+    position: absolute;
+    left: clamp(1rem, 3.5vw, 2.5rem);
+    bottom: clamp(1.25rem, 3vw, 2.5rem);
+    z-index: 0;
+    width: clamp(4.5rem, 7vw, 6.8rem);
+    height: auto;
+    aspect-ratio: 5 / 4;
+    color: rgb(246 196 220 / 48%);
+    --we-wing: rgb(189 91 157 / 55%);
+    transform: rotate(-16deg);
+}
+
+.we-finale__save-row {
+    display: flex;
+    align-items: center;
+    gap: clamp(1rem, 2.2vw, 1.65rem);
+    margin-bottom: 1.25rem;
+}
+
+.we-finale__flyer-thumb {
+    flex: 0 0 auto;
+    width: clamp(5.5rem, 9vw, 7.6rem);
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border: 1.5px solid rgb(255 255 255 / 42%);
+    border-radius: .95rem;
+    box-shadow: 0 18px 40px rgb(12 4 22 / 44%);
+    transform: rotate(-3deg);
+    transition: transform .55s var(--ease), border-color .3s ease;
+}
+
+.we-finale__flyer-thumb:hover {
+    transform: rotate(0deg) scale(1.04);
+    border-color: var(--cew-gold);
+}
+
+.we-finale__flyer-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.we-finale__pill-date {
+    display: inline-block;
+    border: 1px solid rgb(246 196 220 / 34%);
+    border-radius: 999px;
+    padding: .3rem .85rem;
+    color: var(--cew-gold);
+    background: rgb(255 255 255 / 9%);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.we-finale__save-copy .we-display-h2 {
+    margin: .55rem 0 0;
+}
+
+.we-keepsake {
+    border: 1px solid rgb(255 255 255 / 26%);
+    border-radius: var(--r-card);
+    overflow: hidden;
+    background: linear-gradient(145deg, rgb(255 255 255 / 12%), rgb(38 22 50 / 48%));
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 22%), 0 22px 54px rgb(10 4 18 / 34%);
+}
+
+.we-keepsake__canvas-wrap {
+    position: relative;
+    height: clamp(14.5rem, 26vw, 19rem);
+    background:
+        radial-gradient(40rem 24rem at 18% 20%, rgb(246 196 220 / 34%), transparent 66%),
+        radial-gradient(36rem 24rem at 86% 80%, rgb(229 216 238 / 38%), transparent 66%),
+        #fffaf4;
+    border-bottom: 1px dashed rgb(122 63 134 / 24%);
+}
+
+.we-keepsake__canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+    touch-action: pan-y;
+}
+
+.we-keepsake__overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    padding: 1.25rem;
+    pointer-events: none;
+}
+
+.we-keepsake__eyebrow {
+    margin: 0 0 .35rem;
+    color: var(--cew-violet);
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+
+.we-keepsake__overlay h3 {
+    margin: 0;
+    color: var(--cew-ink);
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 4.2vw, 3.35rem);
+    font-weight: 400;
+    line-height: .98;
+}
+
+.we-keepsake__overlay h3 em {
+    color: var(--cew-berry);
+    font-style: italic;
+}
+
+.we-keepsake__hint {
+    margin: .5rem 0 0;
+    color: var(--cew-muted);
+    font-size: .88rem;
+}
+
+.we-keepsake__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .85rem 1.25rem;
+    padding: .85rem clamp(1rem, 2.2vw, 1.5rem);
+}
+
+.we-keepsake__stamps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.we-stamp-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    border: 1px solid rgb(255 255 255 / 22%);
+    border-radius: 999px;
+    padding: .42rem .9rem .42rem .65rem;
+    color: rgb(255 255 255 / 86%);
+    background: rgb(255 255 255 / 8%);
+    font-size: .78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .25s ease, border-color .25s ease, transform .35s var(--ease), color .25s ease;
+}
+
+.we-stamp-btn svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--cew-gold);
+    --we-wing: rgb(255 255 255 / 88%);
+}
+
+.we-stamp-btn:hover {
+    background: rgb(255 255 255 / 16%);
+    transform: translateY(-1px);
+}
+
+.we-stamp-btn.is-active {
+    border-color: var(--cew-gold);
+    color: var(--cew-ink);
+    background: linear-gradient(135deg, #fffaf4, #f6c4dc);
+}
+
+.we-stamp-btn.is-active svg {
+    color: var(--cew-berry);
+    --we-wing: #f6c4dc;
+}
+
+.we-keepsake__controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.we-keepsake__count {
+    color: rgb(255 255 255 / 72%);
+    font-size: .78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.we-keepsake__wash {
+    border: 0;
+    background: transparent;
+    padding: .3rem .1rem;
+    color: var(--cew-gold);
+    font-size: .8rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+}
+
+.we-keepsake__wash:hover {
+    color: white;
+}
+
+/* Footer botanical accents */
+.we-botanical--footer-bloom {
+    position: absolute;
+    right: -5rem;
+    bottom: -6rem;
+    z-index: 0;
+    width: clamp(14rem, 22vw, 22rem);
+    height: auto;
+    aspect-ratio: 1;
+    color: rgb(246 196 220 / 12%);
+    transform: rotate(-18deg);
+}
+
+.we-botanical--footer-butter {
+    position: absolute;
+    left: clamp(1rem, 3vw, 2.75rem);
+    top: clamp(1.5rem, 3vw, 2.5rem);
+    z-index: 0;
+    width: clamp(3.5rem, 5.5vw, 5.2rem);
+    height: auto;
+    aspect-ratio: 5 / 4;
+    color: rgb(246 196 220 / 28%);
+    --we-wing: rgb(189 91 157 / 32%);
+    transform: rotate(-20deg);
+}
+
+/* =========================================================================
+   CONFERENCE 2027 SAVE THE DATE HOLDING PAGE + POSTER CARD
+   ========================================================================= */
+
+.we-chapter-card--poster img {
+    filter: brightness(.88) saturate(1.04);
+}
+
+.we-chapter-card--poster .we-chapter-card__scrim {
+    background: linear-gradient(180deg, rgb(28 16 42 / 34%) 0%, rgb(28 16 42 / 52%) 46%, rgb(22 10 34 / 92%) 100%);
+}
+
+.we-save2027 {
+    position: relative;
+    border: 1px solid rgb(255 255 255 / 76%);
+    background:
+        radial-gradient(46rem 42rem at 90% 15%, rgb(243 214 223 / 68%), transparent 68%),
+        radial-gradient(42rem 38rem at 12% 86%, rgb(229 216 238 / 58%), transparent 68%),
+        linear-gradient(138deg, rgb(255 255 255 / 56%) 0%, rgb(251 247 242 / 36%) 54%, rgb(243 214 223 / 34%) 100%);
+    box-shadow: var(--glass-rim), var(--shadow-md);
+    backdrop-filter: var(--glass-blur);
+}
+
+.we-botanical--save-bloom {
+    position: absolute;
+    right: -5rem;
+    bottom: -6rem;
+    z-index: 0;
+    width: clamp(16rem, 26vw, 26rem);
+    height: auto;
+    aspect-ratio: 1;
+    color: rgb(173 32 104 / 22%);
+    transform: rotate(16deg);
+}
+
+.we-botanical--save-butter {
+    position: absolute;
+    top: 1.8rem;
+    right: clamp(1.5rem, 4vw, 3.5rem);
+    z-index: 0;
+    width: clamp(4.2rem, 6.5vw, 6.4rem);
+    height: auto;
+    aspect-ratio: 5 / 4;
+    color: rgb(89 32 100 / 48%);
+    --we-wing: rgb(246 196 220 / 82%);
+    transform: rotate(-16deg);
+}
+
+.we-save2027__grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(18rem, .88fr);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 5rem);
+    width: min(100%, 104rem);
+    margin-inline: auto;
+    padding: clamp(2.75rem, 5.5vw, 5rem) clamp(1.5rem, 5vw, 5rem);
+}
+
+.we-save2027__badge {
+    display: inline-block;
+    border: 1px solid rgb(173 32 104 / 24%);
+    border-radius: 999px;
+    padding: .36rem .95rem;
+    color: var(--cew-berry);
+    background: rgb(255 255 255 / 68%);
+    font-size: .74rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.we-save2027__title {
+    margin: .9rem 0 1.25rem;
+    color: var(--cew-ink);
+    font-family: var(--font-serif);
+    font-size: clamp(3.1rem, 6.2vw, 5.8rem);
+    font-weight: 400;
+    letter-spacing: -.034em;
+    line-height: .92;
+}
+
+.we-save2027__title em {
+    color: var(--cew-berry);
+    font-style: italic;
+}
+
+.we-save2027__scripture {
+    margin: 0 0 1.85rem;
+    padding-left: 1.15rem;
+    border-left: 2.5px solid var(--cew-berry);
+}
+
+.we-save2027__scripture cite {
+    display: inline-block;
+    font-style: normal;
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--cew-violet);
+}
+
+.we-save2027__scripture p {
+    margin: .45rem 0 0;
+    max-width: 36rem;
+    color: var(--cew-muted);
+    font-size: 1rem;
+    line-height: 1.7;
+}
+
+.we-save2027__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .85rem;
+    margin: 0 0 2rem;
+}
+
+.we-save2027__fact {
+    border: 1px solid rgb(255 255 255 / 80%);
+    border-radius: var(--r-media);
+    padding: .95rem 1.1rem;
+    background: rgb(255 255 255 / 54%);
+    box-shadow: inset 0 1px 0 white;
+}
+
+.we-save2027__fact dt {
+    color: var(--cew-berry);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+
+.we-save2027__fact dd {
+    margin: .3rem 0 0;
+    color: var(--cew-ink);
+    font-size: .92rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.we-save2027__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.1rem 1.7rem;
+}
+
+.we-save2027__media {
+    display: flex;
+    justify-content: center;
+}
+
+.we-save2027__flyer {
+    margin: 0;
+    width: min(100%, 27.5rem);
+    overflow: hidden;
+    border: 2px solid rgb(255 255 255 / 88%);
+    border-radius: var(--r-card);
+    box-shadow: 0 28px 72px rgb(47 33 56 / 22%);
+}
+
+.we-save2027__flyer img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+@media (max-width: 960px) {
+    .we-year-row {
+        grid-template-columns: 1fr;
+        gap: .35rem;
+    }
+
+    .we-year-months {
+        padding-inline: .5rem;
+        font-size: .66rem;
+    }
+
+    .we-save2027__grid {
+        grid-template-columns: 1fr;
+    }
+
+    .we-save2027__media {
+        order: -1;
+    }
+}
+
+@media (max-width: 640px) {
+    .we-finale__save-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .we-save2027__facts {
+        grid-template-columns: 1fr;
+    }
+
+    .we-botanical--hero-butter,
+    .we-botanical--gather-butter,
+    .we-botanical--recap-butter {
+        width: 3.4rem;
+    }
+
+    .we-host__bloom-outer {
+        right: -8%;
+        width: 68%;
+    }
+}
+
 /* Mobile & Touch GPU Fast-Path: keep translucent sea-glass look at locked 120fps */
 @media (max-width: 900px), (hover: none) {
     .we-aura {
@@ -4017,7 +4967,9 @@ html {
     .we-host__arch,
     .we-speakers,
     .we-mission,
-    .we-pillar-card {
+    .we-pillar-card,
+    .we-year-card,
+    .we-save2027 {
         backdrop-filter: none;
     }
 
