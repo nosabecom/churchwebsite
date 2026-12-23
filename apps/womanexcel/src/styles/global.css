@@ -3497,6 +3497,16 @@ html {
 }
 .newsletter-prose a { color: var(--cew-violet); text-decoration: underline; text-underline-offset: .2em; }
 .newsletter-prose figure img { border-radius: var(--r-media); box-shadow: var(--shadow-sm); }
+.newsletter-prose .cew-newsletter-image-fallback {
+    margin-block: 1.5rem;
+    padding: 2rem 1.25rem;
+    border: 1px solid rgb(47 33 56 / 18%);
+    border-radius: 0.75rem;
+    background: var(--cew-paper);
+    color: var(--cew-muted);
+    font-size: 0.9rem;
+    text-align: center;
+}
 
 .we-nl-related {
     margin: 3.5rem 0 2.5rem;

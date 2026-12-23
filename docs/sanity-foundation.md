@@ -112,6 +112,8 @@ pnpm dev:studio
 pnpm schema:extract
 pnpm typegen
 pnpm typegen:check
+pnpm --filter @churchwebsite/womanexcel check
+pnpm --filter @churchwebsite/womanexcel test
 pnpm build:studio
 pnpm build:churchmain
 pnpm build:womanexcel
@@ -122,6 +124,12 @@ pnpm build
 the same complete generated contract to `apps/churchmain/src/sanity.types.ts` and
 `apps/womanexcel/src/sanity.types.ts`. Commit both files whenever either schema or query changes. The
 intermediate `apps/studio/schema.json` file is intentionally ignored.
+
+Woman Excel's `check` command validates TypeScript in both `.ts` and `.astro` files. Its `test`
+command checks image crop dimensions, responsive `srcset` URLs, hotspot delivery, missing-asset
+fallbacks, production client configuration, and YouTube ID/URL validation with local fixtures; no
+Sanity credentials or API requests are required. Both commands run automatically during Woman Excel
+builds (and in CI).
 
 ## Newsletter publishing
 

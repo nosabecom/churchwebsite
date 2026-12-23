@@ -1,5 +1,5 @@
 ---
-import { getWomanExcelNewsletters } from "../../lib/newsletters";
+import { getCoverSizes, getWomanExcelNewsletters } from "../../lib/newsletters";
 
 const newsletters = await getWomanExcelNewsletters();
 const [featured, ...rest] = newsletters;
@@ -29,9 +29,16 @@ const formatDate = (date: Date) =>
                     {featured.coverImage && (
                         <img
                             src={featured.coverImage.url}
+                            srcset={featured.coverImage.srcSet}
+                            sizes={getCoverSizes(featured.coverImage, {
+                                collapseAt: 1020,
+                                vw: recent.length === 0 ? 100 : 59,
+                                minHeight: 448,
+                            })}
                             alt={featured.coverImage.alt}
                             width={featured.coverImage.width}
                             height={featured.coverImage.height}
+                            style={{ objectPosition: featured.coverImage.objectPosition }}
                             loading="lazy"
                             decoding="async"
                             data-image-with-fallback

@@ -1,6 +1,6 @@
 ---
 import Layout from "../../layouts/layout.astro";
-import { getWomanExcelNewsletters, isExternalNewsletterLink } from "../../lib/newsletters";
+import { getCoverSizes, getWomanExcelNewsletters, isExternalNewsletterLink } from "../../lib/newsletters";
 
 const newsletters = await getWomanExcelNewsletters();
 const [latest, ...archive] = newsletters;
@@ -23,10 +23,14 @@ const formatDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { month: "lo
                     {latest.coverImage && (
                         <img
                             src={latest.coverImage.url}
+                            srcset={latest.coverImage.srcSet}
+                            sizes={getCoverSizes(latest.coverImage, { collapseAt: 760, vw: 46, minHeight: 576, collapsedMinHeight: 480 })}
                             alt={latest.coverImage.alt}
                             width={latest.coverImage.width}
                             height={latest.coverImage.height}
+                            style={{ objectPosition: latest.coverImage.objectPosition }}
                             fetchpriority="high"
+                            decoding="async"
                             data-image-with-fallback
                         />
                     )}
@@ -73,10 +77,14 @@ const formatDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { month: "lo
                                             {entry.coverImage && (
                                                 <img
                                                     src={entry.coverImage.url}
+                                                    srcset={entry.coverImage.srcSet}
+                                                    sizes={getCoverSizes(entry.coverImage, { collapseAt: 760, vw: 30, aspectRatio: 4 / 5 })}
                                                     alt={entry.coverImage.alt}
                                                     width={entry.coverImage.width}
                                                     height={entry.coverImage.height}
+                                                    style={{ objectPosition: entry.coverImage.objectPosition }}
                                                     loading="lazy"
+                                                    decoding="async"
                                                     data-image-with-fallback
                                                 />
                                             )}
