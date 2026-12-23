@@ -6,6 +6,7 @@ import type {
   DirectoryPerson,
   SpeakerAttributionResult,
   TimedCue,
+  VisualSpeakerMatch,
   VoiceMatchScore,
   YouTubeVideoCandidate,
 } from "../types.js";
@@ -28,6 +29,25 @@ function personSearchTerms(person: DirectoryPerson): string[] {
     .filter((term) => term.length >= 3);
 
   return [...new Set(terms)].sort((a, b) => b.length - a.length);
+}
+
+const HONORIFIC_GRATITUDE_CLAUSE_RE =
+  /\b(?:thank(?:s|ing)?\s+(?!god\b|jesus\b|the\s+lord\b|you\s+lord\b|you\s+jesus\b|you\s+god\b)|appreciate(?:d|s)?|grateful|honou?r(?:ing)?|privilege|opportunity|standing\s+in\s+for|on\s+behalf\s+of|greetings?\s+from|in\s+the\s+absence\s+of|are\s+away|is\s+away|travel(?:ing|ling)|daddy\s+and\s+mummy|mummy\s+and\s+daddy|our\s+senior\s+pastors?|for\s+inviting\s+me|for\s+this\s+platform)\b/i;
+
+/**
+ * Strips opening gratitude/honorific clauses where a visiting or mid-week speaker
+ * thanks the senior pastors (e.g. "I want to thank Daddy and Mummy, Pastor Reuben and
+ * Pastor Toyin Adeleye, for this privilege") so regex matching does not misattribute
+ * the sermon to the pastors being thanked.
+ */
+export function stripHonorificGratitudeMentions(text: string): string {
+  if (!text) return "";
+  return text
+    .split(/[.!?\n]+/)
+    .filter((sentence) => !HONORIFIC_GRATITUDE_CLAUSE_RE.test(sentence))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function matchPeopleByText(
@@ -93,7 +113,9 @@ export async function extractPreacherMentionFromIntro(options: {
 
   const systemPrompt = [
     "You identify who is introduced to preach the sermon at RCCG Cornerstone Assembly Saskatoon.",
-    "Only use names explicitly spoken in the introduction, self-introduction, or YouTube title/description.",
+    "Only use names explicitly spoken in the host introduction, self-introduction, or YouTube title/description.",
+    "CRITICAL FOR RCCG CORNERSTONE: Guest and mid-week speakers routinely open by thanking or honoring the senior pastors (e.g., 'I thank Daddy and Mummy, Pastor Reuben and Pastor Toyin Adeleye, for this privilege', 'in the absence of Pastor Reuben', or 'Pastor mentioned last week'). NEVER return a pastor who is being thanked, honored, quoted, or noted as absent as mentionedPreacherName!",
+    "Only return mentionedPreacherName when a host explicitly welcomes/introduces the preacher to the pulpit or the preacher explicitly introduces themselves.",
     "Never guess a name that is not evidenced in the provided text. Return valid JSON only.",
   ].join(" ");
 
@@ -124,14 +146,16 @@ export interface AttributionInputs {
   introCues: readonly TimedCue[];
   sermonOpeningCues: readonly TimedCue[];
   primaryVoiceMatches: readonly VoiceMatchScore[];
+  visualMatch?: VisualSpeakerMatch;
   contributorWindows?: readonly ContributorWindow[];
   contributorVoiceMatches?: ReadonlyMap<number, readonly VoiceMatchScore[]>;
   llm?: LlmProvider;
 }
 
 /**
- * Pure multi-signal fusion combining local ONNX voice similarity + intro/title alias cues
- * + LLM guest speaker detection into a transparent confidence score and review status.
+ * Pure multi-signal fusion combining local ONNX voice similarity + visual reference portrait
+ * verification + intro/title alias cues + LLM guest speaker detection into a transparent
+ * confidence score and review status.
  */
 export async function attributeSpeakersAndContributors(
   inputs: AttributionInputs,
@@ -142,6 +166,7 @@ export async function attributeSpeakersAndContributors(
     introCues,
     sermonOpeningCues,
     primaryVoiceMatches,
+    visualMatch,
     contributorWindows = [],
     contributorVoiceMatches,
     llm,
@@ -150,10 +175,11 @@ export async function attributeSpeakersAndContributors(
   const warnings: string[] = [];
   const introText = introCues.map((c) => c.text).join(" ");
   const openingText = sermonOpeningCues.map((c) => c.text).join(" ");
+  const sanitizedOpeningText = stripHonorificGratitudeMentions(openingText);
   const metadataText = `${video.title}\n${video.description}`;
 
   const metadataMatches = matchPeopleByText(metadataText, people);
-  const introMatches = matchPeopleByText(`${introText}\n${openingText}`, people);
+  const introMatches = matchPeopleByText(`${introText}\n${sanitizedOpeningText}`, people);
 
   const llmMention = await extractPreacherMentionFromIntro({
     video,
@@ -173,6 +199,7 @@ export async function attributeSpeakersAndContributors(
     {
       person: DirectoryPerson;
       voiceScore: number;
+      visualScore: number;
       textScore: number;
       reasons: string[];
     }
@@ -183,7 +210,7 @@ export async function attributeSpeakersAndContributors(
     if (existing) return existing;
     const person = people.find((p) => p._id === personId);
     if (!person) return undefined;
-    const created = { person, voiceScore: 0, textScore: 0, reasons: [] as string[] };
+    const created = { person, voiceScore: 0, visualScore: 0, textScore: 0, reasons: [] as string[] };
     scoreMap.set(personId, created);
     return created;
   };
@@ -193,6 +220,20 @@ export async function attributeSpeakersAndContributors(
     if (!entry) continue;
     entry.voiceScore = match.similarity;
     entry.reasons.push(`voice similarity ${match.similarity.toFixed(2)}`);
+  }
+
+  if (
+    visualMatch?.verdict === "MATCHED" &&
+    visualMatch.matchedPersonId &&
+    visualMatch.confidence >= 0.7
+  ) {
+    const entry = ensureEntry(visualMatch.matchedPersonId);
+    if (entry) {
+      entry.visualScore = visualMatch.confidence;
+      entry.reasons.push(
+        `visual portrait match ${visualMatch.confidence.toFixed(2)} (${visualMatch.visualEvidence})`,
+      );
+    }
   }
 
   for (const match of metadataMatches.slice(0, 2)) {
@@ -216,15 +257,27 @@ export async function attributeSpeakersAndContributors(
     entry.reasons.push(`intro named "${llmMention?.mentionedPreacherName}"`);
   }
 
+  // Visual veto: if reference portrait comparison clearly saw a DIFFERENT preacher at the pulpit,
+  // do not allow text-only intro mentions to misattribute to any checked portrait-bearing pastor.
+  const visualVetoIds = new Set<string>(
+    visualMatch?.verdict === "OTHER_SPEAKER" && visualMatch.confidence >= 0.7
+      ? visualMatch.checkedPersonIds
+      : [],
+  );
+
   const ranked = [...scoreMap.values()]
+    .filter((entry) => !(visualVetoIds.has(entry.person._id) && entry.voiceScore < 0.72))
     .map((entry) => {
       let combined = 0;
-      if (entry.voiceScore > 0 && entry.textScore > 0) {
-        // Both audio voiceprint and text agree -> very strong signal.
-        combined = clamp(entry.voiceScore * 0.65 + entry.textScore * 0.35 + 0.08, 0, 0.99);
-      } else if (entry.voiceScore > 0) {
-        // Voiceprint-only match (typical for generic "Sunday Service" titles).
-        combined = clamp(entry.voiceScore, 0, 0.95);
+      const biometricScore = Math.max(entry.voiceScore, entry.visualScore);
+      if (entry.voiceScore > 0 && entry.visualScore > 0) {
+        combined = clamp(entry.voiceScore * 0.5 + entry.visualScore * 0.5 + 0.08, 0, 0.99);
+      } else if (biometricScore > 0 && entry.textScore > 0) {
+        // Biometric (voice or visual portrait) and text agree -> very strong signal.
+        combined = clamp(biometricScore * 0.65 + entry.textScore * 0.35 + 0.08, 0, 0.99);
+      } else if (biometricScore > 0) {
+        // Voiceprint-only or visual-portrait-only match (typical for generic "Sunday Service" titles).
+        combined = clamp(biometricScore, 0, 0.95);
       } else {
         // Text-only match (e.g., caption-only fallback or un-enrolled minister).
         combined = clamp(entry.textScore * 0.9, 0, 0.85);
@@ -236,7 +289,7 @@ export async function attributeSpeakersAndContributors(
   const best = ranked[0];
   const second = ranked[1];
 
-  // Check if an unrecognized guest speaker was explicitly named and conflicts with low voice similarity.
+  // Check if an unrecognized guest speaker was explicitly named and conflicts with low voice/visual similarity.
   const unrecognizedGuestName =
     llmMention?.mentionedPreacherName && llmMatchedDirectory.length === 0
       ? llmMention.mentionedPreacherName.trim()
@@ -248,12 +301,26 @@ export async function attributeSpeakersAndContributors(
   let reviewStatus: SpeakerAttributionResult["reviewStatus"] = "needs_speaker";
   let attributionSummary: string;
 
-  if (unrecognizedGuestName && (!best || best.voiceScore < 0.72)) {
+  if (visualMatch?.verdict === "NON_SERMON" && visualMatch.confidence >= 0.7) {
+    confidence = 0;
+    reviewStatus = "needs_speaker";
+    attributionSummary = `Visual check flagged non-sermon footage (${visualMatch.visualEvidence}).`;
+    warnings.push(
+      `Visual check inside the sermon slice showed non-sermon footage (${visualMatch.visualEvidence}). Verify sermonStartSeconds and speaker in Studio before publishing.`,
+    );
+  } else if (unrecognizedGuestName && (!best || Math.max(best.voiceScore, best.visualScore) < 0.72)) {
     confidence = 0.35;
     reviewStatus = "needs_speaker";
     attributionSummary = `Detected guest speaker "${unrecognizedGuestName}" (${llmMention?.evidence || "mentioned in sermon intro"}) not yet in People & Speakers directory.`;
     warnings.push(
       `Unrecognized guest speaker "${unrecognizedGuestName}" detected. Create or select a Person record in Studio before publishing.`,
+    );
+  } else if (visualVetoIds.size > 0 && (!best || Math.max(best.voiceScore, best.visualScore) < 0.72)) {
+    confidence = 0;
+    reviewStatus = "needs_speaker";
+    attributionSummary = `Visual check confirmed pulpit speaker is not among enrolled reference portraits (${visualMatch?.visualEvidence}).`;
+    warnings.push(
+      `Visual check did not match any enrolled speaker portrait (${visualMatch?.visualEvidence}). Assign the correct minister in Studio before publishing.`,
     );
   } else if (best && best.combined >= 0.75) {
     speakerPersonId = best.person._id;

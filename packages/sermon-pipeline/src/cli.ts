@@ -47,6 +47,7 @@ import {
 import {
   segmentYouTubeVideoWithGemini,
   transcribeYouTubeRangeWithGemini,
+  verifyPreacherVisuallyWithGemini,
 } from "./youtube/gemini-youtube.js";
 
 interface CliArgs {
@@ -283,7 +284,7 @@ async function processSingleVideo(options: {
           cue.endSeconds >= segmentation.introStartSeconds &&
           cue.startSeconds <= segmentation.introEndSeconds,
       ),
-      ...(nativeVisualPreacherCue
+      ...(nativeVisualPreacherCue && !people.some((p) => Boolean(p.photoUrl))
         ? [
             {
               startSeconds: segmentation.introStartSeconds,
@@ -353,6 +354,27 @@ async function processSingleVideo(options: {
       }
     }
 
+    // Step 5.5: Visual reference portrait check via Gemini when audio voiceprint isn't already definitive.
+    const bestVoiceSim = primaryVoiceMatches[0]?.similarity ?? 0;
+    let visualMatch;
+    if (geminiApiKey && bestVoiceSim < 0.8 && people.some((p) => Boolean(p.photoUrl))) {
+      console.log("  Verifying pulpit speaker visually against Sanity People reference portraits...");
+      visualMatch = await verifyPreacherVisuallyWithGemini({
+        youtubeUrl: video.url,
+        sermonStartSeconds: segmentation.sermonStartSeconds,
+        sermonEndSeconds: segmentation.sermonEndSeconds,
+        people,
+        apiKey: geminiApiKey,
+      });
+      if (visualMatch) {
+        console.log(
+          `  Visual speaker verdict: ${visualMatch.verdict}${
+            visualMatch.matchedDisplayName ? ` -> ${visualMatch.matchedDisplayName}` : ""
+          } (${Math.round(visualMatch.confidence * 100)}%)`,
+        );
+      }
+    }
+
     // Step 6: Multi-signal speaker & contributor attribution ("who is who").
     const attribution = await attributeSpeakersAndContributors({
       video,
@@ -360,6 +382,7 @@ async function processSingleVideo(options: {
       introCues,
       sermonOpeningCues,
       primaryVoiceMatches,
+      visualMatch,
       contributorWindows: segmentation.contributorWindows,
       contributorVoiceMatches,
       llm: llms.fast,

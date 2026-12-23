@@ -8,7 +8,11 @@ import path from "node:path";
 import type { SanityClient } from "@sanity/client";
 
 import { buildWhisperPrompt, GeminiAudioProvider, stitchChunkCues } from "../src/asr/provider.js";
-import { attributeSpeakersAndContributors, matchPeopleByText } from "../src/attribution/speaker-attributor.js";
+import {
+  attributeSpeakersAndContributors,
+  matchPeopleByText,
+  stripHonorificGratitudeMentions,
+} from "../src/attribution/speaker-attributor.js";
 import { mergeUniqueBounded, mergeVoiceEmbedding } from "../src/attribution/speaker-memory.js";
 import {
   averageNormalizedEmbeddings,
@@ -33,6 +37,7 @@ import type { DirectoryPerson, PipelineDraftSummary, YouTubeVideoCandidate } fro
 import { classifyServiceType, extractYoutubeId, formatSeconds, slugifyTitle } from "../src/utils/format.js";
 import { parseJson3Captions, parseVttCaptions } from "../src/youtube/captions.js";
 import { isEligibleServiceVideo, parseYouTubeRssFeed } from "../src/youtube/discovery.js";
+import { verifyPreacherVisuallyWithGemini } from "../src/youtube/gemini-youtube.js";
 
 const samplePeople: DirectoryPerson[] = [
   {
@@ -598,4 +603,179 @@ test("sends Nightmail review emails and updates speaker voice + cue memory clean
   // Speaker memory: deduplicates aliases & speaking cues case-insensitively and bounds size.
   const merged = mergeUniqueBounded(["Pst. Reuben", "Pastor Adeleye"], ["pst. reuben", "Daddy"], 3);
   assert.deepEqual(merged, ["pst. reuben", "Daddy", "Pastor Adeleye"]);
+});
+
+test("ignores opening honorific gratitude mentions and enforces visual portrait matching/veto", async () => {
+  // 1. Honorific gratitude sentences are stripped without dropping consecutive matches or self-intros.
+  const opening = [
+    "I want to thank Daddy and Mummy, Pastor Reuben and Pastor Toyin Adeleye, for this great privilege.",
+    "I also appreciate our senior pastors for this platform.",
+    "I thank God for tonight; today we are studying Mark chapter 4.",
+  ].join(" ");
+  const sanitized = stripHonorificGratitudeMentions(opening);
+  assert.doesNotMatch(sanitized, /Reuben|Toyin/i);
+  assert.match(sanitized, /Mark chapter 4/i);
+
+  const gratitudeOnlyResult = await attributeSpeakersAndContributors({
+    video: sampleVideo,
+    people: samplePeople,
+    introCues: [],
+    sermonOpeningCues: [{ startSeconds: 2400, endSeconds: 2460, text: opening }],
+    primaryVoiceMatches: [],
+  });
+  assert.equal(gratitudeOnlyResult.speakerPersonId, undefined);
+  assert.equal(gratitudeOnlyResult.reviewStatus, "needs_speaker");
+
+  // 2. Visual portrait MATCHED confirms speaker cleanly even with zero voiceprint (YouTube-only CI mode).
+  const visualMatchedResult = await attributeSpeakersAndContributors({
+    video: sampleVideo,
+    people: samplePeople,
+    introCues: [],
+    sermonOpeningCues: [{ startSeconds: 2400, endSeconds: 2450, text: "Praise the Lord church." }],
+    primaryVoiceMatches: [],
+    visualMatch: {
+      matchedPersonId: "person-toyin",
+      matchedDisplayName: "Pastor Toyin Adeleye",
+      verdict: "MATCHED",
+      confidence: 0.92,
+      visualEvidence: "Clearly matches Pastor Toyin Adeleye reference portrait at the lectern.",
+      checkedPersonIds: ["person-reuben", "person-toyin"],
+    },
+  });
+  assert.equal(visualMatchedResult.speakerPersonId, "person-toyin");
+  assert.equal(visualMatchedResult.reviewStatus, "needs_review");
+  assert.ok(visualMatchedResult.confidence >= 0.9);
+
+  // 3. Visual portrait OTHER_SPEAKER vetoes text mentions of checked pastors and holds for review.
+  const visualVetoResult = await attributeSpeakersAndContributors({
+    video: sampleVideo,
+    people: samplePeople,
+    introCues: [{ startSeconds: 2350, endSeconds: 2390, text: "We welcome Pastor Reuben to the pulpit." }],
+    sermonOpeningCues: [{ startSeconds: 2400, endSeconds: 2450, text: "Let us open our Bibles." }],
+    primaryVoiceMatches: [],
+    visualMatch: {
+      verdict: "OTHER_SPEAKER",
+      confidence: 0.91,
+      visualEvidence: "Bearded younger male minister in grey sweater; does not match reference portraits.",
+      checkedPersonIds: ["person-reuben", "person-toyin"],
+    },
+  });
+  assert.equal(visualVetoResult.speakerPersonId, undefined);
+  assert.equal(visualVetoResult.reviewStatus, "needs_speaker");
+  assert.ok(visualVetoResult.warnings.some((w) => /enrolled speaker portrait/i.test(w)));
+
+  // 4. Visual portrait NON_SERMON blocks attribution and warns to verify sermonStartSeconds.
+  const nonSermonResult = await attributeSpeakersAndContributors({
+    video: sampleVideo,
+    people: samplePeople,
+    introCues: [{ startSeconds: 2350, endSeconds: 2390, text: "Pastor Toyin Adeleye" }],
+    sermonOpeningCues: [],
+    primaryVoiceMatches: [{ personId: "person-toyin", displayName: "Pastor Toyin Adeleye", similarity: 0.88 }],
+    visualMatch: {
+      verdict: "NON_SERMON",
+      confidence: 0.94,
+      visualEvidence: "Four choir members singing worship lyrics on stage.",
+      checkedPersonIds: ["person-reuben", "person-toyin"],
+    },
+  });
+  assert.equal(nonSermonResult.speakerPersonId, undefined);
+  assert.equal(nonSermonResult.reviewStatus, "needs_speaker");
+  assert.ok(nonSermonResult.warnings.some((w) => /non-sermon footage/i.test(w)));
+});
+
+test("verifyPreacherVisuallyWithGemini fetches Sanity portraits and validates matched personId", async () => {
+  const peopleWithPhotos: DirectoryPerson[] = [
+    { ...samplePeople[0], photoUrl: "https://cdn.sanity.io/images/qd5xjyx2/production/reuben.jpg" },
+    { ...samplePeople[1], photoUrl: "https://cdn.sanity.io/images/qd5xjyx2/production/toyin.jpg" },
+  ];
+  const fakeJpeg = new Uint8Array(600).fill(0xff);
+  const fetchedUrls: string[] = [];
+  let geminiPayload = "";
+
+  const matched = await verifyPreacherVisuallyWithGemini({
+    youtubeUrl: sampleVideo.url,
+    sermonStartSeconds: 2400,
+    sermonEndSeconds: 4800,
+    people: peopleWithPhotos,
+    apiKey: "test-gemini-key",
+    model: "gemini-3.8-flash",
+    fetchImpl: async (input, init) => {
+      const url = String(input);
+      fetchedUrls.push(url);
+      if (url.startsWith("https://cdn.sanity.io/")) {
+        return new Response(fakeJpeg, { status: 200, headers: { "content-type": "image/jpeg" } });
+      }
+      geminiPayload = String(init?.body ?? "");
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      matchedPersonId: "person-toyin",
+                      matchedDisplayName: "Pastor Toyin Adeleye",
+                      verdict: "MATCHED",
+                      confidence: 0.93,
+                      visualEvidence: "Matches Reference Portrait #2 (Pastor Toyin Adeleye).",
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    },
+  });
+
+  assert.equal(fetchedUrls.length, 3);
+  assert.match(fetchedUrls[0], /reuben\.jpg\?w=384&h=384&fit=crop&auto=format$/);
+  assert.match(fetchedUrls[1], /toyin\.jpg\?w=384&h=384&fit=crop&auto=format$/);
+  assert.match(geminiPayload, /inlineData/);
+  assert.match(geminiPayload, /MEDIA_RESOLUTION_MEDIUM/);
+  assert.equal(matched?.verdict, "MATCHED");
+  assert.equal(matched?.matchedPersonId, "person-toyin");
+  assert.deepEqual(matched?.checkedPersonIds, ["person-reuben", "person-toyin"]);
+
+  // Hallucinated personId not in loadedPortraits downgrades safely to UNCLEAR.
+  const hallucinated = await verifyPreacherVisuallyWithGemini({
+    youtubeUrl: sampleVideo.url,
+    sermonStartSeconds: 2400,
+    sermonEndSeconds: 4800,
+    people: peopleWithPhotos,
+    apiKey: "test-gemini-key",
+    model: "gemini-3.8-flash",
+    fetchImpl: async (input) => {
+      const url = String(input);
+      if (url.startsWith("https://cdn.sanity.io/")) {
+        return new Response(fakeJpeg, { status: 200, headers: { "content-type": "image/jpeg" } });
+      }
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      matchedPersonId: "person-hallucinated",
+                      verdict: "MATCHED",
+                      confidence: 0.91,
+                      visualEvidence: "Unknown ID",
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    },
+  });
+  assert.equal(hallucinated?.verdict, "UNCLEAR");
+  assert.equal(hallucinated?.matchedPersonId, undefined);
 });

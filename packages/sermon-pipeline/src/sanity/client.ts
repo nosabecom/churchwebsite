@@ -84,6 +84,7 @@ interface RawSanityPerson {
   voiceEmbedding?: number[];
   voiceSampleCount?: number;
   voiceEmbeddingModel?: string;
+  photoUrl?: string;
 }
 
 export async function fetchPeopleDirectory(client: SanityClient): Promise<DirectoryPerson[]> {
@@ -103,7 +104,8 @@ export async function fetchPeopleDirectory(client: SanityClient): Promise<Direct
       voiceReferenceClips,
       voiceEmbedding,
       voiceSampleCount,
-      voiceEmbeddingModel
+      voiceEmbeddingModel,
+      "photoUrl": photo.asset->url
     }`,
   );
 
@@ -141,6 +143,7 @@ export async function fetchPeopleDirectory(client: SanityClient): Promise<Direct
         voiceEmbedding: row.voiceEmbedding,
         voiceSampleCount: row.voiceSampleCount ?? (row.voiceEmbedding?.length ? 1 : 0),
         voiceEmbeddingModel: row.voiceEmbeddingModel,
+        photoUrl: row.photoUrl?.trim() || undefined,
       };
     });
 }

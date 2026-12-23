@@ -65,6 +65,7 @@ export interface DirectoryPerson {
   voiceEmbedding?: number[];
   voiceSampleCount: number;
   voiceEmbeddingModel?: string;
+  photoUrl?: string;
 }
 
 export interface DirectorySeries {
@@ -95,6 +96,17 @@ export interface VoiceMatchScore {
   personId: string;
   displayName: string;
   similarity: number;
+}
+
+export type VisualSpeakerVerdict = "MATCHED" | "OTHER_SPEAKER" | "NON_SERMON" | "UNCLEAR";
+
+export interface VisualSpeakerMatch {
+  matchedPersonId?: string;
+  matchedDisplayName?: string;
+  verdict: VisualSpeakerVerdict;
+  confidence: number;
+  visualEvidence: string;
+  checkedPersonIds: string[];
 }
 
 export interface AttributedContributor {

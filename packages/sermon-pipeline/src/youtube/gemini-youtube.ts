@@ -5,6 +5,8 @@ import type {
   DirectoryPerson,
   ServiceSegmentation,
   TimedCue,
+  VisualSpeakerMatch,
+  VisualSpeakerVerdict,
   YouTubeVideoCandidate,
 } from "../types.js";
 import { classifyServiceType, formatSeconds } from "../utils/format.js";
@@ -199,9 +201,9 @@ export async function segmentYouTubeVideoWithGemini(options: {
       `You are scanning a ${end - start}-second slice (${formatSeconds(start)} to ${formatSeconds(end)}) of a church service livestream from RCCG Cornerstone Assembly Saskatoon.`,
       `Video title: ${options.video.title}`,
       `Known Cornerstone People & Speakers:\n${directorySummary || "(empty)"}`,
-      "List the major service segments inside this slice (e.g., countdown_banner, sunday_school, opening_prayer, praise_worship, choir_ministration, announcements, offering, testimonies, sermon_intro, main_sermon, altar_call, benediction).",
-      "Distinguish early Sunday School teaching (usually in the first hour before Praise & Worship / Offering / Announcements) as 'sunday_school', and the main Sunday/service preaching (typically after worship/announcements and matching the video title theme) as 'main_sermon'.",
-      "For each segment, report startSeconds and endSeconds RELATIVE to this slice (0 to slice length), any spoken or on-screen speaker/leader name, and a brief 1-sentence summary (no unescaped quotes).",
+      "List the major service segments inside this slice (e.g., countdown_banner, sunday_school, opening_prayer, praise_worship, choir_ministration, announcements, offering, testimonies, sermon_intro, main_sermon, seminar_workshop, altar_call, benediction).",
+      "Distinguish early Sunday School teaching (usually in the first hour before Praise & Worship / Offering / Announcements) as 'sunday_school', post-sermon health/marriage/Total Man workshops or Q&A panels as 'seminar_workshop', and the main Sunday/service preaching (typically after worship/announcements and matching the video title theme) as 'main_sermon'.",
+      "For each segment, report startSeconds and endSeconds RELATIVE to this slice (0 to slice length), any explicitly introduced speaker/leader name (NEVER label someone as speakerName just because the preacher thanked or honored them in their opening remarks), and a brief 1-sentence summary (no unescaped quotes).",
       "If the video ended before this slice or ends partway through, stop at the actual end of the video (or return an empty sections list if past the end).",
     ].join("\n");
 
@@ -291,7 +293,8 @@ export async function segmentYouTubeVideoWithGemini(options: {
                 timelineEntries.join("\n") || "(empty)",
                 "",
                 "Pick the exact MAIN SERMON window (sermonStartSeconds to sermonEndSeconds), the 2-3 minute introduction right before the sermon (introStartSeconds to introEndSeconds), the preacher's name if clearly evidenced, and any named contributors.",
-                "CRITICAL FOR RCCG SERVICES: Sunday livestreams frequently include an earlier Sunday School teaching in the first hour (before Praise & Worship, Choir Ministration, Announcements, and Offering) followed later by the Main Sermon (which typically matches the YouTube video title theme). NEVER choose Sunday School when a later Main Sermon exists—ALWAYS select the Main Sermon (matching the video title theme when present), spanning the full sermon through its closing prayer/altar call.",
+                "CRITICAL FOR RCCG SERVICES: Sunday livestreams frequently include an earlier Sunday School teaching in the first hour (before Praise & Worship, Choir Ministration, Announcements, and Offering), and sometimes a post-sermon 'Total Man' health/marriage/conflict workshop or Q&A panel. NEVER choose Sunday School, worship/choir singing, children's recitals, or a post-sermon Total Man workshop when a Main Sermon exists—ALWAYS start sermonStartSeconds right when the preacher begins the Word (excluding pre-sermon worship songs) and end right at the sermon's closing prayer/altar call.",
+                "SPEAKER GUARDRAIL: Guest and mid-week speakers routinely open by thanking Pastor Reuben Adeleye and Pastor Toyin Adeleye ('Daddy and Mummy'). Only populate detectedPreacherName if the speaker is explicitly introduced to preach or visually/self-identified—otherwise return null.",
                 "CROSS-WINDOW MERGING: Because the timeline was scanned in 30-minute windows (e.g., 5400s-7200s and 7200s-9000s), a single main sermon often spans two adjacent 30-minute windows. Merge contiguous main_sermon segments across 30-minute boundaries so sermonStartSeconds is the TRUE opening of the sermon and sermonEndSeconds is the TRUE closing prayer/altar call.",
                 "Return ONLY valid JSON:",
                 JSON.stringify(
@@ -348,6 +351,179 @@ export async function segmentYouTubeVideoWithGemini(options: {
     detectedPreacherName: raw.detectedPreacherName?.trim() || undefined,
     preacherEvidence: raw.preacherVisualOrIntroEvidence?.trim() || undefined,
   };
+}
+
+interface GeminiVisualVerifyRaw {
+  matchedPersonId?: string | null;
+  matchedDisplayName?: string | null;
+  verdict?: string;
+  confidence?: number;
+  visualEvidence?: string;
+}
+
+/**
+ * Visually verifies the primary preacher against reference portraits stored in Sanity's
+ * People & Speakers directory (`person.photo`). Sends up to 12 small (384px) portrait
+ * images alongside a short 90-second slice firmly inside the main sermon so Gemini can
+ * directly compare faces even when yt-dlp audio is unavailable on CI runners.
+ */
+export async function verifyPreacherVisuallyWithGemini(options: {
+  youtubeUrl: string;
+  sermonStartSeconds: number;
+  sermonEndSeconds: number;
+  people: readonly DirectoryPerson[];
+  apiKey: string;
+  model?: string;
+  fetchImpl?: typeof fetch;
+}): Promise<VisualSpeakerMatch | undefined> {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const candidates = [...options.people]
+    .filter((p) => Boolean(p.photoUrl))
+    .sort((a, b) => Number(a.isGuest) - Number(b.isGuest))
+    .slice(0, 12);
+
+  if (candidates.length === 0) return undefined;
+
+  const model =
+    options.model ||
+    process.env.GEMINI_YOUTUBE_MODEL?.trim() ||
+    DEFAULT_GEMINI_YOUTUBE_MODEL;
+
+  const loadedPortraits: Array<{ person: DirectoryPerson; mimeType: string; base64: string }> = [];
+  for (const person of candidates) {
+    try {
+      const baseUrl = person.photoUrl!;
+      const sep = baseUrl.includes("?") ? "&" : "?";
+      const thumbUrl = `${baseUrl}${sep}w=384&h=384&fit=crop&auto=format`;
+      const imgRes = await fetchImpl(thumbUrl);
+      if (!imgRes.ok) continue;
+      const mimeType = imgRes.headers.get("content-type")?.split(";")[0]?.trim() || "image/jpeg";
+      const bytes = Buffer.from(await imgRes.arrayBuffer());
+      if (bytes.length < 512) continue;
+      loadedPortraits.push({ person, mimeType, base64: bytes.toString("base64") });
+    } catch {
+      // Skip unreachable portrait; continue with remaining portraits.
+    }
+  }
+
+  if (loadedPortraits.length === 0) return undefined;
+
+  const sermonLen = Math.max(120, options.sermonEndSeconds - options.sermonStartSeconds);
+  const clipStart = options.sermonStartSeconds + Math.min(180, Math.max(30, Math.floor(sermonLen * 0.2)));
+  const clipEnd = Math.min(options.sermonEndSeconds, clipStart + 90);
+  if (clipEnd - clipStart < 15) return undefined;
+
+  const parts: Array<Record<string, unknown>> = [];
+  for (let i = 0; i < loadedPortraits.length; i += 1) {
+    const item = loadedPortraits[i];
+    parts.push({
+      text: `Reference Portrait #${i + 1}: ${item.person.displayName} (personId: "${item.person._id}")`,
+    });
+    parts.push({
+      inlineData: {
+        mimeType: item.mimeType,
+        data: item.base64,
+      },
+    });
+  }
+
+  parts.push({
+    fileData: { fileUri: options.youtubeUrl },
+    videoMetadata: {
+      startOffset: `${Math.floor(clipStart)}s`,
+      endOffset: `${Math.ceil(clipEnd)}s`,
+      fps: 0.05,
+    },
+  });
+
+  parts.push({
+    text: [
+      `Compare the person preaching at the pulpit in this 90-second sermon video slice (${formatSeconds(clipStart)} to ${formatSeconds(clipEnd)}) strictly against the ${loadedPortraits.length} Reference Portraits provided above.`,
+      "BE VERY STRICT: Do NOT assume any Black man is Pastor Reuben Adeleye or any Black woman is Pastor Toyin Adeleye. Only return verdict='MATCHED' with a personId when face shape, facial features, glasses/hair/beard, and build clearly match that specific reference portrait.",
+      "Verdict options:",
+      "- 'MATCHED': The preacher at the pulpit clearly matches one of the Reference Portraits above (set matchedPersonId to that exact personId).",
+      "- 'OTHER_SPEAKER': A real single preacher/teacher is clearly visible at the pulpit/lectern, and they are DEFINITELY NOT any of the Reference Portraits above (set matchedPersonId to null and describe their appearance briefly).",
+      "- 'NON_SERMON': The slice shows choir/worship singing, children's drama/panel, or an empty stage/slides rather than a sermon preacher (set matchedPersonId to null).",
+      "- 'UNCLEAR': Camera only shows audience/slides or speaker is too blurry/obscured to verify (set matchedPersonId to null).",
+      "Return valid JSON only.",
+    ].join("\n"),
+  });
+
+  const schema = {
+    type: "OBJECT",
+    properties: {
+      matchedPersonId: { type: "STRING", nullable: true },
+      matchedDisplayName: { type: "STRING", nullable: true },
+      verdict: {
+        type: "STRING",
+        enum: ["MATCHED", "OTHER_SPEAKER", "NON_SERMON", "UNCLEAR"],
+      },
+      confidence: { type: "NUMBER" },
+      visualEvidence: { type: "STRING" },
+    },
+    required: ["verdict", "confidence", "visualEvidence"],
+  };
+
+  try {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const response = await fetchImpl(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": options.apiKey,
+      },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts }],
+        generationConfig: {
+          temperature: 0,
+          responseMimeType: "application/json",
+          mediaResolution: "MEDIA_RESOLUTION_MEDIUM",
+          ...(model.includes("lite") ? {} : { thinkingConfig: { thinkingBudget: 0 } }),
+          responseSchema: schema,
+          maxOutputTokens: 1024,
+        },
+      }),
+    });
+
+    if (!response.ok) return undefined;
+    const payload = (await response.json()) as GeminiApiResponse;
+    const rawText = payload.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+    if (!rawText.trim()) return undefined;
+
+    const parsed = parseJsonObjectFromText<GeminiVisualVerifyRaw>(rawText);
+    const checkedIds = loadedPortraits.map((p) => p.person._id);
+    const allowedVerdicts = new Set<VisualSpeakerVerdict>([
+      "MATCHED",
+      "OTHER_SPEAKER",
+      "NON_SERMON",
+      "UNCLEAR",
+    ]);
+    let verdict: VisualSpeakerVerdict = allowedVerdicts.has(parsed.verdict as VisualSpeakerVerdict)
+      ? (parsed.verdict as VisualSpeakerVerdict)
+      : "UNCLEAR";
+    const confidence = Math.max(0, Math.min(1, Number(parsed.confidence ?? 0)));
+
+    let matchedPerson: DirectoryPerson | undefined;
+    if (verdict === "MATCHED") {
+      matchedPerson = parsed.matchedPersonId
+        ? loadedPortraits.find((p) => p.person._id === parsed.matchedPersonId)?.person
+        : undefined;
+      if (!matchedPerson) {
+        verdict = "UNCLEAR";
+      }
+    }
+
+    return {
+      matchedPersonId: matchedPerson?._id,
+      matchedDisplayName: matchedPerson?.displayName,
+      verdict,
+      confidence: Number(confidence.toFixed(2)),
+      visualEvidence: (parsed.visualEvidence ?? "").trim() || "Visual comparison completed.",
+      checkedPersonIds: checkedIds,
+    };
+  } catch {
+    return undefined;
+  }
 }
 
 interface GeminiYouTubeTranscriptRaw {
