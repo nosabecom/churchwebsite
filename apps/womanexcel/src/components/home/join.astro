@@ -1,12 +1,129 @@
 ---
 import { Image } from "astro:assets";
 import flyer2027 from "../../../public/images/conference/2027/save-the-date.jpg";
+
+const range = (count: number) => Array.from({ length: count }, (_, i) => i);
+
+/* ------------------------------------------------------------------
+   2027 keepsake stamps
+   Four block-print motifs, each drawn in a -60..60 box and cut twice:
+   `.we-cut-fine` is the full engraving (card prints), `.we-cut-bold` is the
+   same silhouette with heavier lines and no hairlines (toolbar buttons).
+   global.css decides which cut shows, and which inks it uses.
+   ------------------------------------------------------------------ */
+type Pt = readonly [number, number];
+const n = (v: number) => Number(v.toFixed(2));
+const lerp = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const at = (p: Pt) => `${n(p[0])} ${n(p[1])}`;
+const polar = (deg: number, r: number): Pt => {
+    const a = (deg * Math.PI) / 180;
+    return [Math.sin(a) * r, -Math.cos(a) * r];
+};
+const dot = ([x, y]: Pt, r: number) => `M${n(x - r)} ${n(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+
+// Bloom: three broad lily petals over three slim ones
+const petal = "M0-6C-9-13-18-25-14-38C-12-46-4-49 1-57C4-49 12-46 14.5-37C17-25 9-13 0-6Z";
+const petalVeins =
+    "M0-13Q1.2-32 .8-49M-2.5-14C-7-22-9-31-5.5-42M2.5-14C7-22 9.5-31 6.5-41M-5-16C-11-24-13.5-31-11-38M5-16C11-24 14-31 11.5-37";
+const petalFreckles = [[-3, -20], [3.4, -21.5], [-4.8, -25.5], [5.2, -27], [-2.6, -28.5], [2.8, -31]]
+    .map(([x, y]) => dot([x, y], 0.75))
+    .join("");
+const stamens = [18, 76, 141, 198, 259, 322].map((deg, i) => {
+    const tip = polar(deg, 21 + (i % 3) * 2);
+    const bend = polar(deg - 16, 13);
+    return { deg: deg + 74, tip, d: `M0 0Q${at(bend)} ${at(tip)}` };
+});
+
+// Butterfly: right-hand wings only, mirrored in the markup
+const foreInner: Pt[] = [[28, -33], [31, -27], [30, -20.5], [26, -14.5], [20, -9.5]];
+const foreOuter: Pt[] = [[52, -47], [55, -34.5], [51.5, -22.5], [45, -12], [36, -3]];
+const hindInner: Pt[] = [[19, 7], [21, 12], [19.5, 17], [15.5, 20.5], [10, 21.5]];
+const hindOuter: Pt[] = [[37, 4], [41.5, 14.5], [39, 26], [31, 36], [20, 42]];
+const scallops = (pts: Pt[], hub: Pt, bulge: number) =>
+    pts.slice(1).map((p, i) => `Q${at(lerp(hub, lerp(pts[i], p, 0.5), bulge))} ${at(p)}`).join("");
+const cells = (inner: Pt[], outer: Pt[]) =>
+    inner.slice(1).map((_, i) => {
+        const a = lerp(inner[i], inner[i + 1], 0.16);
+        const b = lerp(inner[i], inner[i + 1], 0.84);
+        const c = lerp(b, lerp(outer[i], outer[i + 1], 0.86), 0.74);
+        const d = lerp(a, lerp(outer[i], outer[i + 1], 0.14), 0.74);
+        const crown = lerp(lerp(a, b, 0.5), lerp(d, c, 0.5), 1.24);
+        return `M${at(a)}L${at(d)}Q${at(crown)} ${at(c)}L${at(b)}Z`;
+    }).join("");
+const pearls = (inner: Pt[], outer: Pt[], r: number) =>
+    inner.slice(1).map((p, i) => dot(lerp(lerp(inner[i], p, 0.5), lerp(outer[i], outer[i + 1], 0.5), 0.95), r)).join("");
+const foreWing = `M1-5C7-28 28-49 ${at(foreOuter[0])}${scallops(foreOuter, [22, -20], 1.13)}C26 3 12 3 1 1Z`;
+const hindWing = `M1 0C12-3 27-3 ${at(hindOuter[0])}${scallops(hindOuter, [15, 14], 1.17)}C12 42 5 27 1 10Z`;
+const foreCell = "M5-7C10-20 18-29 25.5-31Q28-24 24-17Q19-11 5-7Z";
+const hindCell = "M4 3Q12 2 16.5 7Q18.5 12 15 16.500Q10 18.5 7.5 17Q4 11 4 3Z";
+
+// The Word: right-hand page, mirrored in the markup
+const page = "M0-3C9-13 28-14 44-9V20C28 15 9 16 0 26Z";
+const pageLines = [0, 1, 2, 3, 4]
+    .map((i) => `M6 ${n(-2.5 + i * 5)}C14 ${n(-8.5 + i * 5)} 26 ${n(-8.8 + i * 5)} ${i === 4 ? 27 : 38} ${n((i === 4 ? -8.4 : -6.6) + i * 5)}`)
+    .join("");
+const rays = [-72, -54, -36, -18, 0, 18, 36, 54, 72].map((deg, i) => {
+    const long = i % 2 === 0;
+    const hub = (p: Pt): Pt => [p[0], p[1] - 3];
+    const tip = long ? 50 : 39;
+    return {
+        wedge: `M${at(hub(polar(deg - 2.6, 21)))}L${at(hub(polar(deg, tip)))}L${at(hub(polar(deg + 2.6, 21)))}Z`,
+        bead: dot(hub(polar(deg, tip + 3.6)), long ? 1.3 : 0.9),
+    };
+});
+const oliveStem = "M3 46C20 52 41 48 53 33";
+const oliveLeaf = "M0 0C2.5-4.2 7.5-4.6 12-1C8 2.4 3 2.7 0 0Z";
+const oliveLeaves = [
+    [13, 48.6, -38], [14, 48.8, 30], [24, 49, -52], [26, 48.8, 14], [35, 46.6, -68], [37, 45.8, -4], [45, 41.2, -88], [46, 40.6, -24], [52, 34.4, -58],
+];
+const olives = [[20, 53], [32, 51.8], [43, 47.4]].map(([x, y]) => dot([x, y], 1.7)).join("");
+
+// Spark: eight faceted points round a cut jewel, one lit side and one shaded side each
+const point = (deg: number, r: number, w: number) => ({
+    shade: `M0 0L${at(polar(deg + 45, w))}L${at(polar(deg, r))}Z`,
+    light: `M0 0L${at(polar(deg - 45, w))}L${at(polar(deg, r))}Z`,
+});
+const merge = (pts: { shade: string; light: string }[]) => ({
+    shade: pts.map((p) => p.shade).join(""),
+    light: pts.map((p) => p.light).join(""),
+});
+const majors = merge([0, 90, 180, 270].map((d) => point(d, 57, 16)));
+const minors = merge([45, 135, 225, 315].map((d) => point(d, 37, 17)));
+const eighths = range(8).map((i) => i * 45);
+const sixteenths = eighths.map((d) => d + 22.5);
+const starHairs = sixteenths.map((d) => `M${at(polar(d, 18))}L${at(polar(d, 38))}`).join("");
+const starBeads = [
+    ...sixteenths.map((d) => dot(polar(d, 41.5), 1.5)),
+    ...[45, 135, 225, 315].map((d) => dot(polar(d, 42), 1.8)),
+].join("");
+const starScrolls = [0, 90, 180, 270]
+    .flatMap((d) => [-1, 1].map((s) => {
+        const p = (deg: number, r: number) => at(polar(d + deg * s, r));
+        return `M${p(9, 27)}C${p(20, 31)} ${p(19, 45)} ${p(10.5, 45)}C${p(5.5, 45)} ${p(6, 38.5)} ${p(10.5, 39.5)}`;
+    }))
+    .join("");
+const gem = (r: number, turn = 0) => `M${eighths.map((d) => at(polar(d + turn, r))).join("L")}Z`;
+const gemFacets = eighths.map((d) => `M${at(polar(d + 22.5, 13))}L${at(polar(d + 45, 7))}L${at(polar(d + 67.5, 13))}Z`);
+
+const stampChoices = [
+    { id: "bloom", label: "Bloom" },
+    { id: "butterfly", label: "Butterfly" },
+    { id: "word", label: "The Word" },
+    { id: "spark", label: "Spark" },
+];
+const seedPrints = [
+    { id: "butterfly", x: "10%", y: "25%", angle: -18, scale: 1 },
+    { id: "bloom", x: "90%", y: "76%", angle: 14, scale: 1.08 },
+];
 ---
 
 <section id="updates" class="we-finale we-frame we-anchor" aria-labelledby="join-heading">
     <div class="we-join__halo" aria-hidden="true"></div>
     <svg class="we-botanical we-botanical--finale-bloom" aria-hidden="true"><use href="#we-flower" /></svg>
-    <svg class="we-botanical we-botanical--finale-butter" aria-hidden="true"><use href="#we-butterfly" /></svg>
+    <svg class="we-botanical we-botanical--finale-butter we-float-gentle" aria-hidden="true"><use href="#we-butterfly" /></svg>
+    <svg class="we-botanical we-botanical--finale-stars we-float-twinkle" aria-hidden="true"><use href="#we-starlight" /></svg>
+    <svg class="we-botanical we-botanical--finale-butter-right we-float-flutter" aria-hidden="true"><use href="#we-butterfly-mini" /></svg>
+    <svg class="we-botanical we-botanical--finale-lily" aria-hidden="true"><use href="#we-lily" /></svg>
 
     <div class="we-finale__wrap">
         <div class="we-finale__grid">
@@ -46,9 +163,11 @@ import flyer2027 from "../../../public/images/conference/2027/save-the-date.jpg"
                 </div>
             </div>
 
-            <form class="we-finale__card" data-updates-form data-animate data-delay="90">
+            <form class="we-finale__card" action="/api/newsletter" method="POST" data-updates-form data-animate data-delay="90">
                 <h3>Join the 2027 list</h3>
                 <p>Monthly fellowship notes and Woman Excel 2027 speaker &amp; registration announcements.</p>
+                <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true" />
+                <input type="hidden" name="source" value="homepage-finale" />
                 <label for="we-updates-email" class="sr-only">Email address</label>
                 <div class="we-finale__pill">
                     <input
@@ -67,10 +186,140 @@ import flyer2027 from "../../../public/images/conference/2027/save-the-date.jpg"
             </form>
         </div>
 
-        <!-- Opus-inspired tactile 2027 botanical keepsake stamp canvas (0% idle CPU/GPU) -->
+        <!-- 2027 keepsake: every print is an SVG <use>, so nothing runs between taps -->
         <div class="we-keepsake" data-keepsake data-animate data-delay="120">
+            <svg class="we-stamp-defs" width="0" height="0" aria-hidden="true" focusable="false">
+                <defs>
+                    <symbol id="we-stamp-bloom" viewBox="-60 -60 120 120">
+                        <g class="we-cut-fine">
+                            {[30, 150, 270].map((deg) => (
+                                <g transform={`rotate(${deg})`}>
+                                    <path class="we-cut-ink-plum" d="M0-8C-8-20-8-36 0-50C8-36 8-20 0-8Z" />
+                                    <path class="we-cut-line-linen" d="M0-24V-45M0-31L-3.5-35M0-31L3.5-35M0-37L-2.6-40.50M0-37L2.6-40.5" />
+                                </g>
+                            ))}
+                            {[60, 180, 300, 0, 120, 240].map((deg, i) => (
+                                <g transform={`rotate(${deg})${i < 3 ? " scale(.8 .95)" : ""}`}>
+                                    <path class="we-cut-ink-linen" d={petal} />
+                                    <path class={i < 3 ? "we-cut-ink-orchid we-cut-tint" : "we-cut-ink-blush"} transform="translate(1 1)" d={petal} />
+                                    <path class="we-cut-line-berry" d={petal} />
+                                    <path class="we-cut-line-berry we-cut-hair" d={petalVeins} />
+                                    <path class="we-cut-ink-berry" d={petalFreckles} />
+                                </g>
+                            ))}
+                            <path class="we-cut-line-plum" d={stamens.map((s) => s.d).join("")} />
+                            {stamens.map((s) => (
+                                <ellipse class="we-cut-ink-gold we-cut-line-plum we-cut-hair" rx="4.3" ry="1.9" transform={`translate(${at(s.tip)}) rotate(${s.deg - 60})`} />
+                            ))}
+                            <circle class="we-cut-ink-berry" r="4" />
+                            <circle class="we-cut-ink-gold" r="1.7" />
+                        </g>
+                        <g class="we-cut-bold">
+                            {[60, 180, 300, 0, 120, 240].map((deg, i) => (
+                                <path class="we-cut-bold-shape" transform={`rotate(${deg})${i < 3 ? " scale(.8 .93)" : " scale(.96)"}`} d={petal} />
+                            ))}
+                            <circle class="we-cut-bold-accent" r="9.5" />
+                        </g>
+                    </symbol>
+
+                    <symbol id="we-stamp-butterfly" viewBox="-60 -60 120 120">
+                        <g class="we-cut-fine" transform="translate(0 2)">
+                            <path class="we-cut-line-plum" d="M-1-13C-3-27-9-38-17-43M1-13C3-27 9-38 17-43" />
+                            <path class="we-cut-ink-gold" d={dot([-18, -43.5], 1.9) + dot([18, -43.5], 1.9)} />
+                            {[1, -1].map((side) => (
+                                <g transform={`scale(${side} 1)`}>
+                                    <path class="we-cut-ink-plum" d={hindWing} />
+                                    <path class="we-cut-ink-orchid" d={cells(hindInner, hindOuter)} />
+                                    <path class="we-cut-ink-blush" d={hindCell} />
+                                    <path class="we-cut-ink-plum" d={foreWing} />
+                                    <path class="we-cut-ink-blush" d={foreCell + cells(foreInner, foreOuter)} />
+                                    <path class="we-cut-line-berry we-cut-hair" d="M8-10Q17-17 25-29M9-9Q18-14 25.5-22M7 5Q12 9 15 14" />
+                                    <path class="we-cut-ink-gold" d={pearls(foreInner, foreOuter, 1.25) + pearls(hindInner, hindOuter, 1.35)} />
+                                </g>
+                            ))}
+                            <path class="we-cut-ink-plum we-cut-line-linen we-cut-hair" d="M0-17C4-17 4-11 3.2-8C5 0 4 20 0 31C-4 20-5 0-3.2-8C-4-11-4-17 0-17Z" />
+                            <path class="we-cut-line-gold" d="M-2 3Q0 4.5 2 3M-2 9Q0 10.5 2 9M-1.7 15Q0 16.5 1.7 15M-1.2 21Q0 22.2 1.2 21" />
+                        </g>
+                        <g class="we-cut-bold" transform="translate(0 2)">
+                            <path class="we-cut-bold-line" d="M0-10C-3-27-8-36-16-42M0-10C3-27 8-36 16-42" />
+                            {[1, -1].map((side) => (
+                                <g transform={`scale(${side} 1)`}>
+                                    <path class="we-cut-bold-solid" d={hindWing + foreWing} />
+                                    <path class="we-cut-bold-cutout" d="M13-13C19-25 32-36 44-38C45-27 36-15 13-13ZM12 9C20 6 29 7 31 13C31 21 27 28 21 31C15 26 12 18 12 9Z" />
+                                </g>
+                            ))}
+                            <path class="we-cut-bold-accent" d="M0-18C5-18 5-8 5 0C5 14 3 27 0 34C-3 27-5 14-5 0C-5-8-5-18 0-18Z" />
+                        </g>
+                    </symbol>
+
+                    <symbol id="we-stamp-word" viewBox="-60 -60 120 120">
+                        <g class="we-cut-fine" transform="translate(0 1)">
+                            <path class="we-cut-ink-gold" d={rays.map((r) => r.wedge + r.bead).join("")} />
+                            {[1, -1].map((side) => (
+                                <g transform={`scale(${side} 1)`}>
+                                    <path class="we-cut-line-plum" d={oliveStem} />
+                                    {oliveLeaves.map(([x, y, deg], i) => (
+                                        <path class={i % 2 ? "we-cut-ink-orchid" : "we-cut-ink-plum"} transform={`translate(${x} ${y}) rotate(${deg})`} d={oliveLeaf} />
+                                    ))}
+                                    <path class="we-cut-ink-gold" d={olives} />
+                                    <path class="we-cut-ink-plum" d="M0 2L49-5V28C31 22 10 24 0 33Z" />
+                                    <path class="we-cut-ink-linen" d="M0 0L46.5-7V23.50C30 18 10 19 0 29.50Z" />
+                                    <path class="we-cut-line-plum we-cut-hair" d="M45.3-7V22.20C29 17 10 18 0 28.2" />
+                                    <path class="we-cut-ink-linen" d={page} />
+                                    <path class="we-cut-ink-blush" d="M0-3C3.6-7 8.8-9.56 14.77-10.87Q11.5 4 14.77 18.13C8.8 19.44 3.6 22 0 26Z" opacity=".62" />
+                                    <path class="we-cut-line-plum" d={page} />
+                                </g>
+                            ))}
+                            <path class="we-cut-line-plum we-cut-hair" d={pageLines} />
+                            <path class="we-cut-line-plum we-cut-hair" d="M-6-2.50C-10-5.5-14-7-18-7.70M-6 2.50C-10-.5-14-2-18-2.70M-6 7.50C-14 1.5-26 1.2-38 3.40M-6 12.50C-14 6.5-26 6.2-38 8.40M-6 17.50C-14 11.5-22 11.1-27 11.6" />
+                            <path class="we-cut-line-berry" stroke-width="2" d="M-29.5-7.80V.4M-33-5.10Q-29.5-5.7-26-5.5" />
+                            <path class="we-cut-ink-berry" d="M-1.6-3H1.60V26C4 33 1.5 38 4.5 45L.8 42.50L-2 46C-3.5 38-.5 33-1.6 26Z" />
+                        </g>
+                        <g class="we-cut-bold" transform="translate(0 6)">
+                            <path class="we-cut-bold-ray" d="M0-27V-52M-22-29L-34-48M22-29L34-48" />
+                            <path class="we-cut-bold-shape" d="M0-8C-12-20-32-21-52-15V31C-32 25-12 27 0 39C12 27 32 25 52 31V-15C32-21 12-20 0-8Z" />
+                            <path class="we-cut-bold-line" d="M0-8V39" />
+                        </g>
+                    </symbol>
+
+                    <symbol id="we-stamp-spark" viewBox="-60 -60 120 120">
+                        <g class="we-cut-fine">
+                            <path class="we-cut-line-gold" d={starHairs} />
+                            <path class="we-cut-line-orchid" d={starScrolls} />
+                            <circle class="we-cut-line-gold we-cut-hair" r="25.5" />
+                            <path class="we-cut-ink-gold" d={starBeads} />
+                            <path class="we-cut-ink-linen" d={minors.light + minors.shade} />
+                            <path class="we-cut-ink-gold" d={minors.shade} />
+                            <path class="we-cut-ink-gold we-cut-tint" d={minors.light} />
+                            <path class="we-cut-line-plum we-cut-hair" d={minors.light + minors.shade} />
+                            <path class="we-cut-ink-blush" d={majors.light} />
+                            <path class="we-cut-ink-berry" d={majors.shade} />
+                            <path class="we-cut-line-plum" d={majors.light + majors.shade} />
+                            <path class="we-cut-ink-plum" d={gem(15.5, 22.5)} />
+                            <path class="we-cut-ink-orchid" d={gem(13, 22.5)} />
+                            <path class="we-cut-ink-blush" d={gemFacets.filter((_, i) => i % 2 === 0).join("")} />
+                            <path class="we-cut-ink-linen" d={gem(7)} />
+                            <path class="we-cut-line-plum we-cut-hair" d={gem(7) + gemFacets.join("")} />
+                            <path class="we-cut-ink-gold" d="M0-4.50L1.2-1.20L4.5 0L1.2 1.20L0 4.50L-1.2 1.20L-4.5 0L-1.2-1.20Z" />
+                        </g>
+                        <g class="we-cut-bold">
+                            <path class="we-cut-bold-ray" d="M-24-24L-33-33M24-24L33-33M-24 24L-33 33M24 24L33 33" />
+                            <path class="we-cut-bold-shape" d="M0-55L13-13L55 0L13 13L0 55L-13 13L-55 0L-13-13Z" />
+                            <path class="we-cut-bold-accent" d="M0-14L14 0L0 14L-14 0Z" />
+                        </g>
+                    </symbol>
+                </defs>
+            </svg>
             <div class="we-keepsake__canvas-wrap">
-                <canvas class="we-keepsake__canvas" data-keepsake-canvas aria-label="Interactive 2027 botanical keepsake canvas. Click or tap to stamp motifs."></canvas>
+                <svg class="we-keepsake__stage" data-keepsake-stage role="img" aria-label="Interactive 2027 keepsake card. Click or tap to stamp the chosen motif.">
+                    {seedPrints.map((print) => (
+                        <svg class={`we-print we-print--seed-${print.id}`} x={print.x} y={print.y}>
+                            <g transform={`rotate(${print.angle}) scale(${print.scale})`}>
+                                <use class="we-print__ink" href={`#we-stamp-${print.id}`} x="-48" y="-48" width="96" height="96" />
+                            </g>
+                        </svg>
+                    ))}
+                </svg>
                 <div class="we-keepsake__overlay" aria-hidden="true">
                     <p class="we-keepsake__eyebrow">May 8 &amp; 9, 2027 · 2 Peter 1:3</p>
                     <h3>The 2027 keepsake is <em>yours to stamp.</em></h3>
@@ -80,32 +329,16 @@ import flyer2027 from "../../../public/images/conference/2027/save-the-date.jpg"
 
             <div class="we-keepsake__bar">
                 <div class="we-keepsake__stamps" role="group" aria-label="Choose a botanical stamp">
-                    <button type="button" class="we-stamp-btn is-active" data-stamp="flower" aria-pressed="true">
-                        <svg viewBox="-105 -105 210 210" aria-hidden="true"><use href="#we-flower" /></svg>
-                        <span>Bloom</span>
-                    </button>
-                    <button type="button" class="we-stamp-btn" data-stamp="butterfly" aria-pressed="false">
-                        <svg viewBox="-100 -90 200 160" aria-hidden="true"><use href="#we-butterfly" /></svg>
-                        <span>Butterfly</span>
-                    </button>
-                    <button type="button" class="we-stamp-btn" data-stamp="word" aria-pressed="false">
-                        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M18 11c-3.5-2.5-8.5-3-12-1.8v16.3c3.5-1.2 8.5-.7 12 1.8m0-16.3c3.5-2.5 8.5-3 12-1.8v16.3c-3.5-1.2-8.5-.7-12 1.8m0-16.3v16.3" />
-                            <path d="M18 4v3M11.5 5.5l1.5 2M24.5 5.5l-1.5 2" />
-                        </svg>
-                        <span>The Word</span>
-                    </button>
-                    <button type="button" class="we-stamp-btn" data-stamp="star" aria-pressed="false">
-                        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
-                            <path d="M18 4l3.6 10.4L32 18l-10.4 3.6L18 32l-3.6-10.4L4 18l10.4-3.6Z" />
-                            <circle cx="18" cy="18" r="2.2" fill="currentColor" />
-                        </svg>
-                        <span>Spark</span>
-                    </button>
+                    {stampChoices.map((stamp, i) => (
+                        <button type="button" class:list={["we-stamp-btn", { "is-active": i === 0 }]} data-stamp={stamp.id} aria-pressed={i === 0 ? "true" : "false"}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><use href={`#we-stamp-${stamp.id}`} width="24" height="24" /></svg>
+                            <span>{stamp.label}</span>
+                        </button>
+                    ))}
                 </div>
 
                 <div class="we-keepsake__controls">
-                    <span class="we-keepsake__count" data-keepsake-count>0 prints</span>
+                    <span class="we-keepsake__count" data-keepsake-count>{seedPrints.length} prints</span>
                     <button type="button" class="we-keepsake__wash" data-keepsake-clear>Wash it out</button>
                 </div>
             </div>
@@ -116,214 +349,129 @@ import flyer2027 from "../../../public/images/conference/2027/save-the-date.jpg"
 <script>
     document.querySelectorAll<HTMLFormElement>("[data-updates-form]").forEach((form) => {
         const input = form.querySelector<HTMLInputElement>("input[type='email']");
+        const honey = form.querySelector<HTMLInputElement>("input[name='website']");
+        const source = form.querySelector<HTMLInputElement>("input[name='source']")?.value || "homepage-finale";
+        const submitBtn = form.querySelector<HTMLButtonElement>("button[type='submit']");
         const status = form.querySelector<HTMLElement>("[data-updates-status]");
-        form.addEventListener("submit", (event) => {
+
+        const setStatus = (text: string, isError: boolean, emailFallback?: string) => {
+            if (!status) return;
+            status.textContent = "";
+            status.classList.add("is-visible");
+            status.classList.toggle("is-error", isError);
+            status.append(document.createTextNode(text));
+            if (emailFallback) {
+                status.append(document.createTextNode(" "));
+                const link = document.createElement("a");
+                const subject = encodeURIComponent("Add me to the Woman Excel 2027 update list");
+                const body = encodeURIComponent(`Please add ${emailFallback} to the Cornerstone Excellent Women & Woman Excel 2027 update list.`);
+                link.href = `mailto:connect@rccgcornerstoneassembly.com?subject=${subject}&body=${body}`;
+                link.textContent = "Email us directly";
+                link.className = "we-status-link";
+                status.append(link);
+            }
+        };
+
+        form.addEventListener("submit", async (event) => {
             event.preventDefault();
             if (!input || !input.checkValidity()) {
                 input?.reportValidity();
                 return;
             }
             const email = input.value.trim();
-            if (status) {
-                status.textContent = `Thanks! We’ve noted ${email} — you can also reach us anytime on the Contact page.`;
-                status.classList.add("is-visible");
+            const originalLabel = submitBtn?.textContent?.trim() || "Notify me";
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Sending…";
             }
-            form.reset();
+
+            try {
+                const res = await fetch("/api/newsletter", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Accept: "application/json" },
+                    body: JSON.stringify({ email, source, website: honey?.value || "" }),
+                });
+                const ct = res.headers.get("content-type") || "";
+                const data = ct.includes("application/json") ? await res.json().catch(() => null) : null;
+                if (res.ok && data?.ok) {
+                    setStatus(data.message || `You’re subscribed with ${email}!`, false);
+                    form.reset();
+                } else {
+                    const msg =
+                        data?.error ||
+                        "Online signups aren’t connected on this preview yet — please send your email directly:";
+                    setStatus(msg, true, email);
+                }
+            } catch {
+                setStatus(
+                    "Couldn’t reach the signup server right now — you can send your email directly:",
+                    true,
+                    email,
+                );
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = originalLabel;
+                }
+            }
         });
     });
 
-    // Zero-idle-loop botanical block stamp canvas
+    // Keepsake card: the prints in the DOM are the only state. Positions are percentages,
+    // so resizing needs no script, and the press-in is a one-shot CSS animation.
     document.querySelectorAll<HTMLElement>("[data-keepsake]").forEach((root) => {
-        const canvas = root.querySelector<HTMLCanvasElement>("[data-keepsake-canvas]");
+        const stage = root.querySelector<SVGSVGElement>("[data-keepsake-stage]");
         const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-stamp]"));
         const clearBtn = root.querySelector<HTMLButtonElement>("[data-keepsake-clear]");
         const countEl = root.querySelector<HTMLElement>("[data-keepsake-count]");
-        if (!canvas) return;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
+        if (!stage) return;
 
-        type StampKind = "flower" | "butterfly" | "word" | "star";
-        interface StampItem { x: number; y: number; kind: StampKind; angle: number; scale: number; }
+        const MAX_PRINTS = 72;
+        const PRINT_SIZE = 96;
+        let activeStamp = "bloom";
 
-        let activeKind: StampKind = "flower";
-        let stamps: StampItem[] = [];
-
-        const drawFlower = (c: CanvasRenderingContext2D) => {
-            c.strokeStyle = "rgba(173, 32, 104, 0.72)";
-            c.fillStyle = "rgba(173, 32, 104, 0.72)";
-            for (let i = 0; i < 12; i++) {
-                c.save();
-                c.rotate((i * Math.PI) / 6);
-                const s = 1 - 0.04 * (i % 3);
-                c.scale(s, s);
-                c.lineWidth = 0.9;
-                c.beginPath();
-                c.moveTo(0, 0);
-                c.bezierCurveTo(-5, -9, -14, -29, -5, -31);
-                c.quadraticCurveTo(-2, -34, 0, -31);
-                c.quadraticCurveTo(7, -34, 8.5, -27);
-                c.quadraticCurveTo(10, -21, 0, 0);
-                c.stroke();
-                c.lineWidth = 0.45;
-                for (let j = -2; j <= 2; j++) {
-                    c.beginPath();
-                    c.moveTo(0, -3);
-                    c.quadraticCurveTo(j * 2.5, -18, j * 1.8, -26);
-                    c.stroke();
-                }
-                c.restore();
-            }
-            for (let i = 0; i < 24; i++) {
-                const r = Math.sqrt(i) * 1.15;
-                c.beginPath();
-                c.arc(r * Math.sin(i * 2.4), r * Math.cos(i * 2.4), 0.75, 0, Math.PI * 2);
-                c.fill();
-            }
+        const svgEl = (tag: string, attrs: Record<string, string | number>) => {
+            const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+            for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, String(value));
+            return el;
         };
 
-        const drawButterfly = (c: CanvasRenderingContext2D) => {
-            for (const dir of [1, -1]) {
-                c.save();
-                c.scale(dir, 1);
-                c.fillStyle = "rgba(79, 40, 94, 0.78)";
-                c.beginPath();
-                c.moveTo(1, 2);
-                c.bezierCurveTo(3, -12, 16, -26, 29, -27);
-                c.quadraticCurveTo(34, -26, 30, -16);
-                c.quadraticCurveTo(28, -5, 19, -2);
-                c.quadraticCurveTo(26, 2, 21, 10);
-                c.quadraticCurveTo(17, 19, 8, 17);
-                c.quadraticCurveTo(2, 14, 1, 2);
-                c.fill();
-
-                c.fillStyle = "rgba(246, 196, 220, 0.82)";
-                c.beginPath();
-                c.ellipse(16, -13, 8, 4.5, -0.45, 0, Math.PI * 2);
-                c.ellipse(13, 6, 5.5, 3.5, 0.45, 0, Math.PI * 2);
-                c.fill();
-
-                c.strokeStyle = "rgba(79, 40, 94, 0.78)";
-                c.lineWidth = 1.1;
-                c.beginPath();
-                c.moveTo(1, -2);
-                c.quadraticCurveTo(3, -13, 10, -18);
-                c.stroke();
-                c.restore();
-            }
-            c.fillStyle = "rgba(79, 40, 94, 0.88)";
-            c.beginPath();
-            c.ellipse(0, 3, 2, 11, 0, 0, Math.PI * 2);
-            c.fill();
+        const updateCount = () => {
+            const total = stage.childElementCount;
+            if (countEl) countEl.textContent = total === 1 ? "1 print" : `${total} prints`;
         };
 
-        const drawWord = (c: CanvasRenderingContext2D) => {
-            c.strokeStyle = "rgba(122, 63, 134, 0.82)";
-            c.lineWidth = 1.6;
-            c.lineCap = "round";
-            c.lineJoin = "round";
-            c.beginPath();
-            c.moveTo(0, -10);
-            c.quadraticCurveTo(-11, -16, -24, -12);
-            c.lineTo(-24, 14);
-            c.quadraticCurveTo(-11, 10, 0, 16);
-            c.quadraticCurveTo(11, 10, 24, 14);
-            c.lineTo(24, -12);
-            c.quadraticCurveTo(11, -16, 0, -10);
-            c.lineTo(0, 16);
-            c.stroke();
-
-            c.strokeStyle = "rgba(215, 55, 130, 0.72)";
-            c.lineWidth = 1.25;
-            for (const [x1, y1, x2, y2] of [[0, -18, 0, -27], [-11, -17, -16, -24], [11, -17, 16, -24]]) {
-                c.beginPath();
-                c.moveTo(x1, y1);
-                c.lineTo(x2, y2);
-                c.stroke();
-            }
-        };
-
-        const drawStar = (c: CanvasRenderingContext2D) => {
-            c.strokeStyle = "rgba(189, 91, 157, 0.82)";
-            c.fillStyle = "rgba(246, 196, 220, 0.55)";
-            c.lineWidth = 1.4;
-            c.beginPath();
-            c.moveTo(0, -26);
-            c.lineTo(7, -7);
-            c.lineTo(26, 0);
-            c.lineTo(7, 7);
-            c.lineTo(0, 26);
-            c.lineTo(-7, 7);
-            c.lineTo(-26, 0);
-            c.lineTo(-7, -7);
-            c.closePath();
-            c.fill();
-            c.stroke();
-
-            c.fillStyle = "rgba(173, 32, 104, 0.82)";
-            c.beginPath();
-            c.arc(0, 0, 3.2, 0, Math.PI * 2);
-            c.fill();
-        };
-
-        const renderAll = () => {
-            const rect = canvas.getBoundingClientRect();
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            const w = Math.max(1, Math.round(rect.width));
-            const h = Math.max(1, Math.round(rect.height));
-            if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-                canvas.width = Math.round(w * dpr);
-                canvas.height = Math.round(h * dpr);
-            }
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.clearRect(0, 0, w, h);
-
-            for (const item of stamps) {
-                ctx.save();
-                ctx.translate(item.x * w, item.y * h);
-                ctx.rotate(item.angle);
-                ctx.scale(item.scale, item.scale);
-                if (item.kind === "flower") drawFlower(ctx);
-                else if (item.kind === "butterfly") drawButterfly(ctx);
-                else if (item.kind === "word") drawWord(ctx);
-                else drawStar(ctx);
-                ctx.restore();
-            }
-
-            if (countEl) {
-                countEl.textContent = stamps.length === 1 ? "1 print" : `${stamps.length} prints`;
-            }
-        };
-
-        // Pre-seed two delicate corner prints so the canvas invites interaction immediately
-        stamps = [
-            { x: 0.11, y: 0.28, kind: "butterfly", angle: -0.32, scale: 0.92 },
-            { x: 0.89, y: 0.74, kind: "flower", angle: 0.24, scale: 1.02 },
-        ];
-
-        const addStampAt = (clientX: number, clientY: number) => {
-            const rect = canvas.getBoundingClientRect();
+        // `click`, not `pointerdown`: a thumb that lands here to scroll the page must not leave a print
+        stage.addEventListener("click", (event) => {
+            const rect = stage.getBoundingClientRect();
             if (!rect.width || !rect.height) return;
-            const x = (clientX - rect.left) / rect.width;
-            const y = (clientY - rect.top) / rect.height;
-            stamps.push({
-                x,
-                y,
-                kind: activeKind,
-                angle: (Math.random() - 0.5) * 0.55,
-                scale: 0.88 + Math.random() * 0.28,
+            const print = svgEl("svg", {
+                class: "we-print",
+                x: `${(((event.clientX - rect.left) / rect.width) * 100).toFixed(2)}%`,
+                y: `${(((event.clientY - rect.top) / rect.height) * 100).toFixed(2)}%`,
             });
-            if (stamps.length > 72) stamps.shift();
-            renderAll();
-        };
-
-        canvas.addEventListener("pointerdown", (e) => {
-            if (e.button !== 0 && e.pointerType === "mouse") return;
-            addStampAt(e.clientX, e.clientY);
+            const angle = (Math.random() - 0.5) * 32;
+            const scale = 0.9 + Math.random() * 0.25;
+            const placed = svgEl("g", { transform: `rotate(${angle.toFixed(1)}) scale(${scale.toFixed(2)})` });
+            placed.append(
+                svgEl("use", {
+                    class: "we-print__ink is-pressing",
+                    href: `#we-stamp-${activeStamp}`,
+                    x: -PRINT_SIZE / 2,
+                    y: -PRINT_SIZE / 2,
+                    width: PRINT_SIZE,
+                    height: PRINT_SIZE,
+                }),
+            );
+            print.append(placed);
+            stage.append(print);
+            if (stage.childElementCount > MAX_PRINTS) stage.firstElementChild?.remove();
+            updateCount();
         });
 
         buttons.forEach((btn) => {
             btn.addEventListener("click", () => {
-                activeKind = (btn.dataset.stamp as StampKind) || "flower";
+                activeStamp = btn.dataset.stamp || "bloom";
                 buttons.forEach((b) => {
                     const active = b === btn;
                     b.classList.toggle("is-active", active);
@@ -333,12 +481,8 @@ import flyer2027 from "../../../public/images/conference/2027/save-the-date.jpg"
         });
 
         clearBtn?.addEventListener("click", () => {
-            stamps = [];
-            renderAll();
+            stage.replaceChildren();
+            updateCount();
         });
-
-        const ro = new ResizeObserver(() => renderAll());
-        ro.observe(canvas);
-        renderAll();
     });
 </script>

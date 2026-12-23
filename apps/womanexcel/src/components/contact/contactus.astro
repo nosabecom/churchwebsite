@@ -47,7 +47,8 @@
             </div>
         </aside>
 
-        <form method="POST" class="we-glass-form" data-animate data-delay="90" data-spotlight>
+        <form method="POST" action="/api/contact" class="we-glass-form" data-contact-form data-animate data-delay="90" data-spotlight>
+            <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true" />
             <fieldset>
                 <legend>What would you like to share?</legend>
                 <div class="we-form-choices">
@@ -100,6 +101,93 @@
             <button type="submit" class="we-btn we-btn--plum we-form-submit" data-magnetic>
                 <span>Send your message</span>
             </button>
+            <p class="we-form-status" data-contact-status role="status" aria-live="polite"></p>
         </form>
     </div>
 </section>
+
+<script>
+    document.querySelectorAll<HTMLFormElement>("[data-contact-form]").forEach((form) => {
+        const status = form.querySelector<HTMLElement>("[data-contact-status]");
+        const submitBtn = form.querySelector<HTMLButtonElement>("button[type='submit']");
+        const submitLabel = submitBtn?.querySelector("span");
+
+        const setStatus = (text: string, isError: boolean, mailtoHref?: string) => {
+            if (!status) return;
+            status.textContent = "";
+            status.classList.add("is-visible");
+            status.classList.toggle("is-error", isError);
+            status.append(document.createTextNode(text));
+            if (mailtoHref) {
+                status.append(document.createTextNode(" "));
+                const link = document.createElement("a");
+                link.href = mailtoHref;
+                link.textContent = "Open in your email app";
+                link.className = "we-status-link";
+                status.append(link);
+            }
+        };
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (!form.reportValidity()) return;
+
+            const fd = new FormData(form);
+            const payload = Object.fromEntries(
+                Array.from(fd.entries()).map(([k, v]) => [k, typeof v === "string" ? v.trim() : ""]),
+            );
+
+            const mailtoSubject = encodeURIComponent(
+                `Cornerstone Excellent Women (${payload.category || "Message"}) — ${payload.fullname || "Website visitor"}`,
+            );
+            const mailtoBody = encodeURIComponent(
+                [
+                    `Name: ${payload.fullname || ""}`,
+                    `Email: ${payload.email || ""}`,
+                    payload.phone ? `Phone: ${payload.phone}` : "",
+                    "",
+                    payload.message || "",
+                ]
+                    .filter(Boolean)
+                    .join("\n"),
+            );
+            const fallbackHref = `mailto:connect@rccgcornerstoneassembly.com?subject=${mailtoSubject}&body=${mailtoBody}`;
+
+            if (submitBtn) submitBtn.disabled = true;
+            if (submitLabel) submitLabel.textContent = "Sending…";
+
+            try {
+                const res = await fetch("/api/contact", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Accept: "application/json" },
+                    body: JSON.stringify(payload),
+                });
+                const ct = res.headers.get("content-type") || "";
+                const data = ct.includes("application/json") ? await res.json().catch(() => null) : null;
+                if (res.ok && data?.ok) {
+                    setStatus(
+                        data.message || "Thank you! Your message has been sent to our ministry team.",
+                        false,
+                    );
+                    form.reset();
+                } else {
+                    setStatus(
+                        data?.error ||
+                            "Online delivery isn’t connected on this preview yet. Send your message directly:",
+                        true,
+                        fallbackHref,
+                    );
+                }
+            } catch {
+                setStatus(
+                    "Couldn’t reach the server right now. Send your message directly:",
+                    true,
+                    fallbackHref,
+                );
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+                if (submitLabel) submitLabel.textContent = "Send your message";
+            }
+        });
+    });
+</script>

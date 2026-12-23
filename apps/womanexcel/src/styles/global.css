@@ -4569,16 +4569,84 @@ h1, h2, h3, blockquote {
     border-bottom: 1px dashed rgb(122 63 134 / 24%);
 }
 
-.we-keepsake__canvas {
+.we-keepsake__stage {
     position: absolute;
     inset: 0;
     z-index: 2;
     width: 100%;
     height: 100%;
     display: block;
+    overflow: hidden;
     cursor: crosshair;
     touch-action: pan-y;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    /* Ink soaks into the card: the headline stays readable under a print */
+    mix-blend-mode: multiply;
 }
+
+.we-keepsake .we-print {
+    overflow: visible;
+    pointer-events: none;
+}
+
+.we-keepsake .we-print__ink.is-pressing {
+    transform-origin: 0 0;
+    animation: we-keepsake-press .42s cubic-bezier(.2, .8, .3, 1) both;
+}
+
+@keyframes we-keepsake-press {
+    0% { opacity: 0; transform: scale(1.2); }
+    45% { opacity: 1; transform: scale(.94); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .we-keepsake .we-print__ink.is-pressing { animation: none; }
+}
+
+/* On a phone the headline fills the card, so the starter prints tuck into the corners */
+@media (max-width: 640px) {
+    .we-print--seed-butterfly .we-print__ink { transform: translate(-4px, -32px) scale(.55); }
+    .we-print--seed-bloom .we-print__ink { transform: translate(4px, 28px) scale(.55); }
+}
+
+/* Stamp inks. <use> copies inherit these, so a button can re-ink a motif. */
+.we-keepsake {
+    --stamp-plum: #4f285e;
+    --stamp-berry: #ad2068;
+    --stamp-orchid: #bd5b9d;
+    --stamp-blush: #f6c4dc;
+    --stamp-gold: #d49a4a;
+    --stamp-linen: #fffaf4;
+}
+
+.we-keepsake .we-stamp-defs { position: absolute; }
+/* No parent selectors below: rules inside a <use> copy cannot see past the symbol. */
+.we-cut-fine { display: var(--stamp-fine, inline); stroke-linecap: round; stroke-linejoin: round; }
+.we-cut-bold { display: var(--stamp-bold, none); stroke-linecap: round; stroke-linejoin: round; }
+
+[class*="we-cut-line-"] { fill: none; stroke-width: 1.35; }
+.we-cut-line-plum { stroke: var(--stamp-plum); }
+.we-cut-line-berry { stroke: var(--stamp-berry); }
+.we-cut-line-orchid { stroke: var(--stamp-orchid); }
+.we-cut-line-gold { stroke: var(--stamp-gold); }
+.we-cut-line-linen { stroke: var(--stamp-linen); stroke-width: .8; }
+.we-cut-hair { stroke-width: .7; }
+.we-cut-ink-plum { fill: var(--stamp-plum); }
+.we-cut-ink-berry { fill: var(--stamp-berry); }
+.we-cut-ink-orchid { fill: var(--stamp-orchid); }
+.we-cut-ink-blush { fill: var(--stamp-blush); }
+.we-cut-ink-gold { fill: var(--stamp-gold); }
+.we-cut-ink-linen { fill: var(--stamp-linen); }
+.we-cut-tint { fill-opacity: .5; }
+
+.we-cut-bold-shape { fill: var(--stamp-fill); stroke: var(--stamp-ink); stroke-width: 6; }
+.we-cut-bold-solid { fill: var(--stamp-ink); }
+.we-cut-bold-cutout { fill: var(--stamp-fill); }
+.we-cut-bold-line { fill: none; stroke: var(--stamp-ink); stroke-width: 5; }
+.we-cut-bold-ray { fill: none; stroke: var(--stamp-gold); stroke-width: 6.5; }
+.we-cut-bold-accent { fill: var(--stamp-gold); }
 
 .we-keepsake__overlay {
     position: absolute;
@@ -4652,10 +4720,14 @@ h1, h2, h3, blockquote {
 }
 
 .we-stamp-btn svg {
-    width: 1.25rem;
-    height: 1.25rem;
-    color: var(--cew-gold);
-    --we-wing: rgb(255 255 255 / 88%);
+    flex: none;
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
+    --stamp-fine: none;
+    --stamp-bold: inline;
+    --stamp-ink: #f6c4dc;
+    --stamp-fill: #bd5b9d;
 }
 
 .we-stamp-btn:hover {
@@ -4670,8 +4742,8 @@ h1, h2, h3, blockquote {
 }
 
 .we-stamp-btn.is-active svg {
-    color: var(--cew-berry);
-    --we-wing: #f6c4dc;
+    --stamp-ink: #ad2068;
+    --stamp-fill: #fffaf4;
 }
 
 .we-keepsake__controls {
@@ -4941,6 +5013,522 @@ h1, h2, h3, blockquote {
     }
 }
 
+/* =========================================================================
+   SITE-WIDE LARGER SCALE ("BIGGER TEXT, BIGGER EVERYTHING") + ASTRA SVGS
+   + AMBIENT RIGHT-SIDE MOTION + HONEST FORM STATUS
+   ========================================================================= */
+
+/* Generous editorial scale across 1920px desktop & crisp mobile legibility */
+.we-hero__main { max-width: 48rem; }
+
+.we-hero__title {
+    font-size: clamp(4.15rem, 9vw, 8.35rem);
+    line-height: .88;
+}
+
+.we-hero__lede {
+    max-width: 40rem;
+    font-size: clamp(1.14rem, 1.52vw, 1.42rem);
+    line-height: 1.62;
+}
+
+.we-btn {
+    padding: 1.05rem 1.9rem;
+    font-size: .92rem;
+}
+
+.we-line-link {
+    font-size: .92rem;
+}
+
+.we-display-h2 {
+    font-size: clamp(3.15rem, 6.2vw, 5.85rem);
+    line-height: .94;
+}
+
+.we-host {
+    grid-template-columns: minmax(0, 32.5rem) minmax(0, 46rem);
+    gap: clamp(2.5rem, 5.5vw, 5.75rem);
+}
+
+.we-host__copy {
+    max-width: 44rem;
+}
+
+.we-host__identity h3 {
+    font-size: clamp(2.25rem, 3.2vw, 3.1rem);
+}
+
+.we-host__role {
+    font-size: .78rem;
+}
+
+.we-host__bio {
+    gap: 1.2rem;
+}
+
+.we-host__bio p {
+    font-size: clamp(1.08rem, 1.24vw, 1.24rem);
+    line-height: 1.76;
+    color: #53465a;
+}
+
+.we-manifesto__text {
+    font-size: clamp(2.3rem, 4.5vw, 4.1rem);
+    line-height: 1.12;
+}
+
+.we-tile__body h3,
+.we-tile--goal h3 {
+    font-size: clamp(2.2rem, 3.4vw, 3.1rem);
+}
+
+.we-tile__body p,
+.we-tile--goal p,
+.we-tile--map p {
+    font-size: clamp(1.02rem, 1.15vw, 1.14rem);
+    line-height: 1.68;
+}
+
+.we-tile--map h3 {
+    font-size: clamp(1.95rem, 2.8vw, 2.55rem);
+}
+
+.we-sanctuary__quote blockquote {
+    font-size: clamp(2.2rem, 4.6vw, 4.2rem);
+}
+
+.we-dark-pillar h3 {
+    font-size: clamp(1.95rem, 2.7vw, 2.5rem);
+}
+
+.we-dark-pillar p {
+    font-size: clamp(1rem, 1.12vw, 1.12rem);
+    line-height: 1.72;
+}
+
+.we-recap__summary {
+    font-size: clamp(1.04rem, 1.18vw, 1.16rem);
+    line-height: 1.72;
+}
+
+.we-gather-glass__copy h3 {
+    font-size: clamp(2.15rem, 3.1vw, 2.9rem);
+}
+
+.we-gather-glass__copy p {
+    font-size: clamp(1rem, 1.14vw, 1.1rem);
+}
+
+.we-year-card__head h3 {
+    font-size: clamp(2.05rem, 3.4vw, 2.95rem);
+}
+
+.we-year-card__head p {
+    font-size: 1rem;
+}
+
+.we-year-row__meta strong {
+    font-size: 1.55rem;
+}
+
+.we-year-row__meta span {
+    font-size: .82rem;
+}
+
+.we-finale__connect > p {
+    max-width: 38rem;
+    font-size: clamp(1.06rem, 1.2vw, 1.18rem);
+}
+
+.we-finale__card h3 {
+    font-size: clamp(2.15rem, 3vw, 2.75rem);
+}
+
+.we-finale__card > p {
+    font-size: 1.02rem;
+}
+
+.we-keepsake__overlay h3 {
+    font-size: clamp(2.25rem, 4.6vw, 3.75rem);
+}
+
+.we-keepsake__hint {
+    font-size: .98rem;
+}
+
+.we-footer__tagline {
+    font-size: 1.04rem;
+}
+
+/* Honest form status & mailto fallback styling */
+.we-finale__status.is-error,
+.we-updates__status.is-error {
+    color: #ffd8e8;
+}
+
+.we-form-status {
+    grid-column: 1 / -1;
+    min-height: 1.35rem;
+    margin: .35rem 0 0;
+    color: var(--cew-violet-deep);
+    font-size: .96rem;
+    font-weight: 600;
+    line-height: 1.55;
+    opacity: 0;
+    transition: opacity .25s ease;
+}
+
+.we-form-status.is-visible {
+    opacity: 1;
+}
+
+.we-form-status.is-error {
+    color: var(--cew-berry);
+}
+
+.we-status-link {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-weight: 700;
+}
+
+/* Expanded Astra fine-line botanical SVG accents dotted across every section */
+.we-botanical--hero-stars {
+    position: absolute;
+    left: clamp(1.25rem, 4vw, 3.5rem);
+    top: clamp(1.4rem, 4vw, 3rem);
+    z-index: 2;
+    width: clamp(6.5rem, 11vw, 11rem);
+    height: auto;
+    aspect-ratio: 157 / 110;
+    color: rgb(246 196 220 / 42%);
+    --we-accent: rgb(255 232 200 / 70%);
+}
+
+.we-botanical--host-sprig {
+    position: absolute;
+    right: -1.5rem;
+    bottom: -2rem;
+    z-index: 0;
+    width: clamp(10rem, 16vw, 16rem);
+    height: auto;
+    aspect-ratio: 164 / 195;
+    color: rgb(173 32 104 / 20%);
+    --we-accent: rgb(189 91 157 / 24%);
+    transform: rotate(-14deg);
+}
+
+.we-botanical--host-petals {
+    position: absolute;
+    right: clamp(1.5rem, 5vw, 5rem);
+    top: clamp(1rem, 3vw, 2.5rem);
+    z-index: 0;
+    width: clamp(8rem, 13vw, 13rem);
+    height: auto;
+    aspect-ratio: 186 / 141;
+    color: rgb(122 63 134 / 22%);
+    --we-accent: rgb(246 196 220 / 48%);
+}
+
+.we-about__shell {
+    position: relative;
+}
+
+.we-about__shell > :not(.we-botanical) {
+    position: relative;
+    z-index: 1;
+}
+
+.we-botanical--about-sprig {
+    position: absolute;
+    left: clamp(-2.5rem, -1.5vw, .5rem);
+    top: 1.5rem;
+    z-index: 0;
+    width: clamp(8.5rem, 13vw, 13.5rem);
+    height: auto;
+    aspect-ratio: 164 / 195;
+    color: rgb(122 63 134 / 24%);
+    --we-accent: rgb(246 196 220 / 48%);
+    transform: rotate(-18deg);
+}
+
+.we-botanical--about-petals {
+    position: absolute;
+    right: clamp(-1rem, 1vw, 1.5rem);
+    top: 2.5rem;
+    z-index: 0;
+    width: clamp(9rem, 14.5vw, 15rem);
+    height: auto;
+    aspect-ratio: 186 / 141;
+    color: rgb(173 32 104 / 28%);
+    --we-accent: rgb(246 196 220 / 54%);
+    transform: rotate(8deg);
+}
+
+.we-botanical--about-butter {
+    position: absolute;
+    right: clamp(1.5rem, 4.5vw, 5rem);
+    top: clamp(9rem, 14vw, 13.5rem);
+    z-index: 0;
+    width: clamp(3.6rem, 5.2vw, 5.2rem);
+    height: auto;
+    aspect-ratio: 102 / 88;
+    color: rgb(89 32 100 / 46%);
+    --we-accent: rgb(246 196 220 / 76%);
+    transform: rotate(-14deg);
+}
+
+.we-botanical--about-lily {
+    position: absolute;
+    left: clamp(-2rem, -1vw, .75rem);
+    bottom: -2rem;
+    z-index: 0;
+    width: clamp(8.5rem, 13vw, 13rem);
+    height: auto;
+    aspect-ratio: 166 / 207;
+    color: rgb(173 32 104 / 22%);
+    --we-accent: rgb(246 196 220 / 44%);
+    transform: rotate(12deg);
+}
+
+.we-tile--map {
+    position: relative;
+    overflow: hidden;
+}
+
+.we-tile--map > :not(.we-botanical) {
+    position: relative;
+    z-index: 1;
+}
+
+.we-botanical--map-arc {
+    position: absolute;
+    left: -1.75rem;
+    bottom: -1.75rem;
+    z-index: 0;
+    width: 9.5rem;
+    height: auto;
+    aspect-ratio: 1;
+    color: rgb(122 63 134 / 22%);
+    --we-accent: rgb(217 233 242 / 55%);
+    transform: rotate(90deg);
+}
+
+/* Dark Plum Proverbs 31:10 & Mission right-side + corner accents */
+.we-botanical--sanctuary-arc {
+    position: absolute;
+    right: clamp(1rem, 3.5vw, 3.5rem);
+    top: clamp(1.25rem, 3vw, 2.75rem);
+    z-index: 0;
+    width: clamp(9rem, 14vw, 14rem);
+    height: auto;
+    aspect-ratio: 1;
+    color: rgb(246 196 220 / 26%);
+    --we-accent: rgb(255 224 176 / 40%);
+    transform: rotate(180deg);
+}
+
+.we-botanical--sanctuary-lily {
+    position: absolute;
+    right: clamp(-1.5rem, 1.5vw, 2rem);
+    top: 34%;
+    z-index: 0;
+    width: clamp(10rem, 16vw, 17rem);
+    height: auto;
+    aspect-ratio: 166 / 207;
+    color: rgb(246 196 220 / 24%);
+    --we-accent: rgb(189 91 157 / 32%);
+    transform: rotate(-14deg);
+}
+
+.we-botanical--sanctuary-stars {
+    position: absolute;
+    right: clamp(3rem, 9vw, 10rem);
+    top: 22%;
+    z-index: 0;
+    width: clamp(7rem, 12vw, 12rem);
+    height: auto;
+    aspect-ratio: 157 / 110;
+    color: rgb(246 196 220 / 38%);
+    --we-accent: rgb(255 226 178 / 65%);
+}
+
+.we-botanical--sanctuary-butter {
+    position: absolute;
+    right: clamp(1.75rem, 5vw, 5.5rem);
+    bottom: clamp(1.5rem, 4vw, 3.5rem);
+    z-index: 0;
+    width: clamp(4.2rem, 6.2vw, 6.2rem);
+    height: auto;
+    aspect-ratio: 102 / 88;
+    color: rgb(246 196 220 / 48%);
+    --we-accent: rgb(189 91 157 / 55%);
+}
+
+/* Conference Recap & Gatherings extra Astra SVGs */
+.we-botanical--recap-petals {
+    position: absolute;
+    right: clamp(2rem, 6vw, 6.5rem);
+    bottom: clamp(1rem, 3vw, 2.5rem);
+    z-index: 0;
+    width: clamp(8.5rem, 13vw, 13.5rem);
+    height: auto;
+    aspect-ratio: 186 / 141;
+    color: rgb(173 32 104 / 24%);
+    --we-accent: rgb(246 196 220 / 50%);
+}
+
+.we-botanical--recap-sprig {
+    position: absolute;
+    left: clamp(1rem, 3vw, 2.5rem);
+    top: clamp(1.2rem, 3vw, 2.5rem);
+    z-index: 0;
+    width: clamp(7.5rem, 11vw, 11rem);
+    height: auto;
+    aspect-ratio: 164 / 195;
+    color: rgb(122 63 134 / 18%);
+    transform: rotate(-22deg);
+}
+
+.we-botanical--gather-lily {
+    position: absolute;
+    right: -2.5rem;
+    bottom: 6rem;
+    z-index: 0;
+    width: clamp(9.5rem, 14.5vw, 15rem);
+    height: auto;
+    aspect-ratio: 166 / 207;
+    color: rgb(173 32 104 / 24%);
+    --we-accent: rgb(246 196 220 / 44%);
+    transform: rotate(15deg);
+}
+
+.we-botanical--gather-petals {
+    position: absolute;
+    left: clamp(1rem, 4vw, 3.5rem);
+    bottom: -1.5rem;
+    z-index: 0;
+    width: clamp(8.5rem, 13vw, 13rem);
+    height: auto;
+    aspect-ratio: 186 / 141;
+    color: rgb(122 63 134 / 24%);
+}
+
+/* Finale & Footer right-side ambient animated SVGs */
+.we-botanical--finale-stars {
+    position: absolute;
+    right: clamp(2rem, 8vw, 9rem);
+    bottom: clamp(1.25rem, 4vw, 3.25rem);
+    z-index: 0;
+    width: clamp(7.5rem, 12vw, 12.5rem);
+    height: auto;
+    aspect-ratio: 157 / 110;
+    color: rgb(246 196 220 / 42%);
+    --we-accent: rgb(255 224 176 / 68%);
+}
+
+.we-botanical--finale-butter-right {
+    position: absolute;
+    right: clamp(1.25rem, 4vw, 3.5rem);
+    top: 44%;
+    z-index: 0;
+    width: clamp(4.2rem, 6vw, 6rem);
+    height: auto;
+    aspect-ratio: 102 / 88;
+    color: rgb(246 196 220 / 56%);
+    --we-accent: rgb(189 91 157 / 52%);
+}
+
+.we-botanical--finale-lily {
+    position: absolute;
+    left: -2.5rem;
+    top: 18%;
+    z-index: 0;
+    width: clamp(9rem, 14vw, 14rem);
+    height: auto;
+    aspect-ratio: 166 / 207;
+    color: rgb(246 196 220 / 16%);
+    transform: rotate(18deg);
+}
+
+.we-botanical--footer-stars {
+    position: absolute;
+    right: clamp(4rem, 14vw, 16rem);
+    top: clamp(1.5rem, 3.5vw, 3rem);
+    z-index: 0;
+    width: clamp(7.5rem, 13vw, 13.5rem);
+    height: auto;
+    aspect-ratio: 157 / 110;
+    color: rgb(246 196 220 / 38%);
+    --we-accent: rgb(255 224 176 / 65%);
+}
+
+.we-botanical--footer-butter-right {
+    position: absolute;
+    right: clamp(1.75rem, 5vw, 5rem);
+    top: clamp(2.5rem, 6vw, 5.5rem);
+    z-index: 0;
+    width: clamp(4.2rem, 6.2vw, 6.2rem);
+    height: auto;
+    aspect-ratio: 102 / 88;
+    color: rgb(246 196 220 / 58%);
+    --we-accent: rgb(189 91 157 / 54%);
+}
+
+.we-botanical--footer-petals {
+    position: absolute;
+    right: clamp(8rem, 22vw, 24rem);
+    bottom: clamp(1rem, 3vw, 2.5rem);
+    z-index: 0;
+    width: clamp(8rem, 13vw, 13rem);
+    height: auto;
+    aspect-ratio: 186 / 141;
+    color: rgb(246 196 220 / 26%);
+    --we-accent: rgb(189 91 157 / 32%);
+}
+
+/* Pure GPU-compositor ambient animations (zero layout/paint thrash) */
+@keyframes we-float-gentle {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(-14deg); }
+    50% { transform: translate3d(6px, -10px, 0) rotate(-6deg); }
+}
+
+@keyframes we-float-flutter {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(8deg) scale(1); }
+    35% { transform: translate3d(-10px, -12px, 0) rotate(-4deg) scale(1.04); }
+    70% { transform: translate3d(8px, -6px, 0) rotate(14deg) scale(.97); }
+}
+
+@keyframes we-float-twinkle {
+    0%, 100% { opacity: .68; transform: translate3d(0, 0, 0) scale(1); }
+    50% { opacity: 1; transform: translate3d(0, -6px, 0) scale(1.05); }
+}
+
+@keyframes we-float-drift {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50% { transform: translate3d(-10px, -8px, 0) rotate(5deg); }
+}
+
+.we-float-gentle { animation: we-float-gentle 7.5s ease-in-out infinite; }
+.we-float-flutter { animation: we-float-flutter 6.4s ease-in-out infinite; }
+.we-float-twinkle { animation: we-float-twinkle 5.2s ease-in-out infinite; }
+.we-float-drift { animation: we-float-drift 9.5s ease-in-out infinite; }
+
+@media (max-width: 900px) {
+    .we-host {
+        grid-template-columns: 1fr;
+    }
+
+    .we-botanical--about-sprig,
+    .we-botanical--about-lily,
+    .we-botanical--sanctuary-lily,
+    .we-botanical--footer-petals {
+        opacity: .55;
+    }
+}
+
 /* Mobile & Touch GPU Fast-Path: keep translucent sea-glass look at locked 120fps */
 @media (max-width: 900px), (hover: none) {
     .we-aura {
@@ -5030,7 +5618,11 @@ h1, h2, h3, blockquote {
 
     .we-join__halo,
     .we-ribbon__track,
-    .we-speakers__track { animation: none; }
+    .we-speakers__track,
+    .we-float-gentle,
+    .we-float-flutter,
+    .we-float-twinkle,
+    .we-float-drift { animation: none; }
 
     [data-animate],
     .we-scrub-word,

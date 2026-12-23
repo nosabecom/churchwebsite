@@ -9,7 +9,12 @@ const manifestoWords =
 ---
 
 <section id="about" class="we-about we-anchor" aria-labelledby="about-heading">
-    <div class="we-shell">
+    <div class="we-shell we-about__shell">
+        <svg class="we-botanical we-botanical--about-sprig" aria-hidden="true"><use href="#we-sprig" /></svg>
+        <svg class="we-botanical we-botanical--about-petals" aria-hidden="true"><use href="#we-petal-drift" /></svg>
+        <svg class="we-botanical we-botanical--about-butter" aria-hidden="true"><use href="#we-butterfly-mini" /></svg>
+        <svg class="we-botanical we-botanical--about-lily" aria-hidden="true"><use href="#we-lily" /></svg>
+
         <div class="we-manifesto" data-scroll-words>
             <h2 id="about-heading" class="we-manifesto__text">
                 {manifestoWords.map((word) => (
@@ -121,6 +126,7 @@ const manifestoWords =
 
             <!-- Tile 4: Saskatoon Home & Live Map -->
             <article class="we-tile we-tile--map" data-animate data-delay="160" data-spotlight>
+                <svg class="we-botanical we-botanical--map-arc" aria-hidden="true"><use href="#we-wreath-arc" /></svg>
                 <div class="we-map-copy">
                     <h3>70-3904 Millar Avenue</h3>
                     <p>RCCG Cornerstone Assembly · North Saskatoon, Saskatchewan.</p>
