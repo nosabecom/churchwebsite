@@ -1,7 +1,14 @@
 import type { ImageMetadata } from "astro";
+import ChoirFellowship from "../../assets/community/choir-fellowship.jpg";
+import ChoirLatest from "../../assets/community/choir-latest.jpg";
+import ChoirRobes from "../../assets/community/choir-robes.jpg";
+import CommunityFamily from "../../assets/community/community-family.jpg";
+import CommunityFoyer from "../../assets/community/community-foyer.jpg";
+import CommunityOutdoors from "../../assets/community/community-outdoors.jpg";
 import HeroWorship from "../../assets/community/hero-worship.jpg";
 import MinistryFamily from "../../assets/community/ministry-family.jpg";
 import MinistryMen from "../../assets/community/ministry-men.jpg";
+import MinistryMenWorship from "../../assets/community/ministry-men-worship.jpg";
 import MinistryWomen from "../../assets/community/ministry-women.jpg";
 import MinistryYouth from "../../assets/community/ministry-youth.jpg";
 import PrayerMoment from "../../assets/community/prayer-moment.jpg";
@@ -9,10 +16,21 @@ import SundayPraise from "../../assets/community/sunday-praise.jpg";
 
 export type OrgTone = "pine" | "sapphire" | "umber" | "burgundy";
 
+export interface OrgGalleryItem {
+    image: ImageMetadata;
+    alt: string;
+    caption: string;
+    position?: string;
+}
+
 export interface OrgVisual {
     image: ImageMetadata;
     alt: string;
     position: string;
+    detailImage?: ImageMetadata;
+    detailAlt?: string;
+    detailPosition?: string;
+    gallery?: OrgGalleryItem[];
     tone: OrgTone;
     eyebrow: string;
     ctaLabel: string;
@@ -35,8 +53,25 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
     // Ministries
     men: {
         image: MinistryMen,
-        alt: "Men of Cornerstone Assembly lifting hands in passionate Sunday worship",
-        position: "52% 24%",
+        alt: "Men's Ministry brothers of RCCG Cornerstone Assembly gathered smiling together on stage in Saskatoon",
+        position: "50% 34%",
+        detailImage: MinistryMenWorship,
+        detailAlt: "Men's Ministry brothers leading praise and worship together on stage at RCCG Cornerstone Assembly",
+        detailPosition: "50% 38%",
+        gallery: [
+            {
+                image: MinistryMen,
+                alt: "Men's Ministry brothers gathered together at RCCG Cornerstone Assembly in Saskatoon",
+                caption: "Brotherhood and fellowship — Cornerstone Men's Ministry",
+                position: "50% 34%",
+            },
+            {
+                image: MinistryMenWorship,
+                alt: "Men's Ministry brothers singing and ministering together on stage",
+                caption: "Lifting voices together in Sunday praise",
+                position: "50% 38%",
+            },
+        ],
         tone: "sapphire",
         eyebrow: "Men of Purpose",
         ctaLabel: "Explore Men’s Ministry",
@@ -50,9 +85,32 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
         ctaLabel: "Explore Women’s Ministry",
     },
     children: {
-        image: MinistryFamily,
-        alt: "Families and church members engaged together during Sunday service at Cornerstone Assembly",
-        position: "54% 40%",
+        image: CommunityFoyer,
+        alt: "Cornerstone Assembly families and children smiling together in warm fellowship in the church foyer",
+        position: "52% 40%",
+        detailImage: CommunityFamily,
+        detailAlt: "A smiling young Cornerstone Assembly family holding their toddler outdoors in Saskatoon",
+        detailPosition: "50% 24%",
+        gallery: [
+            {
+                image: CommunityFoyer,
+                alt: "Cornerstone Assembly parents and children smiling together after Sunday service",
+                caption: "Warm Sunday fellowship for every generation",
+                position: "52% 40%",
+            },
+            {
+                image: CommunityFamily,
+                alt: "Young Cornerstone Assembly family smiling outdoors together",
+                caption: "Growing together as families in Saskatoon",
+                position: "50% 24%",
+            },
+            {
+                image: CommunityOutdoors,
+                alt: "Church families and children gathered smiling outside RCCG Cornerstone Assembly",
+                caption: "Sunny Sunday moments outside Millar Avenue",
+                position: "50% 36%",
+            },
+        ],
         tone: "burgundy",
         eyebrow: "Cornerstone Kids",
         ctaLabel: "Explore Children’s Ministry",
@@ -68,9 +126,32 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
 
     // Service Units
     choir: {
-        image: MinistryYouth,
-        alt: "Worship musicians and singers leading praise at RCCG Cornerstone Assembly",
-        position: "64% 20%",
+        image: ChoirLatest,
+        alt: "RCCG Cornerstone Assembly Choir smiling together in matching patterned jackets on stage in Saskatoon",
+        position: "50% 28%",
+        detailImage: ChoirRobes,
+        detailAlt: "Cornerstone Assembly Choir gathered on stage in matching green and crimson choir attire",
+        detailPosition: "50% 26%",
+        gallery: [
+            {
+                image: ChoirLatest,
+                alt: "RCCG Cornerstone Assembly Choir in matching jackets and berets on stage",
+                caption: "The Cornerstone Assembly Choir — Saskatoon",
+                position: "50% 28%",
+            },
+            {
+                image: ChoirRobes,
+                alt: "Cornerstone Assembly Choir members standing together in striped choir attire",
+                caption: "Sunday ministration in unity and praise",
+                position: "50% 26%",
+            },
+            {
+                image: ChoirFellowship,
+                alt: "Cornerstone Assembly Choir team smiling together on the church stage",
+                caption: "Serving and growing together as a worship family",
+                position: "50% 26%",
+            },
+        ],
         tone: "umber",
         eyebrow: "Worship & Music",
         ctaLabel: "Explore Choir",
@@ -92,9 +173,9 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
         ctaLabel: "Explore Bible Study",
     },
     evangelism: {
-        image: HeroWorship,
-        alt: "Joyful congregation gathered in praise at RCCG Cornerstone Assembly in Saskatoon",
-        position: "50% 34%",
+        image: CommunityOutdoors,
+        alt: "Cornerstone Assembly church family smiling together outdoors outside our Saskatoon church home",
+        position: "50% 36%",
         tone: "burgundy",
         eyebrow: "Outreach & City Care",
         ctaLabel: "Explore Evangelism",
@@ -108,9 +189,12 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
         ctaLabel: "Explore Multimedia",
     },
     "ushering-sanctuary-keepers": {
-        image: MinistryFamily,
-        alt: "Warm welcoming congregation inside the sanctuary at RCCG Cornerstone Assembly",
-        position: "52% 40%",
+        image: CommunityFoyer,
+        alt: "Smiling church members welcoming families in the sunlit foyer at RCCG Cornerstone Assembly",
+        position: "50% 36%",
+        detailImage: MinistryFamily,
+        detailAlt: "Warm welcoming congregation inside the sanctuary at RCCG Cornerstone Assembly",
+        detailPosition: "52% 40%",
         tone: "pine",
         eyebrow: "Hospitality & Sanctuary",
         ctaLabel: "Explore Ushering",

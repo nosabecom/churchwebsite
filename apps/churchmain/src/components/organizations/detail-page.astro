@@ -150,11 +150,11 @@ const siblings = (isMinistry ? ministries : serviceUnits)
 
         <figure class="cs-detail-photo" data-animate data-delay="80">
             <Image
-                src={visual.image}
-                alt={visual.alt}
+                src={visual.detailImage ?? visual.image}
+                alt={visual.detailAlt ?? visual.alt}
                 widths={[540, 900, 1280]}
                 sizes="(min-width: 1024px) 46vw, 100vw"
-                style={`object-position:${visual.position};`}
+                style={`object-position:${visual.detailPosition ?? visual.position};`}
             />
             <figcaption>
                 <span>{visual.eyebrow}</span>
@@ -164,7 +164,7 @@ const siblings = (isMinistry ? ministries : serviceUnits)
     </div>
 </section>
 
-{organization.pictures.length > 0 && (
+{(organization.pictures.length > 0 || (visual.gallery && visual.gallery.length > 0)) && (
     <section class="cs-page-band" aria-labelledby="organization-pictures-heading">
         <div class="cs-shell">
             <div class="flex flex-wrap items-end justify-between gap-4" data-animate>
@@ -179,7 +179,24 @@ const siblings = (isMinistry ? ministries : serviceUnits)
                 </p>
             </div>
 
-            <ul class="cs-three-col mt-8 m-0 list-none p-0">
+            <ul class={`${(visual.gallery?.length ?? organization.pictures.length) === 2 ? "cs-two-col" : "cs-three-col"} mt-8 m-0 list-none p-0`}>
+                {visual.gallery?.map((item) => (
+                    <li data-animate>
+                        <figure class="m-0 overflow-hidden rounded-3xl border border-black/10 bg-white">
+                            <Image
+                                class="aspect-4/3 w-full object-cover"
+                                src={item.image}
+                                alt={item.alt}
+                                widths={[480, 900]}
+                                sizes="(min-width: 1024px) 32vw, 100vw"
+                                style={`object-position:${item.position ?? "50% 30%"};`}
+                            />
+                            <figcaption class="px-5 py-4 text-sm" style="color:var(--ink-muted);">
+                                {item.caption}
+                            </figcaption>
+                        </figure>
+                    </li>
+                ))}
                 {organization.pictures.map((picture) => (
                     <li data-animate>
                         <figure class="m-0 overflow-hidden rounded-3xl border border-black/10 bg-white">

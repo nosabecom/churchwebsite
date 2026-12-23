@@ -2509,14 +2509,6 @@ body.motion-paused .cs-scrub-word {
     transition: transform 700ms var(--ease-expo);
 }
 
-.cs-acc-panel--sapphire .cs-acc-panel__bg {
-    object-position: 32% 28%;
-}
-
-.cs-acc-panel--burgundy .cs-acc-panel__bg {
-    object-position: 82% 46%;
-}
-
 .cs-acc-panel.is-expanded .cs-acc-panel__bg {
     transform: scale(1.05);
 }
