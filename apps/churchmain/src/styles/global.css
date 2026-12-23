@@ -197,8 +197,10 @@ body.modal-open {
     overflow: hidden;
 }
 
-/* Keep the scrollbar's space while a modal is open so the page does not shift */
-html:has(body.modal-open) {
+/* html sets its own overflow, so the body lock alone never reaches the viewport */
+html:has(body.modal-open),
+html:has(body.nav-open) {
+    overflow: hidden;
     scrollbar-gutter: stable;
 }
 
@@ -227,6 +229,8 @@ button {
     .cs-page-hero,
     .cs-pastors,
     .cs-cinema,
+    .cs-page-band--dark,
+    .cs-sermon-card__visual,
     .cs-acc-panel,
     .cs-unit-card,
     .cs-tile--sunday,
@@ -428,41 +432,6 @@ button {
     align-items: center;
     justify-self: end;
     gap: 0.6rem;
-}
-
-.cs-motion-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    min-height: 2.35rem;
-    padding: 0.38rem 0.8rem;
-    border-radius: 999px;
-    border: 1px solid rgb(255 255 255 / 22%);
-    background: rgb(255 255 255 / 7%);
-    color: inherit;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    transition: background-color 180ms var(--ease-expo), border-color 180ms var(--ease-expo);
-}
-
-.cs-header--solid .cs-motion-btn {
-    border-color: var(--border-light);
-    background: var(--stone-soft);
-}
-
-.cs-motion-btn[hidden] {
-    display: none;
-}
-
-.cs-motion-btn__dot {
-    width: 0.45rem;
-    height: 0.45rem;
-    border-radius: 50%;
-    background: var(--amber-glow);
-}
-
-body.motion-paused .cs-motion-btn__dot {
-    background: #8b9a94;
 }
 
 .cs-nav__give {
@@ -996,6 +965,16 @@ body.motion-paused .cs-motion-btn__dot {
     color: var(--ink);
 }
 
+/* Drawn inside the button because the scrolling track clips anything outside it */
+.cs-seg-btn:focus-visible {
+    outline-offset: -2px;
+}
+
+/* The active pill is the same colour family as the ring, so use its text colour */
+.cs-seg-btn.is-active:focus-visible {
+    outline-color: currentColor;
+}
+
 .cs-seg-btn.is-active {
     color: var(--white);
 }
@@ -1436,10 +1415,6 @@ body.motion-paused .cs-motion-btn__dot {
     color: var(--ink);
     opacity: var(--word-opacity, 0.2);
     will-change: opacity;
-}
-
-body.motion-paused .cs-scrub-word {
-    opacity: 1 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4100,9 +4075,10 @@ body.motion-paused .cs-scrub-word {
     display: flex;
     gap: 1.5rem;
     overflow-x: auto;
-    padding-bottom: 1.25rem;
-    margin: 0;
-    padding-left: 0;
+    /* Room for the focus ring; scroll-padding keeps snapping from hiding its left edge */
+    padding: 0.5rem 0.5rem 1.25rem;
+    margin: -0.5rem -0.5rem 0;
+    scroll-padding-inline: 0.5rem;
     list-style: none;
     scroll-snap-type: x mandatory;
 }
@@ -4410,13 +4386,6 @@ html.cs-anim-ready [data-animate].is-visible {
     .cs-pray-counter {
         background: rgb(8 19 16 / 84%);
     }
-}
-
-body.motion-paused *,
-body.motion-paused *::before,
-body.motion-paused *::after {
-    animation: none !important;
-    transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -338,7 +338,7 @@ const ministryLinks = [
             const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
             const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
             const mobileViewport = window.matchMedia("(max-width: 48rem)");
-            const isPaused = () => reducedMotion.matches || document.body.classList.contains("motion-paused");
+            const isPaused = () => reducedMotion.matches;
             const canvasDpr = () => Math.min(window.devicePixelRatio || 1, finePointer.matches ? 2 : 1.5);
 
             const createListItems = (lines: string[]) =>

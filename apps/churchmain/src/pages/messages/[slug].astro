@@ -168,15 +168,19 @@ const transcriptTimes = ["00:00", "08:42", "21:15", "34:08"];
             iframe.className = "absolute inset-0 z-[5] h-full w-full border-0 bg-black";
             stage.querySelectorAll<HTMLElement>(":scope > *").forEach((child) => { child.style.display = "none"; });
             stage.append(iframe);
+            // The play button is now hidden, so keep keyboard focus on the video.
+            iframe.focus();
         });
 
         const toast = document.querySelector<HTMLElement>("[data-message-toast]");
+        let toastTimer: number | undefined;
         const showToast = (text: string) => {
             if (!toast) return;
             // Unhide first so screen readers announce the text change.
             toast.hidden = false;
             toast.textContent = text;
-            window.setTimeout(() => { toast.hidden = true; }, 2200);
+            window.clearTimeout(toastTimer);
+            toastTimer = window.setTimeout(() => { toast.hidden = true; }, 2200);
         };
 
         document.querySelector<HTMLButtonElement>("[data-message-share]")?.addEventListener("click", async () => {

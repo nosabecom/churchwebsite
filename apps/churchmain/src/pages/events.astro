@@ -12,7 +12,7 @@ import {
     publishedMonthCount,
     type ChurchEvent,
 } from "../data/events";
-import { icsDataAttributes, isChurchVenue } from "../lib/ics";
+import { icsDataAttributes, isChurchVenue, isTimeUnconfirmed } from "../lib/ics";
 
 const monthFormatter = new Intl.DateTimeFormat("en-CA", {
     month: "long",
@@ -38,6 +38,10 @@ const addMonths = (date: Date, amount: number) =>
 
 const eventTimeRange = (event: ChurchEvent) =>
     event.timeLabel ?? `${formatEventTime(event.startTime)}–${formatEventTime(event.endTime)}`;
+
+// Unconfirmed and multi-day events only have placeholder clock times, so expose the date alone.
+const eventDateTime = (event: ChurchEvent) =>
+    isTimeUnconfirmed(event) || event.endDate ? event.date : `${event.date}T${event.startTime}:00-06:00`;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_REPEATED_DAYS = 10;
@@ -357,7 +361,7 @@ const annualProgram = annualProgram2027.map((month) => ({
                                     <div>
                                         <dt>Time</dt>
                                         <dd>
-                                            <time datetime={`${event.date}T${event.startTime}:00-06:00`}>
+                                            <time datetime={eventDateTime(event)}>
                                                 {eventTimeRange(event)}
                                             </time>
                                         </dd>
@@ -435,7 +439,7 @@ const annualProgram = annualProgram2027.map((month) => ({
                                     </div>
                                     <p class="event-list-row__meta">
                                         <span class="event-list-row__mobile-label">Time</span>
-                                        <time datetime={`${event.date}T${event.startTime}:00-06:00`}>
+                                        <time datetime={eventDateTime(event)}>
                                             {eventTimeRange(event)}
                                         </time>
                                     </p>
@@ -1392,7 +1396,7 @@ const annualProgram = annualProgram2027.map((month) => ({
             return true;
         };
 
-        const applyFilters = () => {
+        const applyFilters = (monthChanged = false) => {
             calendar.querySelectorAll<HTMLElement>("[data-event-filter-item]").forEach((item) => {
                 item.hidden = !matchesFilters(item);
             });
@@ -1418,7 +1422,8 @@ const annualProgram = annualProgram2027.map((month) => ({
             if (emptyState) emptyState.hidden = visibleRows !== 0;
 
             monthPanels.forEach(renderSelection);
-            if (status) status.textContent = `${visibleRows} matching ${visibleRows === 1 ? "event" : "events"}.`;
+            const monthNotice = monthChanged ? `${monthLabel?.textContent} shown. ` : "";
+            if (status) status.textContent = `${monthNotice}${visibleRows} matching ${visibleRows === 1 ? "event" : "events"}.`;
         };
 
         viewButtons.forEach((button) => button.addEventListener("click", () => {
@@ -1426,14 +1431,14 @@ const annualProgram = annualProgram2027.map((month) => ({
         }));
         previousMonth?.addEventListener("click", () => {
             showMonth(currentMonthIndex - 1);
-            applyFilters();
+            applyFilters(true);
         });
         nextMonth?.addEventListener("click", () => {
             showMonth(currentMonthIndex + 1);
-            applyFilters();
+            applyFilters(true);
         });
-        search?.addEventListener("input", applyFilters);
-        category?.addEventListener("change", applyFilters);
+        search?.addEventListener("input", () => applyFilters());
+        category?.addEventListener("change", () => applyFilters());
         calendar.querySelectorAll<HTMLButtonElement>("[data-calendar-date]").forEach((button) => {
             button.addEventListener("click", () => {
                 const monthPanel = button.closest<HTMLElement>("[data-month-panel]");
@@ -1468,7 +1473,7 @@ const annualProgram = annualProgram2027.map((month) => ({
             selections.delete(monthPanels[currentMonthIndex]);
             const requestedEvent = url.searchParams.get("event");
             const found = requestedEvent !== null && selectEvent(requestedEvent);
-            applyFilters();
+            applyFilters(true);
             return found ? requestedEvent : undefined;
         };
 
