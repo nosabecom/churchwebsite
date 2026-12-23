@@ -44,7 +44,7 @@ BreezeChMS handles official Canadian charitable tax receipt issuance (donor lega
 
 ### Recurring Gifts & Tax Statements
 
-The public `/give/online` page has no donor sign-in or statement download. To update or cancel a recurring gift or request a tax statement, donors use the management link in their Breeze gift receipt email or contact the church team (`/contact` or `connect@rccgcornerstonesk.ca`).
+The public `/give/online` page has no donor sign-in or statement download. To cancel a recurring gift, donors use the link in their Breeze gift receipt email. For recurring changes or a tax statement, they contact the church team (`/contact` or `connect@rccgcornerstonesk.ca`).
 
 ---
 
@@ -56,6 +56,7 @@ When Cornerstone is ready to move online card/bank processing directly to **Stri
    - Keep all pages statically pre-rendered (`output: "static"`).
    - Add server endpoints (`export const prerender = false`):
      - `POST /api/give/checkout` — validates CAD amount, frequency (`one_time`, `weekly`, `biweekly`, `monthly`), fund selection, optional processing-fee coverage gross-up, and memo, then creates a hosted **Stripe Checkout Session** (`currency: "cad"`, `billing_address_collection: "required"`). Set `customer_creation: "always"` **only** for one-time gifts (`mode: "payment"`). Stripe rejects it in `mode: "subscription"`, where Checkout always creates a Customer anyway.
+       - **Bank debits:** Stripe Checkout supports Canadian ACSS Debit in `payment` and `setup` modes only, so hosted Checkout bank debits apply to one-time gifts. Recurring ACSS Debit would require a `setup`-mode session to save the bank account, plus a Subscription created by our server.
      - `POST /api/give/webhook` — verifies `Stripe-Signature` on the raw request body and handles:
        - `checkout.session.completed` — one-time gifts (`mode === "payment"`), synced **only** when `session.payment_status === "paid"`. Canadian ACSS Debit settles days later, so this event can arrive while the gift is still unpaid.
        - `checkout.session.async_payment_succeeded` — sync the delayed one-time gift now that it has settled.
@@ -74,5 +75,7 @@ When Cornerstone is ready to move online card/bank processing directly to **Stri
    - BreezeChMS continues issuing one consolidated annual CRA charitable donation receipt per donor across Stripe, Interac e-Transfer, Text-to-Give, and In-Person giving.
 3. **Donor Self-Service Portal:**
    - Link donors to Stripe’s built-in hosted Customer Portal login page (`billing.stripe.com/p/login/...`) for managing recurring schedules and payment methods with email OTP verification.
+   - **Limitation:** this no-code email login opens only the most recently created Customer that matches the email and has an active subscription. If a returning donor sets up separate recurring gifts without reusing their existing Customer record, the older recurring gifts become unreachable through self-service.
+   - Phase 2 should either reuse a verified Stripe Customer ID for returning donors, or document the single-active-Customer limitation and have staff look up and consolidate a donor’s recurring gifts in Stripe on request.
 4. **Stripe Nonprofit Setup Prerequisites:**
    - Register Stripe Canada (CAD) under RCCG Cornerstone Assembly’s legal charity details, apply via Stripe Nonprofit Support with the CRA charity registration number (`######### RR 0001`), and verify the full Checkout + Breeze webhook flow in Stripe Test Mode on Vercel Preview before switching Production to Live Mode.
