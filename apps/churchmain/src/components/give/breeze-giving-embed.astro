@@ -1,0 +1,88 @@
+---
+import ArrowIcon from "../arrow-icon.astro";
+import { CHURCH_LINKS } from "../../data/church-links";
+
+const RESERVED_SUBDOMAINS = ["www", "app"];
+
+// Returns the canonical portal URL for a valid override, or undefined when it can't be trusted.
+const resolvePortalUrl = (value: string): string | undefined => {
+    let parsed: URL;
+    try {
+        parsed = new URL(value);
+    } catch {
+        return undefined;
+    }
+
+    if (parsed.protocol !== "https:") return undefined;
+    if (parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash) return undefined;
+    if (!/^\/give\/online\/?$/.test(parsed.pathname)) return undefined;
+
+    const subdomainMatch = /^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.breezechms\.com$/i.exec(parsed.hostname);
+    if (!subdomainMatch) return undefined;
+
+    const subdomain = subdomainMatch[1].toLowerCase();
+    if (RESERVED_SUBDOMAINS.includes(subdomain)) return undefined;
+
+    return `https://${subdomain}.breezechms.com/give/online`;
+};
+
+const configuredUrl = import.meta.env.PUBLIC_BREEZE_GIVING_URL?.trim();
+const overrideUrl = configuredUrl ? resolvePortalUrl(configuredUrl) : undefined;
+
+if (configuredUrl && !overrideUrl) {
+    console.warn(
+        `[give] Ignoring invalid PUBLIC_BREEZE_GIVING_URL; using the default ${CHURCH_LINKS.giving.breezeOnlineUrl}.`,
+    );
+}
+
+const portalUrl = overrideUrl ?? CHURCH_LINKS.giving.breezeOnlineUrl;
+const embedUrl = `${portalUrl}?iframe=true&background_color=ffffff&text_color=0f1f1a&donate_button_background_color=16376b&donate_button_text_color=ffffff`;
+---
+
+<article class="give-option give-option--breeze" aria-labelledby="online-give-heading">
+    <div class="give-breeze__header">
+        <div>
+            <span class="detail-label">Online giving · BreezeChMS</span>
+            <h2 id="online-give-heading">Give online securely</h2>
+        </div>
+        <a
+            class="cs-inline-arrow"
+            href={portalUrl}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Open in new tab: Breeze online giving portal"
+        >
+            <span>Open in new tab</span>
+            <ArrowIcon />
+        </a>
+    </div>
+
+    <p class="give-breeze__intro">
+        Give a one-time or recurring tithe, offering, or designated gift directly through RCCG Cornerstone Assembly’s
+        official BreezeChMS portal. Gifts are logged automatically for your annual Canadian CRA charitable tax receipt.
+    </p>
+
+    <div class="give-breeze__frame">
+        <iframe
+            class="give-breeze__iframe"
+            src={embedUrl}
+            title="RCCG Cornerstone Assembly online giving form"
+            loading="eager"
+        >
+            Online giving form — open directly at {portalUrl}.
+        </iframe>
+    </div>
+
+    <div class="give-breeze__footer">
+        <p>
+            <strong>Form not loading?</strong> Strict privacy or cookie settings can block the embedded form.{" "}
+            <a href={portalUrl} target="_blank" rel="noreferrer">Open the Breeze giving portal</a> to give there directly.
+        </p>
+        <p>
+            <strong>Tax receipts &amp; recurring gifts:</strong> Official Canadian CRA charitable donation receipts are
+            issued through BreezeChMS. To cancel a recurring gift, use the link in your Breeze gift receipt email. For
+            recurring changes or a tax statement,{" "}
+            <a href="/contact">contact the church team</a>.
+        </p>
+    </div>
+</article>
