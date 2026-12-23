@@ -1,6 +1,12 @@
 export function getSafeNewsletterHref(href: unknown): string | undefined;
 export function isExternalNewsletterHref(href: string): boolean;
 
+/**
+ * Removes quotation marks that wrap a whole quote, so templates can add their own.
+ * Inner quotes and apostrophes stay. Returns "" when no words are left.
+ */
+export function stripOuterQuoteMarks(text: string): string;
+
 export function memoizePromise<T>(loader: () => Promise<T>): () => Promise<T>;
 export function enforceSanityProductionConfig(options: {
   deployment?: string;

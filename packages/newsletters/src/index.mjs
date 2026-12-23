@@ -8,6 +8,57 @@ export function isExternalNewsletterHref(href) {
   return /^https?:\/\//i.test(href);
 }
 
+const doubleQuoteMarks = "\"“”„‟";
+const singleQuoteMarks = "'‘’‚‛";
+const leadingContraction = /^['‘’](?:tis|twas|twere|til|cause|em)\b/i;
+
+/** True when the first and last marks pair with each other, unlike in `“Ask” and “receive”`. */
+function isWrappedInQuoteMarks(text, marks) {
+  if (text.length < 2 || !marks.includes(text[0]) || !marks.includes(text.at(-1))) {
+    return false;
+  }
+
+  let depth = 1;
+  for (let index = 1; index < text.length - 1; index += 1) {
+    const mark = text[index];
+    if (!marks.includes(mark)) continue;
+    const previous = text[index - 1];
+    const next = text[index + 1];
+    // A mark between two letters is an apostrophe, as in "God's".
+    if (/\p{L}/u.test(previous) && /\p{L}/u.test(next)) continue;
+
+    const opens =
+      "“„‟‘‚‛".includes(mark) ||
+      ("\"'".includes(mark) && /[\s([{"'“‘–—-]/.test(previous) && /\S/.test(next));
+    if (!opens) {
+      depth = Math.max(0, depth - 1);
+    } else if (depth === 0) {
+      // The first mark already closed, so this is a separate quote.
+      return false;
+    } else {
+      depth += 1;
+    }
+  }
+  return true;
+}
+
+export function stripOuterQuoteMarks(text) {
+  let result = text.trim();
+  while (
+    isWrappedInQuoteMarks(result, doubleQuoteMarks) ||
+    (isWrappedInQuoteMarks(result, singleQuoteMarks) &&
+      !leadingContraction.test(result))
+  ) {
+    result = result.slice(1, -1).trim();
+  }
+
+  // A lone double mark at either end lost its partner, so it is not a real quote.
+  if ([...result].filter((char) => doubleQuoteMarks.includes(char)).length === 1) {
+    result = result.replace(/^["“”„‟]|["“”„‟]$/g, "").trim();
+  }
+  return /[\p{L}\p{N}]/u.test(result) ? result : "";
+}
+
 export function memoizePromise(loader) {
   let promise;
   return () => {

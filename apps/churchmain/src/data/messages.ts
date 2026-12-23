@@ -1,4 +1,4 @@
-import { memoizePromise } from "@churchwebsite/newsletters";
+import { memoizePromise, stripOuterQuoteMarks } from "@churchwebsite/newsletters";
 import { defineQuery } from "groq";
 
 import { CHURCH_MAIN_SITE, getChurchMainSanityClient } from "./sanity";
@@ -155,14 +155,19 @@ function formatDisplayName(
   return [honorific?.trim(), name?.trim()].filter(Boolean).join(" ");
 }
 
-function normalizeSanitySermon(sermon: SanitySermon): Message | undefined {
+export function normalizeSanitySermon(
+  sermon: SanitySermon,
+): Message | undefined {
+  // The page templates add their own quotation marks.
+  const quote = stripOuterQuoteMarks(sermon.quote ?? "");
+
   if (
     !sermon.slug ||
     !sermon.title ||
     !sermon.publishedAt ||
     !sermon.youtubeId ||
     !sermon.summary ||
-    !sermon.quote ||
+    !quote ||
     !sermon.transcriptSegments?.length
   ) {
     console.warn(
@@ -274,7 +279,7 @@ function normalizeSanitySermon(sermon: SanitySermon): Message | undefined {
     youtubeId: sermon.youtubeId,
     sermonStartSeconds: Math.max(0, Math.floor(sermon.sermonStartSeconds ?? 0)),
     summary: sermon.summary,
-    quote: sermon.quote,
+    quote,
     transcript: transcriptSegments.map((segment) => segment.text),
     transcriptSegments,
     keyScriptures,

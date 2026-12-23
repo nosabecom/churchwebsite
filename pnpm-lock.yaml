@@ -400,6 +400,9 @@ importers:
 
   packages/sermon-pipeline:
     dependencies:
+      '@churchwebsite/newsletters':
+        specifier: workspace:*
+        version: link:../newsletters
       '@sanity/client':
         specifier: 'catalog:'
         version: 8.18.0

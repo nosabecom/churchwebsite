@@ -1696,6 +1696,33 @@ test("pull quotes match whole words and empty summaries never become key points"
   assert.deepEqual(extracted.keyPoints, ["the flesh is unable to help us"]);
 });
 
+test("pull quotes are stored without outer quotation marks", async () => {
+  const transcript = "There is no harvest without sowing. He told them, \"Go and sow.\" So they went out.";
+  const extractQuote = async (quote: string) => {
+    const extracted = await extractGroundedSermonContent({
+      video: sampleVideo,
+      sermonCues: [{ startSeconds: 0, endSeconds: 20, text: transcript }],
+      sermonStartSeconds: 0,
+      seriesCatalog: [],
+      llm: { name: "stub", generateJson: async <T>() => ({ summary: "Sow first.", quote }) as T },
+    });
+    assert.deepEqual(extracted.warnings, []);
+    return extracted.quote;
+  };
+
+  for (const wrapped of [
+    "“There is no harvest without sowing.”",
+    "““There is no harvest without sowing.””",
+    '"There is no harvest without sowing."',
+    "'There is no harvest without sowing.'",
+    "“There is no harvest without sowing.",
+  ]) {
+    assert.equal(await extractQuote(wrapped), "There is no harvest without sowing.");
+  }
+  // The closing mark belongs to the inner quote, so it stays.
+  assert.equal(await extractQuote('He told them, "Go and sow."'), 'He told them, "Go and sow."');
+});
+
 test("YouTube Shorts are rejected and never use up the RSS limit", async (t) => {
   const log = t.mock.method(console, "log", () => {});
   const entry = (id: string, path: string) =>

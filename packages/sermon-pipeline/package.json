@@ -10,6 +10,7 @@
     "enroll-voices": "node --env-file-if-exists=../../.env.development --import tsx src/cli.ts enroll-voices"
   },
   "dependencies": {
+    "@churchwebsite/newsletters": "workspace:*",
     "@sanity/client": "catalog:"
   },
   "devDependencies": {
