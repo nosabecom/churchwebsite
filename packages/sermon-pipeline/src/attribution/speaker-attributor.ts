@@ -344,6 +344,9 @@ export async function attributeSpeakersAndContributors(
       const textScore = Math.max(entry.affirmativeTextScore, entry.rawTranscriptTextScore);
       if (entry.voiceScore > 0 && entry.visualScore > 0) {
         combined = clamp(entry.voiceScore * 0.5 + entry.visualScore * 0.5 + 0.08, 0, 0.99);
+      } else if (biometricScore > 0 && biometricScore < 0.65 && textScore > 0 && entry.affirmativeTextScore === 0) {
+        // A weak resemblance plus a passing mention is not agreement, so it always needs a human.
+        combined = Math.min(Math.max(biometricScore, textScore * 0.78), 0.68);
       } else if (biometricScore > 0 && textScore > 0) {
         // Biometric (voice or visual portrait) and text agree -> very strong signal.
         combined = clamp(biometricScore * 0.65 + textScore * 0.35 + 0.08, 0, 0.99);

@@ -1,13 +1,14 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
-import type { YouTubeVideoCandidate } from "../types.js";
+import type { TimedCue, YouTubeVideoCandidate } from "../types.js";
 import { DEFAULT_CHANNEL_ID, extractYoutubeId } from "../utils/format.js";
 import { fetchWithRetry } from "../utils/http.js";
 
 const execFileAsync = promisify(execFile);
 const YOUTUBE_FETCH_OPTIONS = { timeoutMs: 20_000, attempts: 3 };
 const UNVERIFIED_MIN_AGE_MS = 6 * 60 * 60 * 1000;
+export const MIN_SERVICE_DURATION_SECONDS = 900;
 
 export interface RssEntry {
   youtubeId: string;
@@ -15,6 +16,7 @@ export interface RssEntry {
   publishedAt: string; // YYYY-MM-DD
   publishedTimestamp?: string; // Full ISO time; absent for backfill entries.
   url: string;
+  isShort?: boolean;
 }
 
 export interface DiscoveryOptions {
@@ -64,6 +66,8 @@ export function parseYouTubeRssFeed(xml: string): RssEntry[] {
     const idMatch = block.match(/<yt:videoId>([^<]+)<\/yt:videoId>/);
     const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/);
     const publishedMatch = block.match(/<published>([^<]+)<\/published>/);
+    const linkTag = block.match(/<link\b[^>]*\brel="alternate"[^>]*>/)?.[0] ?? "";
+    const href = linkTag.match(/\bhref="([^"]+)"/)?.[1] ?? "";
 
     const rawId = idMatch?.[1]?.trim();
     if (!rawId) continue;
@@ -83,6 +87,7 @@ export function parseYouTubeRssFeed(xml: string): RssEntry[] {
       publishedAt: toSaskatoonDate(publishedTimestamp ?? ""),
       publishedTimestamp,
       url: `https://www.youtube.com/watch?v=${youtubeId}`,
+      isShort: /\/shorts\//i.test(href),
     });
   }
 
@@ -105,7 +110,12 @@ export async function fetchChannelRssEntries(
   }
 
   const xml = await response.text();
-  const entries = parseYouTubeRssFeed(xml);
+  const allEntries = parseYouTubeRssFeed(xml);
+  // Dropped before the limit so Shorts at the top of the feed never use up its slots.
+  const entries = allEntries.filter((entry) => !entry.isShort);
+  if (entries.length < allEntries.length) {
+    console.log(`Filtered ${allEntries.length - entries.length} YouTube Short(s) out of the RSS feed.`);
+  }
   return options.maxResults ? entries.slice(0, options.maxResults) : entries;
 }
 
@@ -196,6 +206,7 @@ export async function fetchChannelBackfillEntries(
 
 /** True once a recording is old enough that its stream must have finished. */
 function isSafelyOld(candidate: YouTubeVideoCandidate, nowMs: number): boolean {
+  if (candidate.publishedAt > toSaskatoonDate(nowMs)) return false; // Scheduled for a future day.
   if (candidate.publishedTimestamp) {
     return nowMs - Date.parse(candidate.publishedTimestamp) >= UNVERIFIED_MIN_AGE_MS;
   }
@@ -206,7 +217,14 @@ export function isEligibleServiceVideo(
   candidate: YouTubeVideoCandidate,
   options: { minDurationSeconds?: number; allowUnverifiedMetadata?: boolean; nowMs?: number } = {},
 ): { eligible: boolean; unverified?: boolean; reason?: string } {
-  const { minDurationSeconds = 900, allowUnverifiedMetadata = false, nowMs = Date.now() } = options;
+  const {
+    minDurationSeconds = MIN_SERVICE_DURATION_SECONDS,
+    allowUnverifiedMetadata = false,
+    nowMs = Date.now(),
+  } = options;
+  if (candidate.isShort) {
+    return { eligible: false, reason: "YouTube Short (/shorts/) is not a full service recording." };
+  }
   if (candidate.liveStatus && ["is_live", "is_upcoming", "post_live"].includes(candidate.liveStatus)) {
     return { eligible: false, reason: `Video is not a completed recording (${candidate.liveStatus})` };
   }
@@ -229,6 +247,32 @@ export function isEligibleServiceVideo(
     };
   }
   return { eligible: true };
+}
+
+/**
+ * Second length check for recordings whose metadata hid their duration, using what Gemini really
+ * found in the media. Returns why the video should be skipped, or undefined to keep processing.
+ */
+export function getShortClipSkipReason(options: {
+  /** Length from YouTube metadata; 0 when unknown. */
+  metadataDurationSeconds: number;
+  /** True for explicitly requested or --force runs, which are never skipped. */
+  bypass: boolean;
+  measuredDurationSeconds?: number;
+  transcript?: { endedEarly: boolean; cues: readonly TimedCue[] };
+}): string | undefined {
+  const { metadataDurationSeconds, bypass, measuredDurationSeconds, transcript } = options;
+  if (bypass || metadataDurationSeconds > 0) return undefined;
+  if (measuredDurationSeconds !== undefined && measuredDurationSeconds < MIN_SERVICE_DURATION_SECONDS) {
+    return `measured duration ${measuredDurationSeconds}s is shorter than minimum (${MIN_SERVICE_DURATION_SECONDS}s).`;
+  }
+  if (
+    transcript?.endedEarly &&
+    (transcript.cues.at(-1)?.endSeconds ?? 0) < MIN_SERVICE_DURATION_SECONDS
+  ) {
+    return `media ended before minimum sermon duration (${MIN_SERVICE_DURATION_SECONDS}s).`;
+  }
+  return undefined;
 }
 
 interface YtDlpMetadata {
@@ -382,6 +426,8 @@ export async function fetchPublicVideoMetadata(
       const { startTimestamp } = parseBroadcastDetails(html);
       if (startTimestamp && !Number.isNaN(Date.parse(startTimestamp))) {
         broadcastDate = toSaskatoonDate(startTimestamp);
+        // RSS reports when a scheduled stream was created, which can be days before it airs.
+        publishedTimestamp = startTimestamp;
       }
       const lengthMatch = html.match(/"lengthSeconds":"(\d+)"/);
       const metaDurMatch = html.match(/itemprop="duration"\s+content="(PT[^"]+)"/i);
@@ -433,6 +479,7 @@ export async function fetchPublicVideoMetadata(
     publishedTimestamp,
     durationSeconds,
     liveStatus,
+    isShort: discovered?.isShort,
   };
 }
 
@@ -471,6 +518,7 @@ export async function fetchVideoMetadata(
       publishedTimestamp: discovered?.publishedTimestamp,
       durationSeconds: Math.max(0, Math.round(data.duration ?? 0)),
       liveStatus: data.live_status,
+      isShort: discovered?.isShort,
     };
   } catch (error) {
     console.warn(

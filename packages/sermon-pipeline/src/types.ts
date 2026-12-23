@@ -35,6 +35,7 @@ export interface YouTubeVideoCandidate {
   publishedTimestamp?: string; // Full ISO time from the RSS feed, when known.
   durationSeconds: number;
   liveStatus?: string;
+  isShort?: boolean; // The RSS feed links this video under /shorts/.
 }
 
 export interface TimedCue {

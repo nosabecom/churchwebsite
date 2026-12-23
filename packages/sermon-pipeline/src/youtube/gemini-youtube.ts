@@ -11,6 +11,7 @@ import type {
 } from "../types.js";
 import { classifyServiceType, formatSeconds, sanitizeLogText } from "../utils/format.js";
 import { fetchWithRetry } from "../utils/http.js";
+import { MIN_SERVICE_DURATION_SECONDS } from "./discovery.js";
 
 /**
  * Gemini 3.5 Flash supports native public YouTube URLs via fileData.fileUri + videoMetadata
@@ -59,7 +60,10 @@ interface GeminiYouTubeSegmentationRaw {
 
 export interface GeminiYouTubeSegmentationResult {
   segmentation: ServiceSegmentation;
-  detectedDurationSeconds?: number;
+  /** Metadata duration when known, else the last moment the scan really observed (0 if none). */
+  detectedDurationSeconds: number;
+  /** Set when an unknown-length video proved too short, so boundary synthesis was skipped. */
+  belowMinDuration?: boolean;
   detectedPreacherName?: string;
   preacherEvidence?: string;
 }
@@ -156,6 +160,8 @@ export async function segmentYouTubeVideoWithGemini(options: {
   people: readonly DirectoryPerson[];
   apiKey: string;
   model?: string;
+  /** Unknown-length videos measured below this skip synthesis; pass 0 to always synthesize. */
+  minDurationSeconds?: number;
   fetchImpl?: typeof fetch;
 }): Promise<GeminiYouTubeSegmentationResult> {
   const scanModel =
@@ -255,10 +261,6 @@ export async function segmentYouTubeVideoWithGemini(options: {
     }
 
     const sections = scan.sections ?? [];
-    if (!knownDuration && start >= 7200 && sections.length === 0) {
-      break;
-    }
-
     for (const sec of sections) {
       const absStart = start + Math.max(0, Math.floor(sec.startSeconds ?? 0));
       const absEnd = Math.min(
@@ -271,9 +273,24 @@ export async function segmentYouTubeVideoWithGemini(options: {
         `[${formatSeconds(absStart)}-${formatSeconds(absEnd)} (${absStart}s-${absEnd}s)] ${sec.kind ?? "segment"}${speakerTag}: ${(sec.summary ?? "").trim()}`,
       );
     }
+
+    if (!knownDuration) {
+      // Only a later window can prove the video ended: window 0 may report just a countdown banner.
+      const pastEnd = start >= windowSize && (sections.length === 0 || maxObservedEnd <= start + 30);
+      if (pastEnd) break;
+    }
   }
 
-  const totalDuration = knownDuration || Math.max(maxObservedEnd, 3600);
+  const totalDuration = knownDuration || maxObservedEnd;
+  const fallbackServiceType = classifyServiceType(options.video.title, options.video.publishedAt);
+
+  if (!knownDuration && totalDuration < (options.minDurationSeconds ?? MIN_SERVICE_DURATION_SECONDS)) {
+    return {
+      segmentation: validateSegmentationBounds({}, totalDuration, fallbackServiceType),
+      detectedDurationSeconds: totalDuration,
+      belowMinDuration: true,
+    };
+  }
 
   // Synthesize exact sermon boundaries and speaker/contributor windows from the scanned timeline.
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(synthModel)}:generateContent`;
@@ -349,7 +366,6 @@ export async function segmentYouTubeVideoWithGemini(options: {
     synthPayload.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
   const raw = parseJsonObjectFromText<GeminiYouTubeSegmentationRaw>(synthText);
 
-  const fallbackServiceType = classifyServiceType(options.video.title, options.video.publishedAt);
   const segmentation = validateSegmentationBounds(raw, totalDuration, fallbackServiceType);
 
   return {

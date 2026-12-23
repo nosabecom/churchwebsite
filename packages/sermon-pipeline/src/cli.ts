@@ -49,6 +49,7 @@ import {
   fetchChannelBackfillEntries,
   fetchChannelRssEntries,
   fetchVideoMetadata,
+  getShortClipSkipReason,
   isEligibleServiceVideo,
   type RssEntry,
 } from "./youtube/discovery.js";
@@ -232,6 +233,10 @@ async function processSingleVideo(options: {
     let fullAsr: TranscriptionResult | undefined;
     // Captured before the native scan fills in an estimate, which is not a verified length.
     const verifiedDurationSeconds = video.durationSeconds || undefined;
+    const shortClipGate = {
+      metadataDurationSeconds: video.durationSeconds,
+      bypass: options.allowUnverifiedMetadata || force,
+    };
 
     if (!audioPath && captionCues.length === 0 && geminiApiKey) {
       console.log("  Analyzing full YouTube livestream directly via Gemini native YouTube URL...");
@@ -239,7 +244,16 @@ async function processSingleVideo(options: {
         video,
         people,
         apiKey: geminiApiKey,
+        minDurationSeconds: shortClipGate.bypass ? 0 : undefined,
       });
+      const skipReason = getShortClipSkipReason({
+        ...shortClipGate,
+        measuredDurationSeconds: nativeSeg.detectedDurationSeconds,
+      });
+      if (skipReason) {
+        console.log(`Skipping ${youtubeId}: ${skipReason}`);
+        return null;
+      }
       segmentation = nativeSeg.segmentation;
       if (nativeSeg.detectedDurationSeconds && !video.durationSeconds) {
         video.durationSeconds = nativeSeg.detectedDurationSeconds;
@@ -311,6 +325,7 @@ async function processSingleVideo(options: {
         `  Transcribing sermon range (${sliceStart}s -> ${segmentation.sermonEndSeconds}s) directly from YouTube via Gemini...`,
       );
       try {
+        const truncationWarnings: string[] = []; // Only filled when the media ended early.
         sermonAndIntroCues = await transcribeYouTubeRangeWithGemini({
           youtubeUrl: video.url,
           rangeStartSeconds: sliceStart,
@@ -318,8 +333,17 @@ async function processSingleVideo(options: {
           speakerNames: people.flatMap((p) => [p.displayName, ...p.aliases, ...p.learnedAliases]),
           apiKey: geminiApiKey,
           knownDurationSeconds: verifiedDurationSeconds,
-          warnings: pipelineWarnings,
+          warnings: truncationWarnings,
         });
+        const skipReason = getShortClipSkipReason({
+          ...shortClipGate,
+          transcript: { endedEarly: truncationWarnings.length > 0, cues: sermonAndIntroCues },
+        });
+        if (skipReason) {
+          console.log(`Skipping ${youtubeId}: ${skipReason}`);
+          return null;
+        }
+        pipelineWarnings.push(...truncationWarnings);
         transcriptSource = "gemini_youtube";
         console.log(`  Transcribed sermon via gemini_youtube: ${sermonAndIntroCues.length} cues`);
       } catch (error) {

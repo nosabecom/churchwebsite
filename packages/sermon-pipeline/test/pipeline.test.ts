@@ -65,12 +65,14 @@ import {
   fetchChannelRssEntries,
   fetchPublicVideoMetadata,
   fetchVideoMetadata,
+  getShortClipSkipReason,
   isEligibleServiceVideo,
   parseDateFromTitle,
   parseLiveStatusFromHtml,
   parseYouTubeRssFeed,
 } from "../src/youtube/discovery.js";
 import {
+  segmentYouTubeVideoWithGemini,
   transcribeYouTubeRangeWithGemini,
   verifyPreacherVisuallyWithGemini,
 } from "../src/youtube/gemini-youtube.js";
@@ -1688,4 +1690,143 @@ test("pull quotes match whole words and empty summaries never become key points"
     },
   });
   assert.deepEqual(extracted.keyPoints, ["the flesh is unable to help us"]);
+});
+
+test("YouTube Shorts are rejected and never use up the RSS limit", async (t) => {
+  const log = t.mock.method(console, "log", () => {});
+  const entry = (id: string, path: string) =>
+    `<entry><yt:videoId>${id}</yt:videoId><title>Clip</title>
+      <link rel="alternate" href="https://www.youtube.com/${path}${id}"/>
+      <published>2026-08-01T16:00:00+00:00</published></entry>`;
+  const feed = `<feed>${entry("shortClip01", "shorts/")}${entry("shortClip02", "shorts/")}${entry("YuAT3ENdDq0", "watch?v=")}</feed>`;
+  assert.deepEqual(parseYouTubeRssFeed(feed).map((e) => e.isShort), [true, true, false]);
+
+  const entries = await fetchChannelRssEntries({ maxResults: 1, fetchImpl: async () => new Response(feed) });
+  assert.deepEqual(entries.map((e) => e.youtubeId), ["YuAT3ENdDq0"]);
+  assert.match(String(log.mock.calls[0]?.arguments[0]), /Filtered 2 YouTube Short/);
+
+  const [discovered] = parseYouTubeRssFeed(feed);
+  const candidate = await fetchPublicVideoMetadata(
+    "shortClip01",
+    undefined,
+    async (input) => new Response(String(input).includes("/feeds/") ? feed : "<html></html>"),
+    discovered,
+  );
+  assert.equal(candidate.durationSeconds, 0);
+  const verdict = isEligibleServiceVideo(candidate, { nowMs: Date.parse("2026-08-03T16:00:00Z") });
+  assert.equal(verdict.eligible, false);
+  assert.equal(verdict.unverified, undefined); // A clean skip, not a failed run.
+  assert.match(verdict.reason ?? "", /Short/);
+});
+
+test("an unknown-length clip is measured, skipped without synthesis, and never drafted", async () => {
+  const unknown = { ...sampleVideo, durationSeconds: 0, liveStatus: undefined };
+  assert.equal(isEligibleServiceVideo(unknown, { nowMs: Date.parse("2026-08-05T00:00:00Z") }).eligible, true);
+
+  /** Each window reports media up to `mediaEnd`; synthesis is the only call without a video part. */
+  const scan = async (mediaEnd: number, minDurationSeconds?: number) => {
+    const calls = { scan: 0, synthesis: 0 };
+    const result = await segmentYouTubeVideoWithGemini({
+      video: unknown,
+      people: [],
+      apiKey: "test",
+      minDurationSeconds,
+      fetchImpl: async (_input, init) => {
+        const { parts } = JSON.parse(String(init?.body)).contents[0];
+        let reply: object = { sermonStartSeconds: 1000, sermonEndSeconds: 3000 };
+        if (parts[0].fileData) {
+          calls.scan += 1;
+          const start = parseInt(parts[0].videoMetadata.startOffset, 10);
+          const endSeconds = Math.min(1800, mediaEnd - start);
+          reply = {
+            sections: endSeconds > 0 ? [{ startSeconds: 0, endSeconds, kind: "main_sermon", summary: "" }] : [],
+          };
+        } else {
+          calls.synthesis += 1;
+        }
+        return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }] });
+      },
+    });
+    return { ...result, calls };
+  };
+  const gate = { metadataDurationSeconds: 0, bypass: false };
+
+  const clip = await scan(79);
+  assert.equal(clip.detectedDurationSeconds, 79);
+  assert.equal(clip.belowMinDuration, true);
+  assert.deepEqual(clip.calls, { scan: 2, synthesis: 0 });
+  const measuredDurationSeconds = clip.detectedDurationSeconds;
+  assert.match(getShortClipSkipReason({ ...gate, measuredDurationSeconds }) ?? "", /measured duration 79s/);
+  assert.equal(getShortClipSkipReason({ ...gate, bypass: true, measuredDurationSeconds }), undefined);
+  assert.equal((await scan(79, 0)).calls.synthesis, 1); // Explicit and --force runs still synthesize.
+
+  const empty = await scan(0);
+  assert.equal(empty.detectedDurationSeconds, 0);
+  assert.deepEqual(empty.calls, { scan: 2, synthesis: 0 });
+
+  const service = await scan(4000);
+  assert.equal(service.detectedDurationSeconds, 4000);
+  assert.deepEqual(service.calls, { scan: 4, synthesis: 1 });
+  assert.equal(service.segmentation.sermonStartSeconds, 1000);
+  assert.equal(getShortClipSkipReason({ ...gate, measuredDurationSeconds: 900 }), undefined);
+
+  // Second chance: the scan overestimated, but transcription ran off the end of the media.
+  const cues = (endSeconds: number) => [{ startSeconds: 0, endSeconds, text: "Hello church." }];
+  const afterTranscript = (endedEarly: boolean, endSeconds?: number) =>
+    getShortClipSkipReason({
+      ...gate,
+      transcript: { endedEarly, cues: endSeconds === undefined ? [] : cues(endSeconds) },
+    });
+  assert.match(afterTranscript(true, 79) ?? "", /media ended before minimum/);
+  assert.match(afterTranscript(true) ?? "", /media ended before minimum/);
+  assert.equal(afterTranscript(true, 900), undefined);
+  assert.equal(afterTranscript(false, 79), undefined);
+});
+
+test("a scheduled livestream is aged from its start time, not its creation time", async () => {
+  const feed = `<entry><yt:videoId>YuAT3ENdDq0</yt:videoId><title>Sunday Service</title>
+    <published>2026-07-28T16:00:00+00:00</published></entry>`;
+  const page = `{"liveBroadcastDetails":{"isLiveNow":false,"startTimestamp":"2026-08-02T16:00:00+00:00"}}`;
+  const video = await fetchPublicVideoMetadata("YuAT3ENdDq0", undefined, async (input) =>
+    new Response(String(input).includes("/feeds/") ? feed : page),
+  );
+  assert.equal(video.publishedTimestamp, "2026-08-02T16:00:00+00:00");
+
+  const check = (candidate: YouTubeVideoCandidate, now: string) =>
+    isEligibleServiceVideo({ ...candidate, liveStatus: undefined }, { nowMs: Date.parse(now) });
+  assert.equal(check(video, "2026-08-02T19:00:00Z").unverified, true);
+  assert.equal(check(video, "2026-08-02T22:00:00Z").eligible, true);
+
+  // Only the title reveals the future date; the creation timestamp alone looks safely old.
+  const upcoming = { ...video, publishedAt: "2026-08-09", publishedTimestamp: "2026-07-28T16:00:00Z" };
+  assert.equal(check(upcoming, "2026-08-02T22:00:00Z").unverified, true);
+});
+
+test("a weak voice resemblance plus a passing mention still needs a human", async () => {
+  const attribute = (similarity: number, title = sampleVideo.title) =>
+    attributeSpeakersAndContributors({
+      video: { ...sampleVideo, title },
+      people: samplePeople,
+      introCues: [],
+      sermonOpeningCues: [
+        { startSeconds: 2400, endSeconds: 2430, text: "As Pastor Reuben taught us last week faith comes by hearing" },
+      ],
+      primaryVoiceMatches: [
+        { personId: "person-reuben", displayName: "Pastor Reuben Adeleye", similarity },
+      ],
+    });
+
+  const weak = await attribute(0.57);
+  assert.ok(weak.confidence <= 0.68);
+  assert.equal(weak.reviewStatus, "needs_speaker");
+  assert.equal((await attribute(0.65)).reviewStatus, "needs_review");
+  assert.equal((await attribute(0.57, "Faith | Pastor Reuben Adeleye")).reviewStatus, "needs_review");
+});
+
+test("never learns an alias that contains someone else's name", () => {
+  const transcript = "Pst. Reuben Adeleye greets you. They call me Pastor Mama Toyin.";
+  const reuben = { ...samplePeople[0], displayName: "Reuben Adeleye", aliases: ["Pastor"], learnedAliases: [] };
+  assert.equal(isUsableLearnedAlias("Pst. Reuben Adeleye", transcript, [reuben]), false);
+  // A generic alias on the other profile must not block every "Pastor ..." alias.
+  assert.equal(isUsableLearnedAlias("Pastor Mama Toyin", transcript, [reuben]), true);
 });

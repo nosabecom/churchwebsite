@@ -84,8 +84,8 @@ export function mergeUniqueBounded(
 }
 
 /**
- * A learned alias must name someone specific, actually be spoken in this sermon, and not be (part
- * of) a name that already belongs to someone else in the directory.
+ * A learned alias must name someone specific, actually be spoken in this sermon, and neither
+ * contain nor be part of a name that already belongs to someone else in the directory.
  */
 export function isUsableLearnedAlias(
   alias: string,
@@ -94,9 +94,15 @@ export function isUsableLearnedAlias(
 ): boolean {
   const normalized = normalizeForMatching(alias);
   const belongsToSomeoneElse = otherPeople.some((other) =>
-    [other.name, other.displayName, ...other.aliases, ...other.learnedAliases].some((name) =>
-      ` ${normalizeForMatching(name)} `.includes(` ${normalized} `),
-    ),
+    [other.name, other.displayName, ...other.aliases, ...other.learnedAliases].some((name) => {
+      const otherNorm = normalizeForMatching(name);
+      return (
+        ` ${otherNorm} `.includes(` ${normalized} `) ||
+        (otherNorm.length >= 4 &&
+          !isGenericSpeakerLabel(otherNorm) &&
+          ` ${normalized} `.includes(` ${otherNorm} `))
+      );
+    }),
   );
   return (
     normalized.length >= 4 &&

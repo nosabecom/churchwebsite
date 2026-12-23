@@ -23,7 +23,7 @@ A voiceprint (speaker embedding) is a biometric vector that can be used to recog
 
 | Owner | Responsibility |
 | :--- | :--- |
-| **GitHub Actions (`sermon-ingest.yml`)** | Runs daily (plus Sunday afternoons) for **$0/month** on public GitHub runners. Discovers new Sunday, Mid-week, Power Night, and special service recordings, slices the sermon out of the full livestream, transcribes & attributes speakers/contributors, and creates a **Sanity Draft** (`drafts.sermon-yt-<youtubeId>`). Never auto-publishes. |
+| **GitHub Actions (`sermon-ingest.yml`)** | Runs daily (plus Sunday nights) for **$0/month** on public GitHub runners. Discovers new Sunday, Mid-week, Power Night, and special service recordings, slices the sermon out of the full livestream, transcribes & attributes speakers/contributors, and creates a **Sanity Draft** (`drafts.sermon-yt-<youtubeId>`). Never auto-publishes. |
 | **Media / Comms Reviewer** | Receives an Email (with an **Edit this in Sanity** button) and/or direct WhatsApp Cloud API alert. Opens **Church Main → Sermons — Needs review** in Sanity Studio, checks the detected speaker, contributors, title, series, and `sermonStartSeconds` (~1 minute), sets review status to `Approved` if desired, and clicks **Publish**. For a recording that should never be published, set review status to `Ignored` and leave the draft in place so it is not ingested again. |
 | **Sanity Blueprint (`route-site-deploy`)** | Automatically triggers a Church Main Vercel static rebuild whenever a `sermon` or `sermonSeries` document, or a public field of a Church Main `person`, is published, updated, or unpublished. Automatic speaker-memory updates do not trigger rebuilds. |
 

@@ -5,8 +5,9 @@ on:
     # Daily lightweight RSS check (exits in ~2s when no new video was uploaded)
     # Catches Sundays, Wednesday Mid-week, Power Nights, and special services.
     - cron: "0 14 * * *"
-    # Extra Sunday afternoon check (4 PM Saskatoon / 10 PM UTC)
-    - cron: "0 22 * * 0"
+    # Extra Sunday night check (10 PM Saskatoon Sunday / 04:00 UTC Monday), 6-8h after the service
+    # ends, so the finished stream is old enough to process even without verified metadata.
+    - cron: "0 4 * * 1"
   workflow_dispatch:
     inputs:
       youtube_url:
