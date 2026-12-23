@@ -2595,10 +2595,20 @@ body.motion-paused .cs-scrub-word {
 .cs-acc-panel__bottom h3 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(1.6rem, 2.4vw, 2.4rem);
+    font-size: clamp(1.65rem, 2.35vw, 2.35rem);
     font-weight: 800;
-    line-height: 1.05;
+    line-height: 1.06;
     letter-spacing: -0.03em;
+    transition: font-size 320ms var(--ease-expo);
+}
+
+.cs-acc-panel:not(.is-expanded) {
+    padding: 1.5rem 1.35rem;
+}
+
+.cs-acc-panel:not(.is-expanded) .cs-acc-panel__bottom h3 {
+    font-size: clamp(1.2rem, 1.38vw, 1.48rem);
+    line-height: 1.14;
 }
 
 .cs-acc-panel__bottom p {
@@ -2621,14 +2631,30 @@ body.motion-paused .cs-scrub-word {
     margin-block: 0;
 }
 
-.cs-acc-panel .cs-pill-link {
-    white-space: nowrap;
+.cs-acc-panel__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    max-height: 8rem;
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+        max-height 420ms var(--ease-expo),
+        opacity 260ms var(--ease-expo),
+        transform 320ms var(--ease-expo);
 }
 
-.cs-acc-panel:not(.is-expanded) .cs-pill-link {
-    margin-top: 0.85rem;
-    padding: 0.5rem 0.95rem;
-    font-size: 0.8125rem;
+.cs-acc-panel:not(.is-expanded) .cs-acc-panel__actions {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transform: translateY(8px);
+    pointer-events: none;
+}
+
+.cs-acc-panel .cs-pill-link {
+    white-space: nowrap;
 }
 
 /* Serving Teams Scrolling Ribbon */
@@ -4392,7 +4418,15 @@ body.motion-paused *::after {
     }
 
     .cs-acc-panel {
-        min-height: 14rem;
+        min-height: 11.5rem;
+    }
+
+    .cs-acc-panel:not(.is-expanded) {
+        padding: 1.5rem;
+    }
+
+    .cs-acc-panel:not(.is-expanded) .cs-acc-panel__bottom h3 {
+        font-size: clamp(1.5rem, 5vw, 1.9rem);
     }
 
     .cs-acc-panel.is-expanded {

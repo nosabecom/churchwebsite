@@ -99,9 +99,11 @@ const circles = [
                     <div class="cs-acc-panel__bottom">
                         <h3>{circle.title}</h3>
                         <p>{circle.description}</p>
-                        <a class="cs-pill-link cs-pill-link--white" href={circle.href}>
-                            <span>{circle.ctaLabel}</span>
-                        </a>
+                        <div class="cs-acc-panel__actions">
+                            <a class="cs-pill-link cs-pill-link--white" href={circle.href}>
+                                <span>{circle.ctaLabel}</span>
+                            </a>
+                        </div>
                     </div>
                 </article>
             ))}
