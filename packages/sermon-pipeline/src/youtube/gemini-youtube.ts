@@ -205,6 +205,7 @@ export async function segmentYouTubeVideoWithGemini(options: {
 
   const timelineEntries: string[] = [];
   let maxObservedEnd = 0;
+  let consecutiveEmptyWindows = 0;
 
   for (let start = 0; start < maxScanDuration; start += windowSize) {
     const end = Math.min(maxScanDuration, start + windowSize);
@@ -276,8 +277,10 @@ export async function segmentYouTubeVideoWithGemini(options: {
 
     if (!knownDuration) {
       // Only a later window can prove the video ended: window 0 may report just a countdown banner.
-      const pastEnd = start >= windowSize && (sections.length === 0 || maxObservedEnd <= start + 30);
-      if (pastEnd) break;
+      // One empty reply can be a model glitch mid-service, so it takes two in a row to stop.
+      consecutiveEmptyWindows = sections.length === 0 ? consecutiveEmptyWindows + 1 : 0;
+      const pastEnd = sections.length === 0 ? consecutiveEmptyWindows >= 2 : maxObservedEnd <= start + 30;
+      if (start >= windowSize && pastEnd) break;
     }
   }
 

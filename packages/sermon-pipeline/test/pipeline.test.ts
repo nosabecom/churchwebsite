@@ -1728,7 +1728,7 @@ test("an unknown-length clip is measured, skipped without synthesis, and never d
   assert.equal(isEligibleServiceVideo(unknown, { nowMs: Date.parse("2026-08-05T00:00:00Z") }).eligible, true);
 
   /** Each window reports media up to `mediaEnd`; synthesis is the only call without a video part. */
-  const scan = async (mediaEnd: number, minDurationSeconds?: number) => {
+  const scan = async (mediaEnd: number, minDurationSeconds?: number, glitchedStart?: number) => {
     const calls = { scan: 0, synthesis: 0 };
     const result = await segmentYouTubeVideoWithGemini({
       video: unknown,
@@ -1741,7 +1741,7 @@ test("an unknown-length clip is measured, skipped without synthesis, and never d
         if (parts[0].fileData) {
           calls.scan += 1;
           const start = parseInt(parts[0].videoMetadata.startOffset, 10);
-          const endSeconds = Math.min(1800, mediaEnd - start);
+          const endSeconds = start === glitchedStart ? 0 : Math.min(1800, mediaEnd - start);
           reply = {
             sections: endSeconds > 0 ? [{ startSeconds: 0, endSeconds, kind: "main_sermon", summary: "" }] : [],
           };
@@ -1758,7 +1758,7 @@ test("an unknown-length clip is measured, skipped without synthesis, and never d
   const clip = await scan(79);
   assert.equal(clip.detectedDurationSeconds, 79);
   assert.equal(clip.belowMinDuration, true);
-  assert.deepEqual(clip.calls, { scan: 2, synthesis: 0 });
+  assert.deepEqual(clip.calls, { scan: 3, synthesis: 0 }); // Two empty windows confirm the end.
   const measuredDurationSeconds = clip.detectedDurationSeconds;
   assert.match(getShortClipSkipReason({ ...gate, measuredDurationSeconds }) ?? "", /measured duration 79s/);
   assert.equal(getShortClipSkipReason({ ...gate, bypass: true, measuredDurationSeconds }), undefined);
@@ -1770,8 +1770,16 @@ test("an unknown-length clip is measured, skipped without synthesis, and never d
 
   const service = await scan(4000);
   assert.equal(service.detectedDurationSeconds, 4000);
-  assert.deepEqual(service.calls, { scan: 4, synthesis: 1 });
+  assert.deepEqual(service.calls, { scan: 5, synthesis: 1 });
   assert.equal(service.segmentation.sermonStartSeconds, 1000);
+
+  // Regression: one spurious empty reply mid-service must not cut a 9000s scan short.
+  for (const glitchedStart of [1800, 3600]) {
+    const glitched = await scan(9000, undefined, glitchedStart);
+    assert.equal(glitched.detectedDurationSeconds, 9000);
+    assert.deepEqual(glitched.calls, { scan: 7, synthesis: 1 });
+  }
+
   assert.equal(getShortClipSkipReason({ ...gate, measuredDurationSeconds: 900 }), undefined);
 
   // Second chance: the scan overestimated, but transcription ran off the end of the media.
