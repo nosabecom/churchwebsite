@@ -32,6 +32,7 @@ export interface YouTubeVideoCandidate {
   title: string;
   description: string;
   publishedAt: string; // YYYY-MM-DD
+  publishedTimestamp?: string; // Full ISO time from the RSS feed, when known.
   durationSeconds: number;
   liveStatus?: string;
 }

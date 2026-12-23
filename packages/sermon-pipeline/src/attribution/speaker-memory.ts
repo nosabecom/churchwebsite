@@ -83,13 +83,26 @@ export function mergeUniqueBounded(
   return result;
 }
 
-/** A learned alias must name someone specific and actually be spoken in this sermon. */
-export function isUsableLearnedAlias(alias: string, transcript: string): boolean {
+/**
+ * A learned alias must name someone specific, actually be spoken in this sermon, and not be (part
+ * of) a name that already belongs to someone else in the directory.
+ */
+export function isUsableLearnedAlias(
+  alias: string,
+  transcript: string,
+  otherPeople: readonly DirectoryPerson[] = [],
+): boolean {
   const normalized = normalizeForMatching(alias);
+  const belongsToSomeoneElse = otherPeople.some((other) =>
+    [other.name, other.displayName, ...other.aliases, ...other.learnedAliases].some((name) =>
+      ` ${normalizeForMatching(name)} `.includes(` ${normalized} `),
+    ),
+  );
   return (
     normalized.length >= 4 &&
     alias.length <= 60 &&
     !isGenericSpeakerLabel(alias) &&
+    !belongsToSomeoneElse &&
     ` ${normalizeForMatching(transcript)} `.includes(` ${normalized} `)
   );
 }
@@ -102,6 +115,7 @@ interface RawMemoryDistillation {
 export async function distillSpeakerCuesFromSermon(options: {
   person: DirectoryPerson;
   sermon: ConfirmedSermonForMemory;
+  otherPeople?: readonly DirectoryPerson[];
   llm?: LlmProvider;
 }): Promise<{ newAliases: string[]; speakingCues: string[] }> {
   if (!options.llm || !options.sermon.openingTranscript.trim()) {
@@ -132,7 +146,7 @@ export async function distillSpeakerCuesFromSermon(options: {
     return {
       newAliases: (raw.newAliases ?? [])
         .map((s) => s.trim())
-        .filter((s) => isUsableLearnedAlias(s, options.sermon.openingTranscript))
+        .filter((s) => isUsableLearnedAlias(s, options.sermon.openingTranscript, options.otherPeople))
         .slice(0, 3),
       speakingCues: (raw.speakingCues ?? [])
         .map((s) => s.trim())
@@ -215,7 +229,7 @@ export async function syncConfirmedSpeakerMemory(options: {
           (await learnVoice({ client, person, row, voiceprint, dryRun }));
         const learnedCues =
           !person.enrolledSermonIds.includes(row.youtubeId) &&
-          (await learnCues({ client, person, row, llm, dryRun }));
+          (await learnCues({ client, person, people, row, llm, dryRun }));
         if (!learnedVoice && !learnedCues) continue;
 
         learnedSermons += 1;
@@ -253,7 +267,10 @@ async function learnVoice(options: {
     Boolean(voiceprint.voiceEmbedding?.length) &&
     row.sermonStartSeconds === voiceprint.analyzedSermonStartSeconds &&
     !(row.warnings ?? []).some((warning) => /non-sermon/i.test(warning));
-  const shouldLearn = isTrustworthy && !enrolledIds.includes(row.youtubeId!);
+  // Only people enrolled on purpose get a voiceprint, so guests are never profiled and an erased
+  // voiceprint stays erased until someone adds reference clips again.
+  const isOptedIn = Boolean(person.voiceEmbedding?.length) || person.voiceReferenceClips.length > 0;
+  const shouldLearn = isTrustworthy && isOptedIn && !enrolledIds.includes(row.youtubeId!);
 
   if (shouldLearn) {
     const embedding = voiceprint.voiceEmbedding!;
@@ -296,11 +313,12 @@ async function learnVoice(options: {
 async function learnCues(options: {
   client: SanityClient;
   person: DirectoryPerson;
+  people: readonly DirectoryPerson[];
   row: RawPublishedSermonMemoryRow;
   llm?: LlmProvider;
   dryRun: boolean;
 }): Promise<boolean> {
-  const { client, person, row, llm, dryRun } = options;
+  const { client, person, people, row, llm, dryRun } = options;
   const confirmed: ConfirmedSermonForMemory = {
     _id: row._id,
     youtubeId: row.youtubeId!,
@@ -313,7 +331,12 @@ async function learnCues(options: {
       .join("\n"),
   };
 
-  const distilled = await distillSpeakerCuesFromSermon({ person, sermon: confirmed, llm });
+  const distilled = await distillSpeakerCuesFromSermon({
+    person,
+    sermon: confirmed,
+    otherPeople: people.filter((other) => other._id !== person._id),
+    llm,
+  });
   const topicLabel = confirmed.primaryScripture
     ? `${confirmed.title} (${confirmed.primaryScripture})`
     : confirmed.title;

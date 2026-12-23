@@ -62,6 +62,7 @@ import { downloadAudioTrack } from "../src/youtube/audio-source.js";
 import { parseJson3Captions, parseVttCaptions } from "../src/youtube/captions.js";
 import {
   fetchChannelBackfillEntries,
+  fetchChannelRssEntries,
   fetchPublicVideoMetadata,
   fetchVideoMetadata,
   isEligibleServiceVideo,
@@ -176,9 +177,10 @@ test("parses YouTube RSS feed and filters ineligible livestreams", () => {
   assert.equal(isEligibleServiceVideo({ ...sampleVideo, liveStatus: "is_live" }).eligible, false);
   assert.equal(isEligibleServiceVideo({ ...sampleVideo, durationSeconds: 180 }).eligible, false);
 
-  // Nothing verified the stream finished: only an explicitly targeted video may proceed.
+  // Nothing verified that this same-day stream finished: only an explicit target may proceed.
   const unverified = { ...sampleVideo, durationSeconds: 0, liveStatus: undefined };
-  assert.equal(isEligibleServiceVideo(unverified).eligible, false);
+  const nowMs = Date.parse("2026-08-03T22:00:00Z"); // Same Saskatoon day as publishedAt.
+  assert.equal(isEligibleServiceVideo(unverified, { nowMs }).eligible, false);
   assert.equal(isEligibleServiceVideo(unverified, { allowUnverifiedMetadata: true }).eligible, true);
   assert.equal(
     isEligibleServiceVideo({ ...unverified, liveStatus: "is_upcoming" }, { allowUnverifiedMetadata: true })
@@ -895,28 +897,8 @@ test("sends Nightmail review emails and updates speaker voice + cue memory clean
   assert.deepEqual(merged, ["pst. reuben", "Daddy", "Pastor Adeleye"]);
 });
 
-test("ignores opening honorific gratitude mentions and enforces visual portrait matching/veto", async () => {
-  // 1. Honorific gratitude sentences are stripped without dropping consecutive matches or self-intros.
-  const opening = [
-    "I want to thank Daddy and Mummy, Pastor Reuben and Pastor Toyin Adeleye, for this great privilege.",
-    "I also appreciate our senior pastors for this platform.",
-    "I thank God for tonight; today we are studying Mark chapter 4.",
-  ].join(" ");
-  const sanitized = stripHonorificGratitudeMentions(opening);
-  assert.doesNotMatch(sanitized, /Reuben|Toyin/i);
-  assert.match(sanitized, /Mark chapter 4/i);
-
-  const gratitudeOnlyResult = await attributeSpeakersAndContributors({
-    video: sampleVideo,
-    people: samplePeople,
-    introCues: [],
-    sermonOpeningCues: [{ startSeconds: 2400, endSeconds: 2460, text: opening }],
-    primaryVoiceMatches: [],
-  });
-  assert.equal(gratitudeOnlyResult.speakerPersonId, undefined);
-  assert.equal(gratitudeOnlyResult.reviewStatus, "needs_speaker");
-
-  // 2. Visual portrait MATCHED confirms speaker cleanly even with zero voiceprint (YouTube-only CI mode).
+test("a portrait match confirms the speaker and non-sermon footage blocks attribution", async () => {
+  // Visual portrait MATCHED confirms speaker cleanly even with zero voiceprint (YouTube-only CI mode).
   const visualMatchedResult = await attributeSpeakersAndContributors({
     video: sampleVideo,
     people: samplePeople,
@@ -936,25 +918,7 @@ test("ignores opening honorific gratitude mentions and enforces visual portrait 
   assert.equal(visualMatchedResult.reviewStatus, "needs_review");
   assert.ok(visualMatchedResult.confidence >= 0.9);
 
-  // 3. Visual portrait OTHER_SPEAKER vetoes text mentions of checked pastors and holds for review.
-  const visualVetoResult = await attributeSpeakersAndContributors({
-    video: sampleVideo,
-    people: samplePeople,
-    introCues: [{ startSeconds: 2350, endSeconds: 2390, text: "We welcome Pastor Reuben to the pulpit." }],
-    sermonOpeningCues: [{ startSeconds: 2400, endSeconds: 2450, text: "Let us open our Bibles." }],
-    primaryVoiceMatches: [],
-    visualMatch: {
-      verdict: "OTHER_SPEAKER",
-      confidence: 0.91,
-      visualEvidence: "Bearded younger male minister in grey sweater; does not match reference portraits.",
-      checkedPersonIds: ["person-reuben", "person-toyin"],
-    },
-  });
-  assert.equal(visualVetoResult.speakerPersonId, undefined);
-  assert.equal(visualVetoResult.reviewStatus, "needs_speaker");
-  assert.ok(visualVetoResult.warnings.some((w) => /enrolled speaker portrait/i.test(w)));
-
-  // 4. Visual portrait NON_SERMON blocks attribution and warns to verify sermonStartSeconds.
+  // Visual portrait NON_SERMON blocks attribution and warns to verify sermonStartSeconds.
   const nonSermonResult = await attributeSpeakersAndContributors({
     video: sampleVideo,
     people: samplePeople,
@@ -1169,6 +1133,28 @@ test("speaker memory only blends trustworthy voice samples and then deletes them
   assert.equal(docs.has("voiceprint.sermon-sermon-4"), true); // Usable after re-enrollment.
 });
 
+test("speaker memory never creates a voiceprint for someone who is not enrolled", async () => {
+  const learn = async (voiceReferenceClips: DirectoryPerson["voiceReferenceClips"]) => {
+    const { client, docs } = createFakeSanity([
+      { _id: "person-reuben", _rev: "rev-p", _type: "person" },
+      publishedSermon(1),
+      {
+        _id: "voiceprint.sermon-sermon-1",
+        voiceEmbedding: [0, 1, 0, 0],
+        voiceEmbeddingModel: "model-a",
+        analyzedSermonStartSeconds: 2400,
+      },
+    ]);
+    const person = speaker({ _rev: "rev-p", voiceEmbedding: undefined, voiceSampleCount: 0, voiceReferenceClips });
+    await syncConfirmedSpeakerMemory({ client, people: [person] });
+    assert.equal(docs.has("voiceprint.sermon-sermon-1"), false);
+    return docs.has("voiceprint.person-reuben");
+  };
+
+  assert.equal(await learn([]), false);
+  assert.equal(await learn([{ youtubeId: "YuAT3ENdDq0", startSeconds: 0, endSeconds: 30 }]), true);
+});
+
 test("speaker memory defers to a concurrent Studio edit of the person", async () => {
   const { client, docs } = createFakeSanity([
     { _id: "person-reuben", _rev: "edited-in-studio", _type: "person", role: "New role" },
@@ -1187,6 +1173,29 @@ test("learned aliases must be specific and spoken in the sermon", () => {
   assert.equal(isUsableLearnedAlias("our pastor", transcript), false);
   assert.equal(isUsableLearnedAlias("Apostle Reuben", transcript), false);
   assert.equal(isUsableLearnedAlias("Reu", "Reu"), false);
+});
+
+test("never learns an alias that belongs to someone else in the directory", async () => {
+  const { client, docs } = createFakeSanity([
+    { _id: "person-toyin", _rev: "rev-t", _type: "person" },
+    publishedSermon(1, {
+      speaker: { _ref: "person-toyin" },
+      transcriptSegments: [{ text: "Pastor Reuben greets you. They call me Mama Toyin." }],
+    }),
+  ]);
+  await syncConfirmedSpeakerMemory({
+    client,
+    people: [samplePeople[0], { ...samplePeople[1], _rev: "rev-t" }],
+    llm: {
+      name: "stub",
+      generateJson: async <T>() => ({ newAliases: ["Pastor Reuben", "Mama Toyin"] }) as T,
+    },
+  });
+  assert.deepEqual(docs.get("person-toyin")?.learnedAliases, ["Mama Toyin"]);
+
+  // Also when the other person's profile only lists the full name.
+  const noAliases = { ...samplePeople[0], aliases: [], learnedAliases: [] };
+  assert.equal(isUsableLearnedAlias("Pastor Reuben", "Pastor Reuben greets you", [noAliases]), false);
 });
 
 test("never compares voiceprints that came from different models", () => {
@@ -1279,11 +1288,11 @@ test("text attribution ignores thanked pastors, boilerplate, and placeholder nam
   assert.equal(matchPeopleByText("please welcome adebayo ogunlesi", [yoruba]).length, 1);
 });
 
-test("a visual veto keeps ministers who had no portrait to compare", async () => {
-  const result = await attributeSpeakersAndContributors({
+test("a visual veto rejects checked pastors but keeps ministers who had no portrait", async () => {
+  const attribute = (text: string) => attributeSpeakersAndContributors({
     video: sampleVideo,
     people: samplePeople,
-    introCues: [{ startSeconds: 2350, endSeconds: 2390, text: "Please welcome Minister Sarah Okafor." }],
+    introCues: [{ startSeconds: 2350, endSeconds: 2390, text }],
     sermonOpeningCues: [],
     primaryVoiceMatches: [],
     visualMatch: {
@@ -1293,7 +1302,62 @@ test("a visual veto keeps ministers who had no portrait to compare", async () =>
       checkedPersonIds: ["person-reuben", "person-toyin"],
     },
   });
-  assert.equal(result.speakerPersonId, "person-sarah");
+  const unchecked = await attribute("Please welcome Minister Sarah Okafor.");
+  assert.equal(unchecked.speakerPersonId, "person-sarah");
+
+  const vetoed = await attribute("We welcome Pastor Reuben to the pulpit.");
+  assert.equal(vetoed.speakerPersonId, undefined);
+  assert.equal(vetoed.reviewStatus, "needs_speaker");
+  assert.ok(vetoed.warnings.some((w) => /enrolled speaker portrait/i.test(w)));
+});
+
+test("a passing transcript mention alone never reaches needs_review", async () => {
+  const attribute = (overrides: Partial<Parameters<typeof attributeSpeakersAndContributors>[0]> = {}) =>
+    attributeSpeakersAndContributors({
+      video: sampleVideo,
+      people: samplePeople,
+      introCues: [],
+      sermonOpeningCues: [
+        {
+          startSeconds: 2400,
+          endSeconds: 2430,
+          text: "As Pastor Reuben taught us last week faith comes by hearing",
+        },
+      ],
+      primaryVoiceMatches: [],
+      ...overrides,
+    });
+
+  const mentionOnly = await attribute();
+  assert.ok(mentionOnly.confidence > 0 && mentionOnly.confidence < 0.75);
+  assert.equal(mentionOnly.reviewStatus, "needs_speaker");
+  assert.ok(mentionOnly.warnings.some((w) => /low speaker confidence/i.test(w)));
+
+  // The same name in the title is an affirmative signal.
+  const titled = await attribute({
+    video: { ...sampleVideo, title: "Faith Comes by Hearing | Pastor Reuben Adeleye" },
+  });
+  assert.equal(titled.speakerPersonId, "person-reuben");
+  assert.equal(titled.reviewStatus, "needs_review");
+});
+
+test("strips thanks to God for a pastor but keeps ordinary thanks to God", () => {
+  assert.equal(
+    stripHonorificGratitudeMentions(
+      "I thank God for the life of Pastor Reuben Adeleye. Open your Bibles to Mark 4.",
+    ),
+    "Open your Bibles to Mark 4",
+  );
+  for (const text of [
+    "We bless God for our father in the Lord, Pastor Reuben",
+    "I want to recognise our father in the Lord Pastor Reuben",
+  ]) {
+    assert.doesNotMatch(stripHonorificGratitudeMentions(text), /reuben/i, text);
+  }
+  assert.equal(
+    stripHonorificGratitudeMentions("I thank God for tonight; today we study Mark 4."),
+    "I thank God for tonight; today we study Mark 4",
+  );
 });
 
 test("introduction and sermon cues never overlap", () => {
@@ -1401,6 +1465,71 @@ test("reads live state, Saskatoon dates, and title dates from public metadata", 
       .publishedAt,
     "2026-08-01",
   );
+});
+
+test("unverified metadata is accepted only once the recording is safely old", () => {
+  const nowMs = Date.parse("2026-08-02T22:00:00Z"); // Sunday 4 PM in Saskatoon.
+  const check = (overrides: Partial<YouTubeVideoCandidate>) =>
+    isEligibleServiceVideo(
+      { ...sampleVideo, durationSeconds: 0, liveStatus: undefined, publishedAt: "2026-08-02", ...overrides },
+      { nowMs },
+    );
+
+  assert.equal(check({ publishedTimestamp: "2026-08-02T16:00:00Z" }).eligible, true); // Exactly 6 h.
+  const recent = check({ publishedTimestamp: "2026-08-02T16:00:01Z" });
+  assert.equal(recent.eligible, false);
+  assert.equal(recent.unverified, true);
+  assert.equal(check({ publishedTimestamp: "not a date" }).unverified, true);
+
+  // Backfill entries only have a date.
+  assert.equal(check({ publishedAt: "2026-08-01" }).eligible, true);
+  assert.equal(check({}).unverified, true);
+
+  const live = check({ liveStatus: "is_live", publishedTimestamp: "2026-08-01T00:00:00Z" });
+  assert.equal(live.eligible, false);
+  assert.equal(live.unverified, undefined);
+});
+
+test("public metadata uses the real broadcast date and discovered entry, and retries RSS", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const broadcastPage = `{"isLiveContent":true,"lengthSeconds":"0","publishDate":"2026-08-08",
+    "liveBroadcastDetails":{"isLiveNow":false,"startTimestamp":"2026-08-06T01:00:00+00:00"}}`;
+  assert.equal(parseLiveStatusFromHtml(broadcastPage), undefined); // Ended but still processing.
+
+  const discovered = {
+    youtubeId: "YuAT3ENdDq0",
+    title: "Bible Study",
+    publishedAt: "2026-07-01",
+    url: sampleVideo.url,
+  };
+  const metadata = (title: string, page: string) =>
+    fetchPublicVideoMetadata(
+      "YuAT3ENdDq0",
+      undefined,
+      async (input) => new Response(String(input).includes("/feeds/") ? "<feed></feed>" : page),
+      { ...discovered, title },
+    );
+
+  assert.equal((await metadata("Bible Study", broadcastPage)).publishedAt, "2026-08-05");
+  assert.equal(warn.mock.callCount(), 0);
+  assert.equal((await metadata("Service, August 2nd, 2026", broadcastPage)).publishedAt, "2026-08-05");
+  assert.match(String(warn.mock.calls[0]?.arguments[0]), /2026-08-02.*2026-08-05/);
+  // A bot-challenged page has no dates, so the backfill listing's date is used instead of today.
+  assert.equal((await metadata("Bible Study", "<html></html>")).publishedAt, "2026-07-01");
+
+  let attempts = 0;
+  const entries = await fetchChannelRssEntries({
+    retryDelayMs: 0,
+    fetchImpl: async () => {
+      attempts += 1;
+      if (attempts === 1) return new Response(null, { status: 503 });
+      return new Response(
+        "<entry><yt:videoId>YuAT3ENdDq0</yt:videoId><published>2026-08-06T01:00:00+00:00</published></entry>",
+      );
+    },
+  });
+  assert.equal(attempts, 2);
+  assert.equal(entries[0].publishedTimestamp, "2026-08-06T01:00:00+00:00");
 });
 
 test("backfill merges both tabs newest-first, passes cookies, and fails loudly", async (t) => {

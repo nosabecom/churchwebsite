@@ -37,7 +37,7 @@ function personSearchTerms(person: DirectoryPerson): string[] {
 }
 
 const HONORIFIC_GRATITUDE_TRIGGER_RE =
-  /\b(?:thank(?:s|ing)?\s+(?!god\b|jesus\b|the\s+lord\b|you\s+lord\b|you\s+jesus\b|you\s+god\b)|appreciate(?:d|s)?|grateful|honou?r(?:ing)?|privilege|opportunity|standing\s+in\s+for|on\s+behalf\s+of|greetings?\s+from|in\s+the\s+absence\s+of|are\s+away|is\s+away|travel(?:ing|ling)|daddy\s+and\s+mummy|mummy\s+and\s+daddy|our\s+senior\s+pastors?|for\s+inviting\s+me|for\s+this\s+platform)\b/i;
+  /\b(?:thank(?:s|ing)?\s+(?!god\b|jesus\b|the\s+lord\b|you\s+lord\b|you\s+jesus\b|you\s+god\b)|appreciate(?:d|s)?|grateful|honou?r(?:ing)?|privilege|opportunity|standing\s+in\s+for|on\s+behalf\s+of|greetings?\s+from|in\s+the\s+absence\s+of|are\s+away|is\s+away|travel(?:ing|ling)|daddy\s+and\s+mummy|mummy\s+and\s+daddy|our\s+senior\s+pastors?|for\s+inviting\s+me|for\s+this\s+platform|(?:thank|bless|praise)\s+(?:god|the\s+lord|jesus)\s+for\s+(?:the\s+life\s+of\s+|our\s+|pastors?|pst|minister|daddy|mummy|bishop|elder|deacon|brother|sister|reverend|rev)|recogni[sz]e\s+(?:our\s+)?(?:father|mother|senior\s+pastors?|pastors?|daddy|mummy))\b/i;
 
 /** Triggers that follow the honored name ("Pastor Reuben is away") instead of preceding it. */
 const ABSENCE_TRIGGER_RE = /^(?:is|are|travel)/i;
@@ -261,7 +261,10 @@ export async function attributeSpeakersAndContributors(
       person: DirectoryPerson;
       voiceScore: number;
       visualScore: number;
-      textScore: number;
+      /** Title, labeled description line, or LLM-confirmed introduction. */
+      affirmativeTextScore: number;
+      /** Name merely heard in the transcript, which may be a passing mention. */
+      rawTranscriptTextScore: number;
       reasons: string[];
     }
   >();
@@ -271,7 +274,14 @@ export async function attributeSpeakersAndContributors(
     if (existing) return existing;
     const person = people.find((p) => p._id === personId);
     if (!person) return undefined;
-    const created = { person, voiceScore: 0, visualScore: 0, textScore: 0, reasons: [] as string[] };
+    const created = {
+      person,
+      voiceScore: 0,
+      visualScore: 0,
+      affirmativeTextScore: 0,
+      rawTranscriptTextScore: 0,
+      reasons: [] as string[],
+    };
     scoreMap.set(personId, created);
     return created;
   };
@@ -300,21 +310,21 @@ export async function attributeSpeakersAndContributors(
   for (const match of metadataMatches.slice(0, 2)) {
     const entry = ensureEntry(match.personId);
     if (!entry) continue;
-    entry.textScore = Math.max(entry.textScore, match.score);
+    entry.affirmativeTextScore = Math.max(entry.affirmativeTextScore, match.score);
     entry.reasons.push(`YouTube metadata matched "${match.matchedTerms[0]}"`);
   }
 
   for (const match of introMatches.slice(0, 2)) {
     const entry = ensureEntry(match.personId);
     if (!entry) continue;
-    entry.textScore = Math.max(entry.textScore, match.score);
+    entry.rawTranscriptTextScore = Math.max(entry.rawTranscriptTextScore, match.score);
     entry.reasons.push(`sermon intro matched "${match.matchedTerms[0]}"`);
   }
 
   for (const match of llmMatchedDirectory.slice(0, 1)) {
     const entry = ensureEntry(match.personId);
     if (!entry) continue;
-    entry.textScore = Math.max(entry.textScore, 0.88);
+    entry.affirmativeTextScore = Math.max(entry.affirmativeTextScore, 0.88);
     entry.reasons.push(`intro named "${llmMention?.mentionedPreacherName}"`);
   }
 
@@ -331,17 +341,21 @@ export async function attributeSpeakersAndContributors(
     .map((entry) => {
       let combined = 0;
       const biometricScore = Math.max(entry.voiceScore, entry.visualScore);
+      const textScore = Math.max(entry.affirmativeTextScore, entry.rawTranscriptTextScore);
       if (entry.voiceScore > 0 && entry.visualScore > 0) {
         combined = clamp(entry.voiceScore * 0.5 + entry.visualScore * 0.5 + 0.08, 0, 0.99);
-      } else if (biometricScore > 0 && entry.textScore > 0) {
+      } else if (biometricScore > 0 && textScore > 0) {
         // Biometric (voice or visual portrait) and text agree -> very strong signal.
-        combined = clamp(biometricScore * 0.65 + entry.textScore * 0.35 + 0.08, 0, 0.99);
+        combined = clamp(biometricScore * 0.65 + textScore * 0.35 + 0.08, 0, 0.99);
       } else if (biometricScore > 0) {
         // Voiceprint-only or visual-portrait-only match (typical for generic "Sunday Service" titles).
         combined = clamp(biometricScore, 0, 0.95);
-      } else {
+      } else if (entry.affirmativeTextScore > 0) {
         // Text-only match (e.g., caption-only fallback or un-enrolled minister).
-        combined = clamp(entry.textScore * 0.9, 0, 0.85);
+        combined = clamp(textScore * 0.9, 0, 0.85);
+      } else {
+        // A name only heard in the transcript may be a passing mention, so it always needs a human.
+        combined = Math.min(entry.rawTranscriptTextScore * 0.78, 0.68);
       }
       return { ...entry, combined: Number(combined.toFixed(2)) };
     })

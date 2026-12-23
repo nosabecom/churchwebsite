@@ -50,6 +50,7 @@ import {
   fetchChannelRssEntries,
   fetchVideoMetadata,
   isEligibleServiceVideo,
+  type RssEntry,
 } from "./youtube/discovery.js";
 import {
   segmentYouTubeVideoWithGemini,
@@ -143,6 +144,7 @@ function pickSermonSampleOffsets(startSeconds: number, endSeconds: number): numb
 
 async function processSingleVideo(options: {
   youtubeUrlOrId: string;
+  discovered?: RssEntry;
   audioUrlOverride?: string;
   force: boolean;
   dryRun: boolean;
@@ -173,11 +175,18 @@ async function processSingleVideo(options: {
 
   try {
     const cookiesFilePath = await prepareCookiesFile(workDir);
-    const video = await fetchVideoMetadata(youtubeId, cookiesFilePath);
+    const video = await fetchVideoMetadata(
+      youtubeId,
+      cookiesFilePath,
+      undefined,
+      options.discovered,
+    );
     const eligibility = isEligibleServiceVideo(video, {
       allowUnverifiedMetadata: options.allowUnverifiedMetadata,
     });
     if (!eligibility.eligible && !force) {
+      // Thrown so the run is reported as failed instead of silently missing a service.
+      if (eligibility.unverified) throw new Error(`${eligibility.reason} (${video.title})`);
       console.log(`Skipping ${youtubeId} (${sanitizeLogText(video.title)}): ${eligibility.reason}`);
       return null;
     }
@@ -643,11 +652,16 @@ async function main(): Promise<void> {
   const failedVideos: string[] = [];
   const shouldNotify = !args.dryRun && !args.noNotify;
 
-  const processTargets = async (targets: string[], isExplicitTarget: boolean): Promise<void> => {
+  const processTargets = async (
+    targets: string[],
+    isExplicitTarget: boolean,
+    discoveredEntries: readonly RssEntry[] = [],
+  ): Promise<void> => {
     for (const target of targets) {
       try {
         const summary = await processSingleVideo({
           youtubeUrlOrId: target,
+          discovered: discoveredEntries.find((entry) => entry.youtubeId === target),
           audioUrlOverride:
             isExplicitTarget && targets.length === 1 ? args.audioUrl : undefined,
           force: args.force,
@@ -688,6 +702,7 @@ async function main(): Promise<void> {
       await processTargets(
         entries.map((entry) => entry.youtubeId),
         false,
+        entries,
       );
     }
   } finally {
