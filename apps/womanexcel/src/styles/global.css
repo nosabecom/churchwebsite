@@ -4534,21 +4534,8 @@ h1, h2, h3, blockquote {
     display: block;
 }
 
-.we-finale__pill-date {
-    display: inline-block;
-    border: 1px solid rgb(246 196 220 / 34%);
-    border-radius: 999px;
-    padding: .3rem .85rem;
-    color: var(--cew-gold);
-    background: rgb(255 255 255 / 9%);
-    font-size: .72rem;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-}
-
 .we-finale__save-copy .we-display-h2 {
-    margin: .55rem 0 0;
+    margin: 0;
 }
 
 .we-keepsake {
@@ -4861,21 +4848,8 @@ h1, h2, h3, blockquote {
     padding: clamp(2.75rem, 5.5vw, 5rem) clamp(1.5rem, 5vw, 5rem);
 }
 
-.we-save2027__badge {
-    display: inline-block;
-    border: 1px solid rgb(173 32 104 / 24%);
-    border-radius: 999px;
-    padding: .36rem .95rem;
-    color: var(--cew-berry);
-    background: rgb(255 255 255 / 68%);
-    font-size: .74rem;
-    font-weight: 800;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-}
-
 .we-save2027__title {
-    margin: .9rem 0 1.25rem;
+    margin: 0 0 1.25rem;
     color: var(--cew-ink);
     font-family: var(--font-serif);
     font-size: clamp(3.1rem, 6.2vw, 5.8rem);
