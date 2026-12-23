@@ -174,6 +174,7 @@ const seedPrints = [
                         name="email"
                         type="email"
                         autocomplete="email"
+                        maxlength="254"
                         required
                         placeholder="you@example.com"
                     />
@@ -310,7 +311,7 @@ const seedPrints = [
                 </defs>
             </svg>
             <div class="we-keepsake__canvas-wrap">
-                <svg class="we-keepsake__stage" data-keepsake-stage role="img" aria-label="Interactive 2027 keepsake card. Click or tap to stamp the chosen motif.">
+                <svg class="we-keepsake__stage" data-keepsake-stage role="button" tabindex="0" aria-label="Stamp the chosen motif on the 2027 keepsake card">
                     {seedPrints.map((print) => (
                         <svg class={`we-print we-print--seed-${print.id}`} x={print.x} y={print.y}>
                             <g transform={`rotate(${print.angle}) scale(${print.scale})`}>
@@ -337,7 +338,7 @@ const seedPrints = [
                 </div>
 
                 <div class="we-keepsake__controls">
-                    <span class="we-keepsake__count" data-keepsake-count>{seedPrints.length} prints</span>
+                    <span class="we-keepsake__count" data-keepsake-count role="status">{seedPrints.length} prints</span>
                     <button type="button" class="we-keepsake__wash" data-keepsake-clear>Wash it out</button>
                 </div>
             </div>
@@ -346,75 +347,9 @@ const seedPrints = [
 </section>
 
 <script>
-    document.querySelectorAll<HTMLFormElement>("[data-updates-form]").forEach((form) => {
-        const input = form.querySelector<HTMLInputElement>("input[type='email']");
-        const honey = form.querySelector<HTMLInputElement>("input[name='website']");
-        const source = form.querySelector<HTMLInputElement>("input[name='source']")?.value || "homepage-finale";
-        const submitBtn = form.querySelector<HTMLButtonElement>("button[type='submit']");
-        const status = form.querySelector<HTMLElement>("[data-updates-status]");
+    import { initNewsletterForms } from "../../scripts/newsletter-form";
 
-        const setStatus = (text: string, isError: boolean, emailFallback?: string) => {
-            if (!status) return;
-            status.textContent = "";
-            status.classList.add("is-visible");
-            status.classList.toggle("is-error", isError);
-            status.append(document.createTextNode(text));
-            if (emailFallback) {
-                status.append(document.createTextNode(" "));
-                const link = document.createElement("a");
-                const subject = encodeURIComponent("Add me to the Woman Excel 2027 update list");
-                const body = encodeURIComponent(`Please add ${emailFallback} to the Cornerstone Excellent Women & Woman Excel 2027 update list.`);
-                link.href = `mailto:connect@rccgcornerstoneassembly.com?subject=${subject}&body=${body}`;
-                link.textContent = "Email us directly";
-                link.className = "we-status-link";
-                status.append(link);
-            }
-        };
-
-        form.addEventListener("submit", async (event) => {
-            event.preventDefault();
-            if (!input || !input.checkValidity()) {
-                input?.reportValidity();
-                return;
-            }
-            const email = input.value.trim();
-            const originalLabel = submitBtn?.textContent?.trim() || "Notify me";
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.textContent = "Sending…";
-            }
-
-            try {
-                const res = await fetch("/api/newsletter", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", Accept: "application/json" },
-                    body: JSON.stringify({ email, source, website: honey?.value || "" }),
-                });
-                const ct = res.headers.get("content-type") || "";
-                const data = ct.includes("application/json") ? await res.json().catch(() => null) : null;
-                if (res.ok && data?.ok) {
-                    setStatus(data.message || `You’re subscribed with ${email}!`, false);
-                    form.reset();
-                } else {
-                    const msg =
-                        data?.error ||
-                        "Online signups aren’t connected on this preview yet — please send your email directly:";
-                    setStatus(msg, true, email);
-                }
-            } catch {
-                setStatus(
-                    "Couldn’t reach the signup server right now — you can send your email directly:",
-                    true,
-                    email,
-                );
-            } finally {
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = originalLabel;
-                }
-            }
-        });
-    });
+    initNewsletterForms();
 
     // Keepsake card: the prints in the DOM are the only state. Positions are percentages,
     // so resizing needs no script, and the press-in is a one-shot CSS animation.
@@ -427,6 +362,7 @@ const seedPrints = [
 
         const MAX_PRINTS = 72;
         const PRINT_SIZE = 96;
+        const KEYBOARD_CELL = 112; // a print at its largest random scale, plus a little air
         let activeStamp = "bloom";
 
         const svgEl = (tag: string, attrs: Record<string, string | number>) => {
@@ -440,14 +376,12 @@ const seedPrints = [
             if (countEl) countEl.textContent = total === 1 ? "1 print" : `${total} prints`;
         };
 
-        // `click`, not `pointerdown`: a thumb that lands here to scroll the page must not leave a print
-        stage.addEventListener("click", (event) => {
-            const rect = stage.getBoundingClientRect();
-            if (!rect.width || !rect.height) return;
+        // Position is a 0–1 fraction of the card
+        const stampAt = (x: number, y: number) => {
             const print = svgEl("svg", {
                 class: "we-print",
-                x: `${(((event.clientX - rect.left) / rect.width) * 100).toFixed(2)}%`,
-                y: `${(((event.clientY - rect.top) / rect.height) * 100).toFixed(2)}%`,
+                x: `${(x * 100).toFixed(2)}%`,
+                y: `${(y * 100).toFixed(2)}%`,
             });
             const angle = (Math.random() - 0.5) * 32;
             const scale = 0.9 + Math.random() * 0.25;
@@ -466,6 +400,40 @@ const seedPrints = [
             stage.append(print);
             if (stage.childElementCount > MAX_PRINTS) stage.firstElementChild?.remove();
             updateCount();
+        };
+
+        // `click`, not `pointerdown`: a thumb that lands here to scroll the page must not leave a print
+        stage.addEventListener("click", (event) => {
+            const rect = stage.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            stampAt((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
+        });
+
+        // Keyboard: the card is a grid of print-sized cells, and each press takes the least
+        // crowded one, so prints spread out and only overlap once every cell is used.
+        stage.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            const { width, height } = stage.getBoundingClientRect();
+            if (event.repeat || !width || !height) return;
+
+            const prints = Array.from(stage.children, (el) => ({
+                x: (parseFloat(el.getAttribute("x") ?? "0") / 100) * width,
+                y: (parseFloat(el.getAttribute("y") ?? "0") / 100) * height,
+            }));
+            const cols = Math.max(1, Math.floor(width / KEYBOARD_CELL));
+            const rows = Math.max(1, Math.floor(height / KEYBOARD_CELL));
+            let best = { x: 0.5, y: 0.5, crowding: Infinity };
+            for (let i = 0; i < cols * rows; i++) {
+                const x = ((i % cols) + 0.5) / cols;
+                const y = (Math.floor(i / cols) + 0.5) / rows;
+                const crowding = prints.reduce(
+                    (sum, p) => sum + 1 / ((p.x - x * width) ** 2 + (p.y - y * height) ** 2 + 1),
+                    0,
+                );
+                if (crowding < best.crowding) best = { x, y, crowding };
+            }
+            stampAt(best.x, best.y);
         });
 
         buttons.forEach((btn) => {

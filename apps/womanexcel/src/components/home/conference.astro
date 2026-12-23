@@ -41,11 +41,11 @@ const reelPhotos = [
             <h2 id="home-conference-recap-heading" class="we-display-h2">Woman Excel 2026:<br /><em>The Word.</em></h2>
             <p class="we-recap__summary">{latestConference.summary}</p>
 
-            <div class="we-seg" role="tablist" aria-label="Switch 2026 highlight" data-cinema-track>
+            <div class="we-seg" role="group" aria-label="Switch 2026 highlight" data-cinema-track>
                 <span class="we-seg-slider" aria-hidden="true"></span>
-                <button type="button" role="tab" class="we-seg-btn is-active" aria-selected="true" data-cinema-idx="0">The Word</button>
-                <button type="button" role="tab" class="we-seg-btn" aria-selected="false" data-cinema-idx="1">Worship</button>
-                <button type="button" role="tab" class="we-seg-btn" aria-selected="false" data-cinema-idx="2">Fellowship</button>
+                <button type="button" class="we-seg-btn is-active" aria-pressed="true" data-cinema-idx="0">The Word</button>
+                <button type="button" class="we-seg-btn" aria-pressed="false" data-cinema-idx="1">Worship</button>
+                <button type="button" class="we-seg-btn" aria-pressed="false" data-cinema-idx="2">Fellowship</button>
             </div>
 
             <div class="we-recap__actions">

@@ -1,17 +1,23 @@
 import {
-  cleanText,
   deliverSubmission,
+  EMAIL_MAX_LENGTH,
   escapeHtml,
+  findOverlongField,
+  guardRequest,
   isValidEmail,
   json,
+  NOT_CONFIGURED_MESSAGE,
   parseBody,
+  stripControlChars,
 } from "./_delivery.js";
+
+const SUCCESS_MESSAGE =
+  "Thanks! We’ve sent your email to our ministry team to add you to the update list.";
 
 export default {
   async fetch(request) {
-    if (request.method !== "POST") {
-      return json({ ok: false, error: "Method not allowed." }, 405);
-    }
+    const blocked = guardRequest(request, "newsletter");
+    if (blocked) return blocked;
 
     const body = await parseBody(request);
     if (!body) {
@@ -19,12 +25,20 @@ export default {
     }
 
     // Quietly ignore bot honeypot submissions
-    if (cleanText(body.website, 120)) {
-      return json({ ok: true, message: "Thank you for subscribing." }, 200);
+    if (stripControlChars(body.website)) {
+      return json({ ok: true, message: SUCCESS_MESSAGE }, 200);
     }
 
-    const email = cleanText(body.email, 254).toLowerCase();
-    const source = cleanText(body.source, 80) || "womanexcel-homepage";
+    const email = stripControlChars(body.email).toLowerCase();
+    const source = stripControlChars(body.source) || "womanexcel-homepage";
+
+    const tooLong = findOverlongField([
+      [email, "Your email address", EMAIL_MAX_LENGTH],
+      [source, "The form source", 80],
+    ]);
+    if (tooLong) {
+      return json({ ok: false, code: "FIELD_TOO_LONG", error: tooLong }, 400);
+    }
 
     if (!isValidEmail(email)) {
       return json(
@@ -48,44 +62,27 @@ export default {
     `.trim();
 
     const result = await deliverSubmission({
-      kind: "newsletter-signup",
       subject: `Woman Excel update signup: ${email}`,
       replyTo: email,
       text,
       html,
-      payload: { email, source },
     });
 
     if (!result.ok) {
       if (result.code === "NOT_CONFIGURED") {
-        return json(
-          {
-            ok: false,
-            code: "NOT_CONFIGURED",
-            error:
-              "Online signups aren’t connected on this preview yet. Please email connect@rccgcornerstoneassembly.com so we can add you right away.",
-          },
-          503,
-        );
+        return json({ ok: false, code: "NOT_CONFIGURED", error: NOT_CONFIGURED_MESSAGE }, 503);
       }
       return json(
         {
           ok: false,
           code: "DELIVERY_FAILED",
           error:
-            "We couldn’t save your signup right now. Please try again or email connect@rccgcornerstoneassembly.com.",
+            "We couldn’t send your signup right now. Please try again or email connect@rccgcornerstoneassembly.com.",
         },
         502,
       );
     }
 
-    return json(
-      {
-        ok: true,
-        message:
-          "You’re on the list! We’ll share monthly fellowship notes and Woman Excel 2027 announcements.",
-      },
-      200,
-    );
+    return json({ ok: true, message: SUCCESS_MESSAGE }, 200);
   },
 };

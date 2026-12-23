@@ -41,15 +41,16 @@ const gatherings = [
 ];
 
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const weeklyTicks = Array.from({ length: 52 }, (_, i) => ({
-    week: i + 1,
-    x: Number((10 + (i / 51) * 980).toFixed(1)),
-}));
+// Every mark sits on one continuous day scale (day 0 = Jan 1), drawn from x=10 to x=990 in the
+// 1000-wide track. The script below uses the same scale for the Today pin and hover readout.
+const yearX = (day: number) => Number((10 + (day / 365) * 980).toFixed(1));
+const daysBefore = (month: number, date = 1) => (Date.UTC(2027, month, date) - Date.UTC(2027, 0, 1)) / 86_400_000;
+const weeklyTicks = Array.from({ length: 52 }, (_, i) => ({ week: i + 1, x: yearX(i * 7 + 3.5) }));
 const monthlyNodes = Array.from({ length: 12 }, (_, i) => ({
     month: i,
-    x: Number((42 + i * 83.2).toFixed(1)),
+    x: yearX((daysBefore(i) + daysBefore(i + 1)) / 2),
 }));
-const mayX = monthlyNodes[4].x;
+const conferenceX = yearX(daysBefore(4, 9)); // midnight between May 8 and May 9
 ---
 
 <section id="gatherings" class="we-section we-anchor we-gather-section" aria-labelledby="gatherings-heading">
@@ -74,8 +75,6 @@ const mayX = monthlyNodes[4].x;
                     class:list={["we-gather-panel", i === 0 && "is-open"]}
                     data-gather-panel
                     data-index={String(i)}
-                    tabindex="0"
-                    aria-expanded={i === 0 ? "true" : "false"}
                 >
                     <Image
                         src={item.image}
@@ -89,6 +88,14 @@ const mayX = monthlyNodes[4].x;
                         loading="lazy"
                     />
                     <div class="we-gather-panel__scrim" aria-hidden="true"></div>
+                    <button
+                        type="button"
+                        class="we-gather-toggle"
+                        data-gather-toggle
+                        aria-label={item.title}
+                        aria-expanded={i === 0 ? "true" : "false"}
+                        aria-controls={`gather-details-${i + 1}`}
+                    ></button>
 
                     <div class="we-gather-panel__top">
                         <span class="we-gather-cadence">{item.cadence}</span>
@@ -100,7 +107,7 @@ const mayX = monthlyNodes[4].x;
                             <span>{item.title}</span>
                         </div>
 
-                        <div class="we-gather-glass">
+                        <div class="we-gather-glass" id={`gather-details-${i + 1}`} data-gather-details>
                             <div class="we-gather-glass__copy">
                                 <h3>{item.title}</h3>
                                 <p>{item.description}</p>
@@ -193,17 +200,20 @@ const mayX = monthlyNodes[4].x;
                             <strong>Woman Excel</strong>
                             <span>May 8 &amp; 9, 2027 · Divine Power</span>
                         </div>
-                        <svg class="we-year-track" data-year-track="conference" viewBox="0 0 1000 34" preserveAspectRatio="none" aria-hidden="true">
-                            <line x1="8" y1="17" x2="992" y2="17" class="we-year-thread we-year-thread--dashed" />
-                            <g transform={`translate(${mayX} 17)`} class="we-year-star">
-                                <circle cx="0" cy="0" r="11" class="we-year-star__halo" />
-                                <line x1="-10" y1="0" x2="10" y2="0" />
-                                <line x1="0" y1="-10" x2="0" y2="10" />
-                                <line x1="-7" y1="-7" x2="7" y2="7" />
-                                <line x1="-7" y1="7" x2="7" y2="-7" />
-                                <circle cx="0" cy="0" r="3.4" class="we-year-star__core" />
-                            </g>
-                        </svg>
+                        <div class="we-year-track-wrap">
+                            <svg class="we-year-track" data-year-track="conference" viewBox="0 0 1000 34" preserveAspectRatio="none" aria-hidden="true">
+                                <line x1="8" y1="17" x2="992" y2="17" class="we-year-thread we-year-thread--dashed" />
+                                <g transform={`translate(${conferenceX} 17)`} class="we-year-star">
+                                    <circle cx="0" cy="0" r="11" class="we-year-star__halo" />
+                                    <line x1="-10" y1="0" x2="10" y2="0" />
+                                    <line x1="0" y1="-10" x2="0" y2="10" />
+                                    <line x1="-7" y1="-7" x2="7" y2="7" />
+                                    <line x1="-7" y1="7" x2="7" y2="-7" />
+                                    <circle cx="0" cy="0" r="3.4" class="we-year-star__core" />
+                                </g>
+                            </svg>
+                            <span class="we-year-star-label" style={`left: ${conferenceX / 10}%;`} aria-hidden="true">May 8 &amp; 9, 2027</span>
+                        </div>
                     </button>
                 </div>
 
@@ -223,11 +233,16 @@ const mayX = monthlyNodes[4].x;
         const panels = Array.from(section.querySelectorAll<HTMLElement>("[data-gather-panel]"));
         const rows = Array.from(section.querySelectorAll<HTMLButtonElement>("[data-year-sync]"));
 
+        // Same breakpoint as global.css: below it the panels stack and every card is open
+        const stacked = window.matchMedia("(max-width: 900px)");
+
         const activate = (idx: number) => {
             panels.forEach((panel) => {
                 const open = Number(panel.dataset.index) === idx;
                 panel.classList.toggle("is-open", open);
-                panel.setAttribute("aria-expanded", String(open));
+                panel.querySelector("[data-gather-toggle]")?.setAttribute("aria-expanded", String(open));
+                // Closed cards are invisible, so keep their links out of the tab order
+                panel.querySelector("[data-gather-details]")?.toggleAttribute("inert", !open && !stacked.matches);
             });
             rows.forEach((row) => {
                 const active = Number(row.dataset.yearSync) === idx;
@@ -241,19 +256,12 @@ const mayX = monthlyNodes[4].x;
             panel.addEventListener("pointerenter", (e) => {
                 if (e.pointerType === "mouse") activate(idx);
             });
-            panel.addEventListener("click", (e) => {
-                if ((e.target as Element | null)?.closest("a")) return;
-                activate(idx);
-            });
-            panel.addEventListener("focus", () => activate(idx));
-            panel.addEventListener("keydown", (e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                    if ((e.target as Element | null)?.closest("a")) return;
-                    e.preventDefault();
-                    activate(idx);
-                }
-            });
+            panel.querySelector("[data-gather-toggle]")?.addEventListener("click", () => activate(idx));
         });
+
+        const openIndex = () => Number(panels.find((panel) => panel.classList.contains("is-open"))?.dataset.index ?? "0");
+        stacked.addEventListener("change", () => activate(openIndex()));
+        activate(openIndex());
 
         rows.forEach((row) => {
             const idx = Number(row.dataset.yearSync || "0");
@@ -266,22 +274,30 @@ const mayX = monthlyNodes[4].x;
         // Live calendar intelligence: communicate exact weekday, date, week #, current month & 2027 countdown
         const now = new Date();
         const year = now.getFullYear();
-        const startMs = new Date(year, 0, 1).getTime();
-        const endMs = new Date(year + 1, 0, 1).getTime();
-        const pct = Math.min(0.995, Math.max(0.005, (now.getTime() - startMs) / (endMs - startMs)));
-        const currentMonth = now.getMonth();
-        const currentWeek = Math.min(52, Math.max(1, Math.ceil(((now.getTime() - startMs) / 86_400_000 + 1) / 7)));
+        const today = new Date(year, now.getMonth(), now.getDate());
+        const yearStart = new Date(year, 0, 1);
+        // Whole days between two local midnights; rounding absorbs the 23h/25h daylight-saving days
+        const daysBetween = (from: Date, to: Date) => Math.round((to.getTime() - from.getTime()) / 86_400_000);
+        const weekOf = (dayOfYear: number) => Math.min(52, Math.floor(dayOfYear / 7) + 1);
 
-        const confDate = new Date(2027, 4, 8); // May 8, 2027
-        const daysUntilConf = Math.ceil((confDate.getTime() - now.getTime()) / 86_400_000);
+        const daysInYear = daysBetween(yearStart, new Date(year + 1, 0, 1));
+        const dayOfYear = daysBetween(yearStart, today); // Jan 1 = 0
+        const currentMonth = now.getMonth();
+        const currentWeek = weekOf(dayOfYear);
+        // Middle of today's slot on the 10–990 track scale used by the frontmatter
+        const todayX = 10 + ((dayOfYear + 0.5) / daysInYear) * 980;
+
+        const daysUntilConf = daysBetween(today, new Date(2027, 4, 8)); // May 8, 2027
         const countdownText =
             daysUntilConf > 1
                 ? `${daysUntilConf} days until Woman Excel 2027`
                 : daysUntilConf === 1
                   ? "Tomorrow · Woman Excel 2027"
                   : daysUntilConf === 0
-                    ? "Today · Woman Excel 2027!"
-                    : "Woman Excel · May 8 & 9, 2027";
+                    ? "Today · Day 1 of Woman Excel 2027!"
+                    : daysUntilConf === -1
+                      ? "Today · Day 2 of Woman Excel 2027!"
+                      : "Woman Excel · May 8 & 9, 2027";
 
         const fullDayLabel = now.toLocaleDateString("en-CA", {
             weekday: "long",
@@ -307,14 +323,11 @@ const mayX = monthlyNodes[4].x;
         if (readoutEl) readoutEl.textContent = defaultReadout;
         if (flagEl) flagEl.textContent = `Today · ${shortDateLabel}`;
         if (pinEl) {
-            pinEl.style.left = `${(pct * 100).toFixed(2)}%`;
-            pinEl.classList.toggle("is-right-edge", pct > 0.84);
-            pinEl.classList.toggle("is-left-edge", pct < 0.16);
+            pinEl.style.left = `${(todayX / 10).toFixed(2)}%`;
+            pinEl.classList.toggle("is-right-edge", todayX > 840);
+            pinEl.classList.toggle("is-left-edge", todayX < 160);
         }
-        if (needleEl) {
-            const x = (10 + pct * 980).toFixed(1);
-            needleEl.setAttribute("transform", `translate(${x} 0)`);
-        }
+        if (needleEl) needleEl.setAttribute("transform", `translate(${todayX.toFixed(1)} 0)`);
 
         // Shade completed vs. upcoming stitches and blossoms
         section.querySelectorAll<SVGLineElement>(".we-year-stitch[data-week]").forEach((line) => {
@@ -345,10 +358,11 @@ const mayX = monthlyNodes[4].x;
         const scrubAt = (track: Element, clientX: number, kind: string) => {
             const rect = track.getBoundingClientRect();
             if (!rect.width) return;
-            const ratio = Math.min(0.999, Math.max(0, (clientX - rect.left) / rect.width));
-            const dateAt = new Date(startMs + ratio * (endMs - startMs));
-            const weekNum = Math.min(52, Math.max(1, Math.floor(ratio * 52) + 1));
-            const monthIdx = Math.min(11, Math.floor(ratio * 12));
+            const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+            const dayAt = Math.min(daysInYear - 1, Math.max(0, Math.floor(((ratio * 1000 - 10) / 980) * daysInYear)));
+            const dateAt = new Date(year, 0, 1 + dayAt);
+            const weekNum = weekOf(dayAt);
+            const monthIdx = dateAt.getMonth();
             const formatted = dateAt.toLocaleDateString("en-CA", { month: "short", day: "numeric" });
 
             if (hoverPin && hoverFlag) {

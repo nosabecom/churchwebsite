@@ -1,4 +1,7 @@
 ---
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+
 export interface Speaker {
     name: string;
     role?: string;
@@ -6,6 +9,11 @@ export interface Speaker {
 }
 interface Props { speakers: Speaker[]; }
 const { speakers } = Astro.props as Props;
+
+// Portraits are multi-megabyte PNGs, so serve optimized WebPs. Anything outside this folder
+// falls back to a plain <img>.
+const portraits = import.meta.glob<{ default: ImageMetadata }>("/public/images/speakers/*.{png,jpg,jpeg,webp}", { eager: true });
+const portraitFor = (src: string) => portraits[`/public${src}`]?.default;
 ---
 
 {speakers.length > 0 && (
@@ -22,15 +30,29 @@ const { speakers } = Astro.props as Props;
             <button type="button" class="we-pill-toggle" data-speaker-toggle aria-pressed="false">Pause rail</button>
         </div>
 
-        <div class="we-speakers__rail">
+        <div class="we-speakers__rail" data-speaker-rail>
             <div class="we-speakers__track" data-speaker-track>
-                {[...speakers, ...speakers].map((speaker, index) => (
+                {[...speakers, ...speakers].map((speaker, index) => {
+                    const portrait = portraitFor(speaker.image.src);
+                    const alt = index < speakers.length ? speaker.image.alt : "";
+                    return (
                     <article class="we-speaker-card" aria-hidden={index >= speakers.length ? "true" : undefined}>
                         <div class="we-speaker-card__frame">
                             {speaker.image.crop ? (
                                 <div class="we-speaker-card__img" style={`background-image:url("${speaker.image.src}");background-position:${speaker.image.crop.position};background-size:${speaker.image.crop.size ?? "cover"};`} role={index < speakers.length ? "img" : undefined} aria-label={index < speakers.length ? speaker.image.alt : undefined}></div>
+                            ) : portrait ? (
+                                <Image
+                                    class="we-speaker-card__img"
+                                    src={portrait}
+                                    alt={alt}
+                                    format="webp"
+                                    quality={82}
+                                    widths={[330, 440, 720]}
+                                    sizes="clamp(330px, 29vw, 440px)"
+                                    loading="lazy"
+                                />
                             ) : (
-                                <img class="we-speaker-card__img" src={speaker.image.src} alt={index < speakers.length ? speaker.image.alt : ""} loading="lazy" />
+                                <img class="we-speaker-card__img" src={speaker.image.src} alt={alt} loading="lazy" />
                             )}
                         </div>
                         <div class="we-speaker-card__meta">
@@ -41,7 +63,8 @@ const { speakers } = Astro.props as Props;
                             </div>
                         </div>
                     </article>
-                ))}
+                    );
+                })}
             </div>
         </div>
     </section>
@@ -51,6 +74,23 @@ const { speakers } = Astro.props as Props;
     document.querySelectorAll<HTMLElement>("[data-speaker-track]").forEach((track) => {
         const section = track.closest("section");
         const toggle = section?.querySelector<HTMLButtonElement>("[data-speaker-toggle]");
+        const rail = track.closest<HTMLElement>("[data-speaker-rail]");
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+        // With reduced motion the rail is a plain scroller (see global.css), so arrow keys must reach it
+        const syncRail = () => {
+            if (!rail) return;
+            if (reducedMotion.matches) {
+                rail.tabIndex = 0;
+                rail.setAttribute("role", "group");
+                rail.setAttribute("aria-label", "Speakers and guests, scrollable");
+            } else {
+                ["tabindex", "role", "aria-label"].forEach((name) => rail.removeAttribute(name));
+            }
+        };
+        reducedMotion.addEventListener("change", syncRail);
+        syncRail();
+
         const sync = () => {
             const paused = track.hasAttribute("data-paused");
             if (toggle) {

@@ -1,39 +1,61 @@
 import {
-  cleanText,
+  cleanMultiline,
   deliverSubmission,
+  EMAIL_MAX_LENGTH,
   escapeHtml,
+  findOverlongField,
+  guardRequest,
   isValidEmail,
   json,
+  NOT_CONFIGURED_MESSAGE,
   parseBody,
+  stripControlChars,
 } from "./_delivery.js";
 
 const ALLOWED_CATEGORIES = new Set(["Testimony", "Prayer", "Suggestion"]);
+const SUCCESS_MESSAGE =
+  "Thank you! Your message has been sent to the Cornerstone Excellent Women ministry team.";
 
 export default {
   async fetch(request) {
-    if (request.method !== "POST") {
-      return json({ ok: false, error: "Method not allowed." }, 405);
-    }
+    const blocked = guardRequest(request, "contact");
+    if (blocked) return blocked;
 
     const body = await parseBody(request);
     if (!body) {
       return json({ ok: false, error: "Invalid request payload." }, 400);
     }
 
-    if (cleanText(body.website, 120)) {
-      return json({ ok: true, message: "Thank you for reaching out." }, 200);
+    // Quietly ignore bot honeypot submissions
+    if (stripControlChars(body.website)) {
+      return json({ ok: true, message: SUCCESS_MESSAGE }, 200);
     }
 
-    const rawCategory = cleanText(body.category, 40);
+    const rawCategory = stripControlChars(body.category);
     const category = ALLOWED_CATEGORIES.has(rawCategory) ? rawCategory : "Message";
-    const fullname = cleanText(body.fullname, 140);
-    const email = cleanText(body.email, 254).toLowerCase();
-    const phone = cleanText(body.phone, 40);
-    const address = cleanText(body.address, 200);
-    const city = cleanText(body.city, 80);
-    const province = cleanText(body.province, 80);
-    const postalcode = cleanText(body.postalcode, 30);
-    const message = cleanText(body.message, 4000);
+    const fullname = stripControlChars(body.fullname);
+    const email = stripControlChars(body.email).toLowerCase();
+    const phone = stripControlChars(body.phone);
+    const address = stripControlChars(body.address);
+    const city = stripControlChars(body.city);
+    const province = stripControlChars(body.province);
+    const postalcode = stripControlChars(body.postalcode);
+    const message = cleanMultiline(body.message);
+
+    // Keep these limits in step with the maxlength attributes in contactus.astro
+    const tooLong = findOverlongField([
+      [fullname, "Your name", 140],
+      [email, "Your email address", EMAIL_MAX_LENGTH],
+      [phone, "Your phone number", 40],
+      [address, "Your address", 200],
+      [city, "Your city", 80],
+      [province, "Your province", 80],
+      [postalcode, "Your postal code", 30],
+      [message, "Your message", 4000],
+    ]);
+    if (tooLong) {
+      return json({ ok: false, code: "FIELD_TOO_LONG", error: tooLong }, 400);
+    }
 
     if (!fullname) {
       return json({ ok: false, error: "Please enter your name." }, 400);
@@ -69,35 +91,15 @@ export default {
     `.trim();
 
     const result = await deliverSubmission({
-      kind: "contact-message",
       subject: `Cornerstone Excellent Women (${category}) — ${fullname}`,
       replyTo: email,
       text: lines.join("\n"),
       html,
-      payload: {
-        category,
-        fullname,
-        email,
-        phone,
-        address,
-        city,
-        province,
-        postalcode,
-        message,
-      },
     });
 
     if (!result.ok) {
       if (result.code === "NOT_CONFIGURED") {
-        return json(
-          {
-            ok: false,
-            code: "NOT_CONFIGURED",
-            error:
-              "Online delivery isn’t connected on this preview yet. Use the email link below to send your message directly to our ministry team.",
-          },
-          503,
-        );
+        return json({ ok: false, code: "NOT_CONFIGURED", error: NOT_CONFIGURED_MESSAGE }, 503);
       }
       return json(
         {
@@ -110,13 +112,6 @@ export default {
       );
     }
 
-    return json(
-      {
-        ok: true,
-        message:
-          "Thank you! Your message has been sent to the Cornerstone Excellent Women ministry team.",
-      },
-      200,
-    );
+    return json({ ok: true, message: SUCCESS_MESSAGE }, 200);
   },
 };

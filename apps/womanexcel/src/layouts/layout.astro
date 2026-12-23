@@ -231,7 +231,7 @@ const footerTheme = isConference
 			const panel = sidebar?.querySelector<HTMLElement>("[data-sidebar-panel]");
 			const closeBtn = sidebar?.querySelector<HTMLButtonElement>("[data-sidebar-close]");
 			if (sidebar && openBtn && panel && closeBtn) {
-				const mobileMenu = window.matchMedia("(max-width: 449px)");
+				const mobileMenu = window.matchMedia("(max-width: 449.98px)");
 				const setOpen = (open: boolean, restoreFocus = true) => {
 					const shouldOpen = mobileMenu.matches && open;
 					sidebar.toggleAttribute("data-open", shouldOpen);

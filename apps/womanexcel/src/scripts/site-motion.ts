@@ -12,6 +12,8 @@ const initThirdEyeMotion = () => {
     const perspectiveStages = Array.from(document.querySelectorAll<HTMLElement>("[data-stage-3d]"));
 
     // 1. Scroll Reveal Observer (unclipped containers only — reliable in every browser)
+    // Content is visible by default. `we-motion-ready` is what lets CSS hide it, so it is only
+    // added once the observer is running, after everything already on screen is marked revealed.
     if (reducedMotion.matches || !("IntersectionObserver" in window)) {
         revealEls.forEach((el) => el.classList.add("is-in"));
     } else {
@@ -26,16 +28,24 @@ const initThirdEyeMotion = () => {
             });
         }, { threshold: 0.08, rootMargin: "0px 0px -4% 0px" });
 
-        revealEls.forEach((el) => io.observe(el));
+        const foldY = window.innerHeight;
+        const onScreen = revealEls.filter((el) => el.getBoundingClientRect().top < foldY);
+        onScreen.forEach((el) => el.classList.add("is-in"));
+        revealEls.forEach((el) => {
+            if (!el.classList.contains("is-in")) io.observe(el);
+        });
+        document.documentElement.classList.add("we-motion-ready");
     }
 
-    // 2. Hero Kinetic Word Cycler (Called to excel. / bloom. / lead. / rise.)
+    // 2. Hero Kinetic Word Cycler, paused and resumed by the slideshow's own Pause button
     const cycler = document.querySelector<HTMLElement>("[data-word-cycler]");
     if (cycler && !reducedMotion.matches) {
         const items = Array.from(cycler.querySelectorAll<HTMLElement>(".we-word-slot__item"));
         if (items.length > 1) {
+            const pauseBtn = cycler.closest("[data-shared-slideshow]")?.querySelector<HTMLButtonElement>("[data-pause]");
             let idx = 0;
-            window.setInterval(() => {
+            let cycleTimer = 0;
+            const advance = () => {
                 const prev = items[idx];
                 idx = (idx + 1) % items.length;
                 const next = items[idx];
@@ -44,7 +54,17 @@ const initThirdEyeMotion = () => {
                 next.classList.remove("is-leaving");
                 next.classList.add("is-active");
                 window.setTimeout(() => prev.classList.remove("is-leaving"), 620);
-            }, 3400);
+            };
+            const syncCycler = () => {
+                window.clearInterval(cycleTimer);
+                const paused = reducedMotion.matches || pauseBtn?.getAttribute("aria-pressed") === "true";
+                cycleTimer = paused ? 0 : window.setInterval(advance, 3400);
+            };
+            if (pauseBtn) {
+                new MutationObserver(syncCycler).observe(pauseBtn, { attributes: true, attributeFilter: ["aria-pressed"] });
+            }
+            reducedMotion.addEventListener("change", syncCycler);
+            syncCycler();
         }
     }
 
@@ -56,6 +76,7 @@ const initThirdEyeMotion = () => {
     let isScrolling = false;
     let scrollIdleTimer = 0;
     let lastScrolledState = false;
+    const motesLoops: Array<{ start: () => void; stop: () => void }> = [];
 
     const scrubMeta = scrubContainers.map((box) => ({
         box,
@@ -112,15 +133,23 @@ const initThirdEyeMotion = () => {
 
     const scheduleScroll = () => {
         if (isMobileViewport()) {
-            isScrolling = true;
+            if (!isScrolling) {
+                isScrolling = true;
+                motesLoops.forEach((loop) => loop.stop());
+            }
             window.clearTimeout(scrollIdleTimer);
-            scrollIdleTimer = window.setTimeout(() => { isScrolling = false; }, 140);
+            scrollIdleTimer = window.setTimeout(() => {
+                isScrolling = false;
+                motesLoops.forEach((loop) => loop.start());
+            }, 140);
         }
         if (!rafId) rafId = requestAnimationFrame(onScroll);
     };
     window.addEventListener("scroll", scheduleScroll, { passive: true });
     window.addEventListener("resize", () => { measureDoc(); scheduleScroll(); }, { passive: true });
     window.addEventListener("load", measureDoc, { once: true });
+    // Late images, fonts and filtered lists change the page height without a resize event
+    if ("ResizeObserver" in window) new ResizeObserver(measureDoc).observe(document.body);
     measureDoc();
     onScroll();
 
@@ -145,7 +174,7 @@ const initThirdEyeMotion = () => {
                 btns.forEach((b) => {
                     const isActive = b === btn;
                     b.classList.toggle("is-active", isActive);
-                    b.setAttribute("aria-selected", String(isActive));
+                    b.setAttribute("aria-pressed", String(isActive));
                 });
                 place(btn);
                 onSelect(btn);
@@ -161,28 +190,24 @@ const initThirdEyeMotion = () => {
     const momentTile = document.querySelector<HTMLElement>("[data-moment-tile]");
     const momentTrack = momentTile?.querySelector<HTMLElement>("[data-moment-track]");
     if (momentTile && momentTrack) {
-        const MOMENTS: Record<string, { tag: string; h3: string; p: string; idx: number }> = {
+        const MOMENTS: Record<string, { h3: string; p: string; idx: number }> = {
             worship: {
-                tag: "Worship",
                 h3: "Lifting our voices <em>together.</em>",
                 p: "Unrushed worship, prayer at the altar, and space to meet God together.",
                 idx: 0,
             },
             word: {
-                tag: "The Word",
                 h3: "Grounded in <em>Scripture.</em>",
                 p: "Honest biblical teaching, panel conversations, and table discussions built for everyday life.",
                 idx: 1,
             },
             fellowship: {
-                tag: "Fellowship",
                 h3: "Real friendship across <em>every season.</em>",
                 p: "Shared meals, encouragement, and sisters who walk with you long after Sunday ends.",
                 idx: 2,
             },
         };
         const imgs = Array.from(momentTile.querySelectorAll<HTMLImageElement>("[data-moment-img]"));
-        const tagEl = momentTile.querySelector<HTMLElement>("[data-moment-tag]");
         const h3El = momentTile.querySelector<HTMLElement>("[data-moment-h3]");
         const pEl = momentTile.querySelector<HTMLElement>("[data-moment-p]");
 
@@ -191,7 +216,6 @@ const initThirdEyeMotion = () => {
             const m = MOMENTS[key];
             if (!m) return;
             imgs.forEach((img, i) => img.classList.toggle("is-active", i === m.idx));
-            if (tagEl) tagEl.textContent = m.tag;
             if (h3El) h3El.innerHTML = m.h3;
             if (pEl) pEl.textContent = m.p;
         });
@@ -234,11 +258,23 @@ const initThirdEyeMotion = () => {
     const prayCanvas = prayerTile?.querySelector<HTMLCanvasElement>("[data-prayer-canvas]");
     const prayCountEl = prayerTile?.querySelector<HTMLElement>("[data-pray-count]");
     const tapPrayBtn = prayerTile?.querySelector<HTMLButtonElement>("[data-tap-pray]");
+    let spawnCenterRipple: (() => void) | undefined;
+    let taps = 0;
+
+    // The counter is feedback, not decoration, so it also works with reduced motion
+    tapPrayBtn?.addEventListener("click", () => {
+        taps += 1;
+        if (prayCountEl) {
+            prayCountEl.hidden = false;
+            prayCountEl.textContent = taps === 1 ? "Praying with you" : `Amen · ${taps}`;
+        }
+        spawnCenterRipple?.();
+    });
+
     if (prayerTile && prayCanvas && !reducedMotion.matches) {
         const ctx = prayCanvas.getContext("2d");
         let pw = 0;
         let ph = 0;
-        let taps = 0;
         let prayRaf = 0;
         const ripples: Array<{ x: number; y: number; r: number; maxR: number; a: number; hue: string }> = [];
 
@@ -283,15 +319,7 @@ const initThirdEyeMotion = () => {
             if (!prayRaf) prayRaf = requestAnimationFrame(draw);
         };
 
-        tapPrayBtn?.addEventListener("click", (e) => {
-            e.stopPropagation();
-            taps += 1;
-            if (prayCountEl) {
-                prayCountEl.hidden = false;
-                prayCountEl.textContent = taps === 1 ? "Praying with you" : `Amen · ${taps}`;
-            }
-            spawn(pw * 0.5, ph * 0.5);
-        });
+        spawnCenterRipple = () => spawn(pw * 0.5, ph * 0.5);
 
         prayerTile.addEventListener("click", (e) => {
             if ((e.target as Element | null)?.closest("a, button")) return;
@@ -306,7 +334,7 @@ const initThirdEyeMotion = () => {
         if (!ctx) return;
         let w = 0;
         let h = 0;
-        let visible = true;
+        let visible = !("IntersectionObserver" in window);
         let motesRaf = 0;
 
         const resize = () => {
@@ -333,9 +361,7 @@ const initThirdEyeMotion = () => {
         }));
 
         const tick = (t: number) => {
-            motesRaf = 0;
-            if (!visible) return;
-            if (!isScrolling && w > 0 && h > 0) {
+            if (w > 0 && h > 0) {
                 ctx.clearRect(0, 0, w, h);
                 for (const m of motes) {
                     m.x += m.vx + Math.sin(t * 0.0005 + m.phase) * 0.1;
@@ -353,18 +379,25 @@ const initThirdEyeMotion = () => {
             motesRaf = requestAnimationFrame(tick);
         };
 
+        // The loop only exists while the canvas is on screen and the page is not scrolling
+        const stop = () => {
+            cancelAnimationFrame(motesRaf);
+            motesRaf = 0;
+        };
+        const start = () => {
+            if (visible && !isScrolling && !motesRaf) motesRaf = requestAnimationFrame(tick);
+        };
+        motesLoops.push({ start, stop });
+
         if ("IntersectionObserver" in window) {
             const vis = new IntersectionObserver((entries) => {
-                visible = entries[0]?.isIntersecting ?? false;
-                if (visible && !motesRaf) motesRaf = requestAnimationFrame(tick);
-                else if (!visible && motesRaf) {
-                    cancelAnimationFrame(motesRaf);
-                    motesRaf = 0;
-                }
+                visible = entries.at(-1)?.isIntersecting ?? false;
+                if (visible) start();
+                else stop();
             }, { threshold: 0.02 });
             vis.observe(canvas);
         } else {
-            motesRaf = requestAnimationFrame(tick);
+            start();
         }
     };
 

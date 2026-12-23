@@ -19,11 +19,11 @@ const days = Array.from(new Set(items.map((item) => item.day)));
                 </div>
 
                 {days.length > 1 && (
-                    <div class="we-seg" role="tablist" aria-label="Filter schedule by day" data-schedule-filter>
+                    <div class="we-seg" role="group" aria-label="Filter schedule by day" data-schedule-filter>
                         <span class="we-seg-slider" aria-hidden="true"></span>
-                        <button type="button" role="tab" class="we-seg-btn is-active" aria-selected="true" data-day-filter="All">All</button>
+                        <button type="button" class="we-seg-btn is-active" aria-pressed="true" data-day-filter="All">All</button>
                         {days.map((day) => (
-                            <button type="button" role="tab" class="we-seg-btn" aria-selected="false" data-day-filter={day}>
+                            <button type="button" class="we-seg-btn" aria-pressed="false" data-day-filter={day}>
                                 {day.split("·")[0].trim()}
                             </button>
                         ))}

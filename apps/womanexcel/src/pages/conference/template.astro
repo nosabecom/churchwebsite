@@ -73,7 +73,7 @@ const { year, theme, heroSlides, eventDetails, introduction, schedule = [], gues
             <div class="we-hero__main">
                 <span class="we-tag we-tag--gold">Woman Excel International Conference · {year}</span>
                 {theme.artwork ? (
-                    <img class="we-conf-art" src={theme.artwork.src} alt={theme.artwork.alt} />
+                    <h1 class="we-conf-art-heading"><img class="we-conf-art" src={theme.artwork.src} alt={theme.artwork.alt} /></h1>
                 ) : (
                     <h1 class="we-hero__title">{theme.name}</h1>
                 )}

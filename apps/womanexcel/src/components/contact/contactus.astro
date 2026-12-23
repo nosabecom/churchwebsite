@@ -60,42 +60,42 @@
 
             <div class="we-field we-field--wide">
                 <label for="fullname">Full name</label>
-                <input id="fullname" name="fullname" type="text" autocomplete="name" required placeholder="Jane Doe" />
+                <input id="fullname" name="fullname" maxlength="140" type="text" autocomplete="name" required placeholder="Jane Doe" />
             </div>
 
             <div class="we-field">
                 <label for="email">Email</label>
-                <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com" />
+                <input id="email" name="email" maxlength="254" type="email" autocomplete="email" required placeholder="you@example.com" />
             </div>
 
             <div class="we-field">
                 <label for="phone">Phone <span>Optional</span></label>
-                <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="(306) 555-0123" />
+                <input id="phone" name="phone" maxlength="40" type="tel" autocomplete="tel" placeholder="(306) 555-0123" />
             </div>
 
             <div class="we-field we-field--wide">
                 <label for="address">Address <span>Optional</span></label>
-                <input id="address" name="address" type="text" autocomplete="street-address" placeholder="123 Main Street" />
+                <input id="address" name="address" maxlength="200" type="text" autocomplete="street-address" placeholder="123 Main Street" />
             </div>
 
             <div class="we-field">
                 <label for="city">City</label>
-                <input id="city" name="city" type="text" autocomplete="address-level2" placeholder="Saskatoon" />
+                <input id="city" name="city" maxlength="80" type="text" autocomplete="address-level2" placeholder="Saskatoon" />
             </div>
 
             <div class="we-field">
                 <label for="province">Province</label>
-                <input id="province" name="province" type="text" autocomplete="address-level1" placeholder="Saskatchewan" />
+                <input id="province" name="province" maxlength="80" type="text" autocomplete="address-level1" placeholder="Saskatchewan" />
             </div>
 
             <div class="we-field we-field--wide">
                 <label for="postalcode">Postal code</label>
-                <input id="postalcode" name="postalcode" type="text" autocomplete="postal-code" placeholder="S7K 3J7" />
+                <input id="postalcode" name="postalcode" maxlength="30" type="text" autocomplete="postal-code" placeholder="S7K 3J7" />
             </div>
 
             <div class="we-field we-field--wide">
                 <label for="message">Your message</label>
-                <textarea id="message" name="message" rows="5" required placeholder="Tell us what is on your heart"></textarea>
+                <textarea id="message" name="message" rows="5" maxlength="4000" required placeholder="Tell us what is on your heart"></textarea>
             </div>
 
             <button type="submit" class="we-btn we-btn--plum we-form-submit" data-magnetic>
@@ -173,7 +173,7 @@
                 } else {
                     setStatus(
                         data?.error ||
-                            "Online delivery isn’t connected on this preview yet. Send your message directly:",
+                            "Online form delivery isn’t active right now. Please email connect@rccgcornerstoneassembly.com directly.",
                         true,
                         fallbackHref,
                     );

@@ -142,6 +142,12 @@ if (slides.length === 0) {
                 }
             };
 
+            // With reduced motion there is no autoplay, so a pause/play button would do nothing.
+            const syncMotionPreference = () => {
+                if (pauseButton) pauseButton.hidden = reducedMotion.matches;
+                start();
+            };
+
             pauseButton?.addEventListener("click", () => {
                 paused = !paused;
                 // An explicit Play request should work while its button still
@@ -195,14 +201,14 @@ if (slides.length === 0) {
                     start();
                 }
             }, { signal });
-            reducedMotion.addEventListener("change", start, { signal });
+            reducedMotion.addEventListener("change", syncMotionPreference, { signal });
             document.addEventListener("visibilitychange", start, { signal });
             slideshowCleanups.set(root, () => {
                 stop();
                 controller.abort();
                 root.removeAttribute("data-initialized");
             });
-            start();
+            syncMotionPreference();
         });
     };
 
@@ -272,6 +278,7 @@ if (slides.length === 0) {
         opacity: 1;
     }
 
+    .playback[hidden] { display: none !important; }
     .playback svg { display: none; }
 
     .arrow {

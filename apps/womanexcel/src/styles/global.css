@@ -144,8 +144,14 @@ html {
     outline-offset: 3px;
 }
 
-:is(.we-hero, .we-scripture, .we-join, .we-footer, .we-mailing, .we-nl-archive, .we-tile--prayer) :is(a, button, input):focus-visible {
+/* Dark surfaces */
+:is(.we-hero, .we-join, .we-footer, .we-mailing, .we-nl-archive, .we-tile--prayer, .we-tile--moment, .we-finale, .we-sanctuary, .we-lightbox, .we-gather-panel, .we-keepsake) :is(a, button, input):focus-visible {
     outline-color: var(--cew-gold);
+}
+
+/* The menu is only a dark drawer on phones; on wider screens it sits on the light navbar */
+@media (max-width: 449.98px) {
+    .we-drawer :is(a, button):focus-visible { outline-color: var(--cew-gold); }
 }
 
 /* =========================================================================
@@ -525,19 +531,19 @@ html {
 }
 [data-spotlight] > * { position: relative; z-index: 1; }
 
-/* Scroll Reveal */
+/* Scroll Reveal: visible by default. site-motion.ts adds .we-motion-ready to <html> only once its
+   observer is running, so nothing stays hidden without JavaScript or with reduced motion. */
 [data-animate] {
-    opacity: 0;
-    transform: translate3d(0, 1.5rem, 0);
     transition: opacity .65s ease, transform .8s var(--ease);
 }
 
-[data-animate].is-in {
-    opacity: 1;
-    transform: none;
+.we-motion-ready [data-animate]:not(.is-in) {
+    opacity: 0;
+    transform: translate3d(0, 1.5rem, 0);
+    transition: none;
 }
 
-/* 3D Spring Tilt (overrides [data-animate].is-in cleanly; driven by JS spring) */
+/* 3D Spring Tilt (overrides the reveal transition cleanly; driven by JS spring) */
 [data-tilt],
 [data-animate].is-in[data-tilt] {
     transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
@@ -663,23 +669,6 @@ html {
 
 .we-hero__line { display: block; }
 
-.we-hero__word-wrap {
-    position: relative;
-    display: inline-block;
-}
-
-.we-hero__flourish {
-    position: absolute;
-    left: 0;
-    bottom: -.18em;
-    width: 104%;
-    height: .28em;
-    color: var(--cew-gold);
-    opacity: .88;
-    pointer-events: none;
-    filter: drop-shadow(0 6px 14px rgb(24 8 34 / 32%));
-}
-
 .we-hero__title em {
     color: var(--cew-gold);
     font-style: italic;
@@ -694,7 +683,9 @@ html {
     vertical-align: bottom;
     padding-bottom: .16em;
     margin-bottom: -.16em;
-    padding-right: .12em;
+    /* Room for the italic overhang on both sides, so the clip never shaves the "f" in "flourish." */
+    padding-inline: .14em;
+    margin-inline-start: -.14em;
 }
 
 .we-word-slot__item {
@@ -1141,14 +1132,8 @@ html {
     line-height: 1.16;
 }
 
-.we-scrub-word {
-    opacity: .22;
-    transition: opacity .35s ease;
-}
-
-.we-scrub-word.is-lit {
-    opacity: 1;
-}
+.we-scrub-word { transition: opacity .35s ease; }
+.we-motion-ready .we-scrub-word:not(.is-lit) { opacity: .22; }
 
 /* 4-Tile Bento Grid */
 .we-bento {
@@ -1432,216 +1417,6 @@ html {
     height: 100%;
     border: 0;
     display: block;
-}
-
-/* =========================================================================
-   OUR MISSION · IRIDESCENT GLASS PILLAR SHOWCASE
-   ========================================================================= */
-
-.we-mission {
-    isolation: isolate;
-    position: relative;
-    border: 1px solid rgb(255 255 255 / 72%);
-    background:
-        radial-gradient(56% 62% at 8% 16%, rgb(229 216 238 / 76%), transparent 66%),
-        radial-gradient(54% 58% at 94% 28%, rgb(217 233 242 / 80%), transparent 66%),
-        radial-gradient(58% 58% at 54% 100%, rgb(243 214 223 / 74%), transparent 70%),
-        radial-gradient(38% 42% at 52% 24%, rgb(243 214 223 / 44%), transparent 66%),
-        linear-gradient(135deg, rgb(255 255 255 / 34%), rgb(251 247 242 / 22%));
-    box-shadow: var(--glass-rim), var(--shadow-sm);
-    backdrop-filter: var(--glass-blur);
-}
-
-.we-mission__ghost {
-    position: absolute;
-    right: 2vw;
-    top: -.08em;
-    z-index: 0;
-    color: transparent;
-    font-family: var(--font-serif);
-    font-size: clamp(11rem, 26vw, 24rem);
-    font-style: italic;
-    font-weight: 700;
-    line-height: .78;
-    -webkit-text-stroke: 1px rgb(79 40 94 / 10%);
-    pointer-events: none;
-}
-
-.we-mission__inner {
-    position: relative;
-    z-index: 1;
-    width: min(100%, 104rem);
-    margin-inline: auto;
-    padding: clamp(4.25rem, 8.5vw, 7.5rem) clamp(1.5rem, 5vw, 4.75rem);
-}
-
-.we-mission__head {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(17rem, .75fr);
-    gap: 1.5rem 3.5rem;
-    align-items: end;
-    margin-top: 1.25rem;
-}
-
-.we-mission__head > p {
-    margin: 0;
-    color: var(--cew-muted);
-    font-size: 1.05rem;
-    line-height: 1.75;
-}
-
-.we-pillars {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(1rem, 2vw, 1.5rem);
-    margin: clamp(2.75rem, 5vw, 4rem) 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.we-pillar-card {
-    display: flex;
-    flex-direction: column;
-    gap: .85rem;
-    border: 1px solid rgb(255 255 255 / 76%);
-    border-radius: var(--r-card);
-    padding: clamp(1.6rem, 3vw, 2.35rem);
-    background: linear-gradient(142deg, rgb(255 255 255 / 46%) 0%, rgb(251 247 242 / 22%) 56%, rgb(217 233 242 / 26%) 100%);
-    box-shadow: var(--glass-rim), 0 14px 36px rgb(47 33 56 / 8%);
-    backdrop-filter: blur(24px) saturate(1.8) brightness(1.04);
-    transition: transform .35s var(--ease), box-shadow .35s ease, border-color .35s ease;
-}
-
-.we-pillar-card:hover {
-    transform: translateY(-4px);
-    border-color: rgb(255 255 255 / 92%);
-    box-shadow: var(--glass-rim), var(--shadow-md);
-}
-
-.we-pillar-card__num {
-    color: var(--cew-orchid);
-    font-family: var(--font-display);
-    font-size: .85rem;
-    font-weight: 700;
-    letter-spacing: .16em;
-}
-
-.we-pillar-card h3 {
-    margin: 0;
-    color: var(--cew-ink);
-    font-family: var(--font-serif);
-    font-size: clamp(1.65rem, 2.5vw, 2.1rem);
-    font-weight: 600;
-    line-height: 1.08;
-}
-
-.we-pillar-card p {
-    margin: 0;
-    color: var(--cew-muted);
-    font-size: .95rem;
-    line-height: 1.72;
-}
-
-/* =========================================================================
-   ANCHOR SCRIPTURE · VELVET CATHEDRAL CENTERPIECE
-   ========================================================================= */
-
-.we-scripture {
-    isolation: isolate;
-    position: relative;
-    display: grid;
-    min-height: clamp(32rem, 72svh, 46rem);
-    place-items: center;
-    color: white;
-    background: var(--cew-ink);
-    box-shadow: var(--shadow-lg);
-}
-
-.we-scripture::before,
-.we-scripture::after,
-.we-scripture__rings {
-    position: absolute;
-    z-index: -1;
-    border-radius: 50%;
-    pointer-events: none;
-    content: "";
-}
-
-.we-scripture::before {
-    top: -30%;
-    left: -10%;
-    width: 54vw;
-    height: 54vw;
-    background: radial-gradient(circle, rgb(189 91 157 / 52%), transparent 66%);
-}
-
-.we-scripture::after {
-    right: -12%;
-    bottom: -36%;
-    width: 60vw;
-    height: 60vw;
-    background: radial-gradient(circle, rgb(118 167 198 / 38%), transparent 68%);
-}
-
-.we-scripture__rings {
-    top: 50%;
-    left: 50%;
-    width: min(38rem, 78vw);
-    height: min(38rem, 78vw);
-    transform: translate(-50%, -50%);
-    border: 1px solid rgb(246 196 220 / 20%);
-    box-shadow: 0 0 0 4.5rem rgb(255 255 255 / 2.5%);
-}
-
-.we-scripture__inner {
-    width: min(100%, 66rem);
-    padding: clamp(4.5rem, 9vw, 7rem) clamp(1.5rem, 6vw, 5rem);
-    text-align: center;
-}
-
-.we-scripture__inner::before {
-    display: block;
-    margin-bottom: -.35rem;
-    color: rgb(246 196 220 / 28%);
-    font-family: var(--font-serif);
-    font-size: clamp(5.5rem, 11vw, 9rem);
-    line-height: .65;
-    content: "“";
-}
-
-.we-scripture blockquote {
-    margin: 1.5rem 0 2rem;
-    font-family: var(--font-serif);
-    font-size: clamp(1.9rem, 4.2vw, 3.65rem);
-    font-weight: 500;
-    letter-spacing: -.022em;
-    line-height: 1.2;
-    text-wrap: balance;
-}
-
-.we-scripture blockquote em {
-    color: var(--cew-gold);
-    font-style: italic;
-}
-
-.we-scripture cite {
-    display: inline-flex;
-    align-items: center;
-    gap: 1rem;
-    color: rgb(255 255 255 / 70%);
-    font-size: .7rem;
-    font-style: normal;
-    font-weight: 700;
-    letter-spacing: .2em;
-    text-transform: uppercase;
-}
-
-.we-scripture cite::before,
-.we-scripture cite::after {
-    width: 2rem;
-    height: 1px;
-    background: rgb(246 196 220 / 46%);
-    content: "";
 }
 
 /* =========================================================================
@@ -2042,10 +1817,29 @@ html {
     transition: opacity .5s ease;
 }
 
+/* Transparent button over the whole panel; the details card and its link sit above it */
+.we-gather-toggle {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 0;
+    border-radius: inherit;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.we-gather-panel.is-open .we-gather-toggle { cursor: default; }
+.we-gather-panel .we-gather-toggle:focus-visible {
+    outline-width: 3px;
+    outline-offset: -7px;
+    box-shadow: inset 0 0 0 10px rgb(38 27 45 / 62%);
+}
+
 .we-gather-panel__top,
 .we-gather-panel__bottom {
     position: relative;
     z-index: 2;
+    pointer-events: none;
 }
 
 .we-gather-panel__top {
@@ -2128,17 +1922,19 @@ html {
     backdrop-filter: blur(26px) saturate(1.85);
     opacity: 0;
     transform: translateY(10px) scale(.985);
+    visibility: hidden;
     pointer-events: none;
     /* Instant clean exit before panel narrows so text never squishes */
-    transition: opacity .16s ease 0s, transform .22s ease 0s;
+    transition: opacity .16s ease 0s, transform .22s ease 0s, visibility 0s linear .22s;
 }
 
 .we-gather-panel.is-open .we-gather-glass {
     opacity: 1;
     transform: translateY(0) scale(1);
+    visibility: visible;
     pointer-events: auto;
     /* Silky bloom after panel widens */
-    transition: opacity .45s cubic-bezier(.22, 1, .36, 1) .18s, transform .62s cubic-bezier(.16, 1, .3, 1) .14s;
+    transition: opacity .45s cubic-bezier(.22, 1, .36, 1) .18s, transform .62s cubic-bezier(.16, 1, .3, 1) .14s, visibility 0s;
 }
 
 .we-gather-glass__copy h3 {
@@ -2267,8 +2063,15 @@ html {
     color: white;
     background: transparent;
     font-size: .94rem;
-    outline: none;
 }
+
+/* The whole pill carries the input's focus ring; its button keeps its own */
+.we-finale__pill:focus-within {
+    outline: 2.5px solid var(--cew-gold);
+    outline-offset: 3px;
+}
+.we-finale__pill:has(button:focus) { outline-color: transparent; }
+.we-finale__pill input:focus-visible { outline: none; }
 
 .we-finale__pill input::placeholder {
     color: rgb(255 255 255 / 58%);
@@ -2289,62 +2092,8 @@ html {
 }
 
 /* =========================================================================
-   UPCOMING GATHERINGS (OPTION B) · LATEST NEWS (OPTION A) · UPDATES (OPTION D)
+   LATEST NEWS
    ========================================================================= */
-
-.we-gatherings {
-    position: relative;
-    isolation: isolate;
-    border: 1px solid rgb(255 255 255 / 72%);
-    background:
-        radial-gradient(50rem 44rem at 12% 18%, rgb(229 216 238 / 64%), transparent 68%),
-        radial-gradient(48rem 44rem at 92% 78%, rgb(217 233 242 / 72%), transparent 68%),
-        radial-gradient(40rem 36rem at 56% 100%, rgb(243 214 223 / 58%), transparent 70%),
-        linear-gradient(138deg, rgb(255 255 255 / 38%) 0%, rgb(251 247 242 / 22%) 58%, rgb(229 216 238 / 26%) 100%);
-    box-shadow: var(--glass-rim), var(--shadow-sm);
-    backdrop-filter: var(--glass-blur);
-}
-
-.we-gatherings__inner {
-    width: min(100%, 104rem);
-    margin-inline: auto;
-    padding: clamp(3.5rem, 7vw, 6rem) clamp(1.5rem, 5vw, 4.75rem);
-}
-
-.we-gatherings__grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(1rem, 2vw, 1.5rem);
-    margin: clamp(2rem, 4vw, 3.25rem) 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.we-gathering-card {
-    display: flex;
-    flex-direction: column;
-    gap: .9rem;
-    border: 1px solid rgb(255 255 255 / 78%);
-    border-radius: var(--r-card);
-    padding: clamp(1.5rem, 3vw, 2.25rem);
-    background: linear-gradient(142deg, rgb(255 255 255 / 50%) 0%, rgb(251 247 242 / 24%) 58%, rgb(217 233 242 / 28%) 100%);
-    box-shadow: var(--glass-rim), 0 14px 36px rgb(47 33 56 / 8%);
-    backdrop-filter: blur(24px) saturate(1.8);
-    transition: transform .35s var(--ease), box-shadow .35s ease, border-color .35s ease;
-}
-
-.we-gathering-card:hover {
-    transform: translateY(-4px);
-    border-color: rgb(255 255 255 / 92%);
-    box-shadow: var(--glass-rim), var(--shadow-md);
-}
-
-.we-gathering-card__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem;
-}
 
 .we-cadence-pill {
     display: inline-flex;
@@ -2358,45 +2107,6 @@ html {
     font-weight: 800;
     letter-spacing: .14em;
     text-transform: uppercase;
-}
-
-.we-gathering-card__num {
-    color: var(--cew-orchid);
-    font-family: var(--font-serif);
-    font-size: 1.15rem;
-    font-style: italic;
-    font-weight: 600;
-}
-
-.we-gathering-card h3 {
-    margin: 0;
-    color: var(--cew-ink);
-    font-family: var(--font-serif);
-    font-size: clamp(1.6rem, 2.4vw, 2.05rem);
-    font-weight: 600;
-    line-height: 1.08;
-}
-
-.we-gathering-card p {
-    margin: 0;
-    color: var(--cew-muted);
-    font-size: .95rem;
-    line-height: 1.7;
-}
-
-.we-gathering-card__foot {
-    display: flex;
-    flex-direction: column;
-    gap: .65rem;
-    margin-top: auto;
-    padding-top: 1rem;
-    border-top: 1px solid var(--glass-hairline);
-}
-
-.we-gathering-card__meta {
-    color: var(--cew-muted);
-    font-size: .78rem;
-    font-weight: 600;
 }
 
 /* Latest News & Updates (Live Sanity Editions) */
@@ -2582,90 +2292,8 @@ html {
     text-transform: uppercase;
 }
 
-/* Woman Excel 2027 & Updates Signup Strip */
-.we-updates {
-    border: 1px solid rgb(255 255 255 / 74%);
-    background:
-        radial-gradient(44rem 36rem at 88% 22%, rgb(217 233 242 / 70%), transparent 68%),
-        radial-gradient(40rem 36rem at 12% 84%, rgb(243 214 223 / 68%), transparent 68%),
-        linear-gradient(135deg, rgb(255 255 255 / 46%) 0%, rgb(251 247 242 / 26%) 55%, rgb(229 216 238 / 32%) 100%);
-    box-shadow: var(--glass-rim), var(--shadow-sm);
-    backdrop-filter: var(--glass-blur);
-}
-
-.we-updates__inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
-    gap: clamp(1.5rem, 4vw, 4rem);
-    align-items: center;
-    width: min(100%, 104rem);
-    margin-inline: auto;
-    padding: clamp(2.75rem, 5.5vw, 4.5rem) clamp(1.5rem, 5vw, 4.75rem);
-}
-
-.we-updates__copy p {
-    max-width: 34rem;
-    margin: 0;
-    color: var(--cew-muted);
-    font-size: .98rem;
-    line-height: 1.72;
-}
-
-.we-updates__form {
-    display: flex;
-    flex-direction: column;
-    gap: .75rem;
-}
-
-.we-updates__pill {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    padding: .42rem .42rem .42rem 1.25rem;
-    border: 1px solid rgb(255 255 255 / 82%);
-    border-radius: 999px;
-    background: linear-gradient(135deg, rgb(255 255 255 / 66%), rgb(251 247 242 / 38%));
-    box-shadow: inset 0 1px 2px rgb(47 33 56 / 6%), 0 14px 36px rgb(47 33 56 / 8%);
-    backdrop-filter: blur(20px);
-}
-
-.we-updates__pill input {
-    min-width: 0;
-    flex: 1;
-    border: 0;
-    padding: .65rem .25rem;
-    color: var(--cew-ink);
-    background: transparent;
-    font-size: .95rem;
-    outline: none;
-}
-
-.we-updates__pill input::placeholder {
-    color: var(--cew-muted);
-}
-
-.we-updates__pill .we-btn {
-    flex-shrink: 0;
-    padding: .82rem 1.45rem;
-}
-
-.we-updates__status {
-    min-height: 1.25rem;
-    margin: 0;
-    padding-left: .85rem;
-    color: var(--cew-violet-deep);
-    font-size: .84rem;
-    font-weight: 600;
-    opacity: 0;
-    transition: opacity .25s ease;
-}
-
-.we-updates__status.is-visible {
-    opacity: 1;
-}
-
 /* =========================================================================
-   JOIN INVITATION · RIBBON · FRAMED VELVET FOOTER
+   JOIN INVITATION · FRAMED VELVET FOOTER
    ========================================================================= */
 
 .we-join {
@@ -2711,47 +2339,6 @@ html {
     justify-content: center;
     align-items: center;
     gap: 1.25rem 1.75rem;
-}
-
-/* Clean Horizontal Frosted Sea-Glass Marquee Pill */
-.we-ribbon {
-    width: var(--frame-w);
-    margin: 1.15rem auto;
-    overflow: hidden;
-    border: 1px solid rgb(255 255 255 / 72%);
-    border-radius: 999px;
-    color: var(--cew-ink);
-    background: linear-gradient(135deg, rgb(255 255 255 / 46%), rgb(251 247 242 / 24%) 55%, rgb(229 216 238 / 28%));
-    box-shadow: var(--glass-rim), var(--shadow-sm);
-    backdrop-filter: blur(24px) saturate(1.8);
-}
-
-.we-ribbon__track {
-    display: flex;
-    width: max-content;
-    animation: we-marquee 36s linear infinite;
-}
-
-.we-ribbon__group {
-    display: inline-flex;
-    align-items: center;
-    gap: 1.65rem;
-    padding: .85rem .9rem;
-    font-family: var(--font-serif);
-    font-size: clamp(1.2rem, 2.2vw, 1.75rem);
-    font-style: italic;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.we-ribbon__star {
-    color: var(--cew-orchid);
-    font-size: .68rem;
-    font-style: normal;
-}
-
-@keyframes we-marquee {
-    to { transform: translateX(-50%); }
 }
 
 /* Framed Deep Plum Footer */
@@ -3028,6 +2615,8 @@ html {
 }
 
 /* Conference Year Details */
+/* The theme artwork is the page heading; the <h1> itself adds no box of its own */
+.we-conf-art-heading { margin: 0; }
 .we-conf-art {
     width: min(64vw, 42rem);
     max-height: 18rem;
@@ -3490,8 +3079,14 @@ html {
     padding: 1rem .25rem;
     color: white;
     background: transparent;
-    outline: none;
 }
+.we-mailing__form:focus-within {
+    border-radius: .35rem;
+    outline: 2.5px solid var(--cew-gold);
+    outline-offset: 6px;
+}
+.we-mailing__form:has(button:focus) { outline-color: transparent; }
+.we-mailing__form input:focus-visible { outline: none; }
 .we-mailing__form input::placeholder { color: rgb(255 255 255 / 55%); }
 .we-mailing__form button {
     border: 0;
@@ -3504,6 +3099,17 @@ html {
     text-transform: uppercase;
     cursor: pointer;
 }
+
+.we-mailing__status {
+    max-width: 36rem;
+    min-height: 1.35rem;
+    margin: 1rem 0 0;
+    color: var(--cew-gold);
+    font-size: .92rem;
+    font-weight: 600;
+    line-height: 1.55;
+}
+.we-mailing__status.is-error { color: #ffd8e8; }
 
 /* Contact Page */
 .we-contact-grid {
@@ -3572,7 +3178,7 @@ html {
     letter-spacing: .14em;
     text-transform: uppercase;
 }
-.we-field label span { color: rgb(107 94 112 / 60%); font-weight: 600; }
+.we-field label span { color: var(--cew-muted); font-weight: 600; }
 
 .we-form-choices { display: flex; flex-wrap: wrap; gap: .65rem; }
 .we-form-choices label { position: relative; margin: 0; }
@@ -3594,6 +3200,11 @@ html {
     border-color: var(--cew-violet);
     background: var(--cew-violet);
     box-shadow: 0 8px 20px rgb(79 40 94 / 24%);
+}
+
+.we-form-choices input:focus-visible + span {
+    outline: 2.5px solid var(--cew-violet);
+    outline-offset: 3px;
 }
 
 .we-field input,
@@ -3929,7 +3540,6 @@ html {
 
     .we-recap__grid,
     .we-news-grid,
-    .we-updates__inner,
     .we-gather-split,
     .we-finale__grid,
     .we-contact-grid,
@@ -3939,9 +3549,7 @@ html {
     .we-gather-split__aside,
     .we-contact-aside { position: static; }
 
-    .we-pillars,
     .we-dark-pillars,
-    .we-gatherings__grid,
     .we-chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .we-chapters li:first-child { grid-column: 1 / -1; min-height: 27rem; }
 }
@@ -3953,10 +3561,9 @@ html {
 
     .we-gather-deck { flex-direction: column; min-height: 0; }
     .we-gather-panel { flex: none; min-height: 22rem; }
-    .we-gather-panel .we-gather-collapsed { display: none; }
-    .we-gather-panel .we-gather-glass { opacity: 1; transform: none; pointer-events: auto; }
+    .we-gather-panel :is(.we-gather-collapsed, .we-gather-toggle) { display: none; }
+    .we-gather-panel .we-gather-glass { opacity: 1; transform: none; visibility: visible; pointer-events: auto; }
 
-    .we-mission__head,
     .we-section-head,
     .we-footer__top { grid-template-columns: 1fr; }
 }
@@ -3978,9 +3585,7 @@ html {
     }
 
     .we-tile--map { grid-template-columns: 1fr; }
-    .we-pillars,
     .we-dark-pillars,
-    .we-gatherings__grid,
     .we-chapters,
     .we-programme-grid,
     .we-nl-latest,
@@ -4020,7 +3625,7 @@ html {
     .we-nav__cta--desktop { padding: .5rem .9rem; font-size: .74rem; }
 }
 
-@media (max-width: 449px) {
+@media (max-width: 449.98px) {
     /* Keep the fixed drawer pinned to the viewport with zero horizontal overflow */
     .we-nav,
     .we-nav.is-scrolled {
@@ -4092,14 +3697,11 @@ html {
     }
 
     .we-hero { min-height: calc(100svh - 5.25rem); }
-    .we-hero__title { font-size: clamp(2.85rem, 13vw, 3.85rem); }
     .we-gallery { grid-template-columns: 1fr; }
     .we-glass-form { grid-template-columns: 1fr; padding: 1.5rem 1.15rem; }
     .we-mailing__form { flex-direction: column; border: 0; }
     .we-mailing__form input { border-bottom: 1px solid rgb(255 255 255 / 45%); }
     .we-mailing__form button { align-self: flex-start; }
-    .we-updates__pill { flex-direction: column; align-items: stretch; border-radius: var(--r-card); padding: .75rem; }
-    .we-updates__pill .we-btn { width: 100%; }
     .we-finale__pill { flex-direction: column; align-items: stretch; border-radius: var(--r-media); padding: .65rem; }
     .we-finale__pill .we-pill-btn { width: 100%; justify-content: center; }
     .we-hero__top { top: .85rem; left: 1rem; }
@@ -4548,6 +4150,24 @@ h1, h2, h3, blockquote {
     overflow: visible;
 }
 
+.we-year-track-wrap { position: relative; }
+
+.we-year-star-label {
+    position: absolute;
+    top: 50%;
+    margin-left: 1rem;
+    padding-inline: .4rem;
+    border-radius: .3rem;
+    color: var(--cew-berry);
+    background: #fbf3f4;
+    font-size: .74rem;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
 .we-year-thread {
     stroke: rgb(122 63 134 / 22%);
     stroke-width: 1.25;
@@ -4555,17 +4175,6 @@ h1, h2, h3, blockquote {
 
 .we-year-thread--dashed {
     stroke-dasharray: 4 6;
-}
-
-.we-year-stitch {
-    stroke: var(--cew-violet);
-    stroke-width: 1.85;
-    stroke-linecap: round;
-    opacity: .68;
-}
-
-.we-year-row.is-active .we-year-stitch {
-    opacity: 1;
 }
 
 .we-year-needle line {
@@ -4737,6 +4346,12 @@ h1, h2, h3, blockquote {
     -webkit-tap-highlight-color: transparent;
     /* Ink soaks into the card: the headline stays readable under a print */
     mix-blend-mode: multiply;
+}
+
+/* The card is light linen, so it needs a dark ring drawn inside its clipped edge */
+.we-keepsake__stage:focus-visible {
+    outline: 3px solid var(--cew-violet-deep);
+    outline-offset: -8px;
 }
 
 .we-keepsake .we-print {
@@ -5036,22 +4651,21 @@ h1, h2, h3, blockquote {
     border-left: 2.5px solid var(--cew-berry);
 }
 
-.we-save2027__scripture cite {
-    display: inline-block;
-    font-style: normal;
-    font-size: .78rem;
-    font-weight: 800;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    color: var(--cew-violet);
-}
-
 .we-save2027__scripture p {
     margin: .45rem 0 0;
     max-width: 36rem;
     color: var(--cew-muted);
     font-size: 1rem;
     line-height: 1.7;
+}
+
+.we-save2027__scripture .we-save2027__theme {
+    margin: 0;
+    color: var(--cew-violet);
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    font-style: italic;
+    line-height: 1.15;
 }
 
 .we-save2027__facts {
@@ -5118,10 +4732,10 @@ h1, h2, h3, blockquote {
         text-align: left;
     }
 
-    .we-year-overlay {
-        left: .95rem;
-        right: .95rem;
-    }
+    /* Rows stack here, so a full-height Today line would cut through their titles.
+       The date summary and the highlighted week and month still mark today. */
+    .we-year-overlay { display: none; }
+    .we-year-board { padding-top: 0; }
 
     .we-year-row {
         grid-template-columns: 1fr;
@@ -5175,6 +4789,15 @@ h1, h2, h3, blockquote {
 .we-hero__title {
     font-size: clamp(4.15rem, 9vw, 8.35rem);
     line-height: .88;
+}
+
+/* Lives after the desktop size above so it wins on phones */
+@media (max-width: 449.98px) {
+    .we-hero__main { max-width: 100%; }
+    .we-hero__title {
+        font-size: clamp(2.85rem, 13vw, 3.85rem);
+        overflow-wrap: break-word;
+    }
 }
 
 .we-hero__lede {
@@ -5313,8 +4936,7 @@ h1, h2, h3, blockquote {
 }
 
 /* Honest form status & mailto fallback styling */
-.we-finale__status.is-error,
-.we-updates__status.is-error {
+.we-finale__status.is-error {
     color: #ffd8e8;
 }
 
@@ -5686,6 +5308,13 @@ h1, h2, h3, blockquote {
         display: none;
     }
 
+    /* The sticky navbar is re-blurred on every scrolled frame, so it goes solid here */
+    .we-nav,
+    .we-nav.is-scrolled {
+        backdrop-filter: none;
+        background: var(--cew-paper);
+    }
+
     .we-join__halo {
         animation: none;
     }
@@ -5705,8 +5334,6 @@ h1, h2, h3, blockquote {
     .we-nl-article-hero,
     .we-host__arch,
     .we-speakers,
-    .we-mission,
-    .we-pillar-card,
     .we-year-card,
     .we-save2027 {
         backdrop-filter: none;
@@ -5753,13 +5380,6 @@ h1, h2, h3, blockquote {
     [data-animate].is-in[data-tilt] {
         transform: none;
     }
-
-    .we-recap,
-    .we-news,
-    .we-finale {
-        content-visibility: auto;
-        contain-intrinsic-size: auto 720px;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5768,12 +5388,23 @@ h1, h2, h3, blockquote {
     .we-footer__canvas { display: none; }
 
     .we-join__halo,
-    .we-ribbon__track,
     .we-speakers__track,
     .we-float-gentle,
     .we-float-flutter,
     .we-float-twinkle,
     .we-float-drift { animation: none; }
+
+    /* No marquee: drop the duplicate cards and let the rail scroll so every speaker is reachable */
+    .we-speakers__rail {
+        overflow-x: auto;
+        mask-image: none;
+    }
+    .we-speakers__rail:focus-visible {
+        outline: 2.5px solid var(--cew-violet);
+        outline-offset: -3px;
+    }
+    .we-speakers__track > [aria-hidden="true"],
+    [data-speaker-toggle] { display: none; }
 
     [data-animate],
     .we-scrub-word,

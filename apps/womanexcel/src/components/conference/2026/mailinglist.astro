@@ -7,10 +7,21 @@
             Be first to know<br /><em>what comes next.</em>
         </h2>
         <p>Conference news, registration announcements, and community updates—sent thoughtfully.</p>
-        <form method="POST" class="we-mailing__form">
+        <form action="/api/newsletter" method="POST" data-updates-form>
+            <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true" />
+            <input type="hidden" name="source" value="conference-2026" />
             <label class="sr-only" for="mailinglist">Email address</label>
-            <input autocomplete="email" type="email" placeholder="you@example.com" name="Mailing-List" id="mailinglist" required />
-            <button type="submit" data-magnetic>Keep me informed</button>
+            <div class="we-mailing__form">
+                <input id="mailinglist" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com" />
+                <button type="submit" data-magnetic>Keep me informed</button>
+            </div>
+            <p class="we-mailing__status" data-updates-status role="status" aria-live="polite"></p>
         </form>
     </div>
 </section>
+
+<script>
+    import { initNewsletterForms } from "../../../scripts/newsletter-form";
+
+    initNewsletterForms();
+</script>
