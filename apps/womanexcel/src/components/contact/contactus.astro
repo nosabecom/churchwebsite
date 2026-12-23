@@ -140,15 +140,19 @@
             const mailtoSubject = encodeURIComponent(
                 `Cornerstone Excellent Women (${payload.category || "Message"}) — ${payload.fullname || "Website visitor"}`,
             );
+            const location = [payload.address, payload.city, payload.province, payload.postalcode]
+                .filter(Boolean)
+                .join(", ");
             const mailtoBody = encodeURIComponent(
                 [
                     `Name: ${payload.fullname || ""}`,
                     `Email: ${payload.email || ""}`,
-                    payload.phone ? `Phone: ${payload.phone}` : "",
+                    payload.phone ? `Phone: ${payload.phone}` : null,
+                    location ? `Location: ${location}` : null,
                     "",
                     payload.message || "",
                 ]
-                    .filter(Boolean)
+                    .filter((line) => line !== null)
                     .join("\n"),
             );
             const fallbackHref = `mailto:connect@rccgcornerstoneassembly.com?subject=${mailtoSubject}&body=${mailtoBody}`;

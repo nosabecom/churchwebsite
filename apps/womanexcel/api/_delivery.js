@@ -43,7 +43,10 @@ export function json(body, status = 200, headers = {}) {
 
 export function isValidEmail(value) {
   return (
-    typeof value === "string" && value.length <= EMAIL_MAX_LENGTH && EMAIL_PATTERN.test(value)
+    typeof value === "string" &&
+    value.length <= EMAIL_MAX_LENGTH &&
+    EMAIL_PATTERN.test(value) &&
+    !value.slice(value.indexOf("@")).includes("..")
   );
 }
 
@@ -76,17 +79,33 @@ export function findOverlongField(fields) {
   return null;
 }
 
+/** The public protocol of this request ("http:" or "https:"), or null when it is anything else. */
+function requestProtocol(request) {
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0].trim().toLowerCase();
+  let protocol;
+  try {
+    protocol = forwarded ? `${forwarded}:` : new URL(request.url).protocol;
+  } catch {
+    return null;
+  }
+  return protocol === "http:" || protocol === "https:" ? protocol : null;
+}
+
 function isSameOrigin(request) {
   const origin = request.headers.get("origin");
   if (!origin) return true;
 
-  let originHost;
+  let parsedOrigin;
   try {
-    originHost = new URL(origin).host.toLowerCase();
+    parsedOrigin = new URL(origin);
   } catch {
     return false; // includes the opaque "null" origin
   }
 
+  const expectedProtocol = requestProtocol(request);
+  if (!expectedProtocol || parsedOrigin.protocol !== expectedProtocol) return false;
+
+  const originHost = parsedOrigin.host.toLowerCase();
   return [request.headers.get("host"), request.headers.get("x-forwarded-host")]
     .filter(Boolean)
     .some((value) => value.split(",")[0].trim().toLowerCase() === originHost);
@@ -198,6 +217,10 @@ export async function deliverSubmission({ subject, replyTo, text, html }) {
     console.error("[womanexcel-forms] RESEND_API_KEY is not set; submission was not delivered.");
     return { ok: false, code: "NOT_CONFIGURED" };
   }
+  if (/[\u0000-\u001F\u007F-\u009F]/.test(resendKey)) {
+    console.error("[womanexcel-forms] Invalid API key format");
+    return { ok: false, code: "DELIVERY_FAILED" };
+  }
 
   try {
     const res = await fetch(RESEND_API_URL, {
@@ -229,10 +252,10 @@ export async function deliverSubmission({ subject, replyTo, text, html }) {
 
     return { ok: true };
   } catch (error) {
-    // Name and message only: never the request, which carries the API key.
+    // Classification only: fetch's error messages can echo the Authorization header.
     console.error(
       "[womanexcel-forms] Resend request failed:",
-      error instanceof Error ? `${error.name}: ${error.message}` : "Unknown error",
+      error?.name || error?.code || "UnknownError",
     );
     return { ok: false, code: "DELIVERY_FAILED" };
   }

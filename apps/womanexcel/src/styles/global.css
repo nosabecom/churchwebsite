@@ -145,7 +145,7 @@ html {
 }
 
 /* Dark surfaces */
-:is(.we-hero, .we-join, .we-footer, .we-mailing, .we-nl-archive, .we-tile--prayer, .we-tile--moment, .we-finale, .we-sanctuary, .we-lightbox, .we-gather-panel, .we-keepsake) :is(a, button, input):focus-visible {
+:is(.we-hero, .we-join, .we-footer, .we-mailing, .we-nl-archive, .we-tile--prayer, .we-tile--moment, .we-finale, .we-sanctuary, .we-lightbox, .we-gather-panel, .we-keepsake, .we-chapter-card) :is(a, button, input):focus-visible {
     outline-color: var(--cew-gold);
 }
 
@@ -2379,7 +2379,8 @@ html {
 
 .we-footer__top {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    /* min-content keeps the email address on one line instead of clipping it */
+    grid-template-columns: minmax(0, 1.15fr) minmax(min-content, 1fr);
     gap: 2.5rem 4rem;
     align-items: start;
 }
@@ -3554,6 +3555,10 @@ html {
     .we-chapters li:first-child { grid-column: 1 / -1; min-height: 27rem; }
 }
 
+@media (max-width: 1080px) {
+    .we-footer__top { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 900px) {
     .we-host { grid-template-columns: 1fr; gap: 2.25rem; }
     .we-host__stage { order: -1; }
@@ -3564,8 +3569,7 @@ html {
     .we-gather-panel :is(.we-gather-collapsed, .we-gather-toggle) { display: none; }
     .we-gather-panel .we-gather-glass { opacity: 1; transform: none; visibility: visible; pointer-events: auto; }
 
-    .we-section-head,
-    .we-footer__top { grid-template-columns: 1fr; }
+    .we-section-head { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 760px) {

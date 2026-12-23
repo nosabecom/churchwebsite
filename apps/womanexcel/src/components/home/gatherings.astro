@@ -404,7 +404,9 @@ const conferenceX = yearX(daysBefore(4, 9)); // midnight between May 8 and May 9
         });
 
         const board = section.querySelector<HTMLElement>("[data-year-board]");
-        board?.addEventListener("pointerleave", () => {
+        board?.addEventListener("pointerleave", (e) => {
+            // Lifting a finger also fires pointerleave; keep the tapped date on screen.
+            if ((e as PointerEvent).pointerType !== "mouse") return;
             if (hoverPin) hoverPin.hidden = true;
             if (readoutEl) readoutEl.textContent = defaultReadout;
         });
