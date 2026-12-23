@@ -4299,31 +4299,158 @@ h1, h2, h3, blockquote {
 .we-year-card__head p {
     margin: .35rem 0 0;
     color: var(--cew-muted);
-    font-size: .9rem;
+    font-size: 1rem;
     line-height: 1.5;
 }
 
-.we-year-card__today {
-    display: inline-flex;
-    align-items: center;
-    gap: .45rem;
-    border: 1px solid rgb(173 32 104 / 24%);
-    border-radius: 999px;
-    padding: .38rem .88rem;
-    color: var(--cew-berry);
-    background: rgb(255 255 255 / 64%);
-    font-size: .74rem;
-    font-weight: 700;
-    letter-spacing: .04em;
-    white-space: nowrap;
+.we-year-today-summary {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    gap: .12rem;
+    border-left: 2.5px solid var(--cew-berry);
+    padding-left: .95rem;
 }
 
-.we-year-card__today::before {
-    content: "";
-    width: .45rem;
-    height: .45rem;
-    border-radius: 50%;
+.we-year-today-summary strong {
+    color: var(--cew-ink);
+    font-family: var(--font-serif);
+    font-size: 1.55rem;
+    font-weight: 400;
+    line-height: 1.05;
+}
+
+.we-year-today-summary span {
+    color: var(--cew-berry);
+    font-size: .82rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+
+.we-year-board {
+    position: relative;
+    padding-top: 2.15rem;
+}
+
+.we-year-overlay {
+    position: absolute;
+    top: 0;
+    bottom: 1.75rem;
+    left: calc(15rem + 2.45rem);
+    right: .95rem;
+    z-index: 4;
+    pointer-events: none;
+}
+
+.we-year-today-pin,
+.we-year-hover-pin {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.we-year-today-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: .38rem;
+    padding: .24rem .72rem;
+    border-radius: 999px;
     background: var(--cew-berry);
+    color: white;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .03em;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgb(173 32 104 / 32%);
+}
+
+.we-year-today-flag::before {
+    content: "";
+    width: .42rem;
+    height: .42rem;
+    border-radius: 50%;
+    background: #ffd9e9;
+}
+
+.we-year-today-pin.is-right-edge .we-year-today-flag,
+.we-year-hover-pin.is-right-edge .we-year-hover-flag {
+    transform: translateX(-38%);
+}
+
+.we-year-today-pin.is-left-edge .we-year-today-flag,
+.we-year-hover-pin.is-left-edge .we-year-hover-flag {
+    transform: translateX(38%);
+}
+
+.we-year-today-line {
+    flex: 1 1 auto;
+    width: 1.75px;
+    background: linear-gradient(180deg, var(--cew-berry), rgb(173 32 104 / 22%));
+}
+
+.we-year-hover-flag {
+    padding: .22rem .65rem;
+    border-radius: 999px;
+    background: var(--cew-ink);
+    color: white;
+    font-size: .7rem;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 6px 16px rgb(47 33 56 / 24%);
+}
+
+.we-year-hover-line {
+    flex: 1 1 auto;
+    width: 1px;
+    border-left: 1.5px dashed rgb(79 40 94 / 45%);
+}
+
+.we-year-stitch {
+    stroke: var(--cew-violet);
+    stroke-width: 1.85;
+    stroke-linecap: round;
+    opacity: .34;
+    transition: opacity .25s ease, stroke .25s ease;
+}
+
+.we-year-stitch.is-past {
+    opacity: .84;
+}
+
+.we-year-stitch.is-current {
+    stroke: var(--cew-berry);
+    stroke-width: 2.6;
+    opacity: 1;
+}
+
+.we-year-blossom {
+    opacity: .42;
+}
+
+.we-year-blossom.is-past {
+    opacity: .88;
+}
+
+.we-year-blossom.is-current {
+    opacity: 1;
+}
+
+.we-year-blossom.is-current circle {
+    fill: var(--cew-berry);
+}
+
+.we-year-months .is-today-month {
+    color: var(--cew-ink);
+    font-weight: 800;
+    text-decoration: underline;
+    text-decoration-color: var(--cew-berry);
+    text-underline-offset: 4px;
+    text-decoration-thickness: 2px;
 }
 
 .we-year-rows {
@@ -4946,6 +5073,16 @@ h1, h2, h3, blockquote {
 }
 
 @media (max-width: 960px) {
+    .we-year-today-summary {
+        align-items: flex-start;
+        text-align: left;
+    }
+
+    .we-year-overlay {
+        left: .95rem;
+        right: .95rem;
+    }
+
     .we-year-row {
         grid-template-columns: 1fr;
         gap: .35rem;

@@ -41,9 +41,15 @@ const gatherings = [
 ];
 
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const weeklyTicks = Array.from({ length: 52 }, (_, i) => Number((10 + (i / 51) * 980).toFixed(1)));
-const monthlyNodes = Array.from({ length: 12 }, (_, i) => Number((42 + i * 83.2).toFixed(1)));
-const mayX = monthlyNodes[4];
+const weeklyTicks = Array.from({ length: 52 }, (_, i) => ({
+    week: i + 1,
+    x: Number((10 + (i / 51) * 980).toFixed(1)),
+}));
+const monthlyNodes = Array.from({ length: 12 }, (_, i) => ({
+    month: i,
+    x: Number((42 + i * 83.2).toFixed(1)),
+}));
+const mayX = monthlyNodes[4].x;
 ---
 
 <section id="gatherings" class="we-section we-anchor we-gather-section" aria-labelledby="gatherings-heading">
@@ -111,77 +117,102 @@ const mayX = monthlyNodes[4];
             ))}
         </div>
 
-        <!-- Opus-inspired visual year rhythm synced with the sea-glass Gatherings deck -->
+        <!-- Opus-inspired visual year rhythm synced with today's exact date + live hover date readout -->
         <div class="we-year-card" data-year-rhythm data-animate data-delay="110" data-spotlight>
             <div class="we-year-card__head">
                 <div>
                     <h3>A year with us, <em>rhythm by rhythm.</em></h3>
-                    <p>Tap any gathering row to preview it above — from weekly prayer to May’s conference weekend.</p>
+                    <p class="we-year-readout" data-year-readout aria-live="polite">
+                        Hover or tap across the year to see each gathering — or follow today’s marker below.
+                    </p>
                 </div>
-                <span class="we-year-card__today" data-year-today-label>Today</span>
+                <div class="we-year-today-summary" data-year-summary>
+                    <strong data-year-day-name>Today</strong>
+                    <span data-year-countdown>Woman Excel · May 8 &amp; 9, 2027</span>
+                </div>
             </div>
 
-            <div class="we-year-rows">
-                <button type="button" class="we-year-row" data-year-sync="1" aria-pressed="false">
-                    <div class="we-year-row__meta">
-                        <strong>Prayer Circle</strong>
-                        <span>52 weeks · Intercession</span>
+            <div class="we-year-board" data-year-board>
+                <!-- Continuous vertical Today marker aligned over the timeline track column -->
+                <div class="we-year-overlay" aria-hidden="true">
+                    <div class="we-year-today-pin" data-year-pin style="left: 50%;">
+                        <span class="we-year-today-flag" data-year-flag>Today</span>
+                        <span class="we-year-today-line"></span>
                     </div>
-                    <svg class="we-year-track" viewBox="0 0 1000 34" preserveAspectRatio="none" aria-hidden="true">
-                        <line x1="8" y1="17" x2="992" y2="17" class="we-year-thread" />
-                        {weeklyTicks.map((x) => (
-                            <line x1={x - 3} y1="24" x2={x + 3} y2="10" class="we-year-stitch" />
-                        ))}
-                        <g class="we-year-needle" data-year-needle transform="translate(500 0)">
-                            <line x1="0" y1="3" x2="0" y2="31" />
-                            <circle cx="0" cy="17" r="4.5" />
-                        </g>
-                    </svg>
-                </button>
+                    <div class="we-year-hover-pin" data-year-hover-pin hidden>
+                        <span class="we-year-hover-flag" data-year-hover-flag></span>
+                        <span class="we-year-hover-line"></span>
+                    </div>
+                </div>
 
-                <button type="button" class="we-year-row is-active" data-year-sync="0" aria-pressed="true">
-                    <div class="we-year-row__meta">
-                        <strong>Women’s Fellowship</strong>
-                        <span>12 months · Word &amp; table</span>
-                    </div>
-                    <svg class="we-year-track" viewBox="0 0 1000 34" preserveAspectRatio="none" aria-hidden="true">
-                        <line x1="8" y1="17" x2="992" y2="17" class="we-year-thread" />
-                        {monthlyNodes.map((x) => (
-                            <g transform={`translate(${x} 17)`} class="we-year-blossom">
-                                <line x1="-6" y1="0" x2="6" y2="0" />
-                                <line x1="0" y1="-6" x2="0" y2="6" />
-                                <line x1="-4.2" y1="-4.2" x2="4.2" y2="4.2" />
-                                <line x1="-4.2" y1="4.2" x2="4.2" y2="-4.2" />
-                                <circle cx="0" cy="0" r="2.2" />
+                <div class="we-year-rows">
+                    <button type="button" class="we-year-row" data-year-sync="1" data-year-kind="prayer" aria-pressed="false">
+                        <div class="we-year-row__meta">
+                            <strong>Prayer Circle</strong>
+                            <span>52 weeks · Intercession</span>
+                        </div>
+                        <svg class="we-year-track" data-year-track="prayer" viewBox="0 0 1000 34" preserveAspectRatio="none" aria-hidden="true">
+                            <line x1="8" y1="17" x2="992" y2="17" class="we-year-thread" />
+                            {weeklyTicks.map((tick) => (
+                                <line
+                                    x1={tick.x - 3}
+                                    y1="24"
+                                    x2={tick.x + 3}
+                                    y2="10"
+                                    class="we-year-stitch"
+                                    data-week={String(tick.week)}
+                                />
+                            ))}
+                            <g class="we-year-needle" data-year-needle transform="translate(500 0)">
+                                <circle cx="0" cy="17" r="5" />
                             </g>
-                        ))}
-                    </svg>
-                </button>
+                        </svg>
+                    </button>
 
-                <button type="button" class="we-year-row" data-year-sync="2" aria-pressed="false">
-                    <div class="we-year-row__meta">
-                        <strong>Woman Excel</strong>
-                        <span>May 8 &amp; 9, 2027 · Divine Power</span>
-                    </div>
-                    <svg class="we-year-track" viewBox="0 0 1000 34" preserveAspectRatio="none" aria-hidden="true">
-                        <line x1="8" y1="17" x2="992" y2="17" class="we-year-thread we-year-thread--dashed" />
-                        <g transform={`translate(${mayX} 17)`} class="we-year-star">
-                            <circle cx="0" cy="0" r="11" class="we-year-star__halo" />
-                            <line x1="-10" y1="0" x2="10" y2="0" />
-                            <line x1="0" y1="-10" x2="0" y2="10" />
-                            <line x1="-7" y1="-7" x2="7" y2="7" />
-                            <line x1="-7" y1="7" x2="7" y2="-7" />
-                            <circle cx="0" cy="0" r="3.4" class="we-year-star__core" />
-                        </g>
-                    </svg>
-                </button>
+                    <button type="button" class="we-year-row is-active" data-year-sync="0" data-year-kind="fellowship" aria-pressed="true">
+                        <div class="we-year-row__meta">
+                            <strong>Women’s Fellowship</strong>
+                            <span>12 months · Word &amp; table</span>
+                        </div>
+                        <svg class="we-year-track" data-year-track="fellowship" viewBox="0 0 1000 34" preserveAspectRatio="none" aria-hidden="true">
+                            <line x1="8" y1="17" x2="992" y2="17" class="we-year-thread" />
+                            {monthlyNodes.map((node) => (
+                                <g transform={`translate(${node.x} 17)`} class="we-year-blossom" data-month={String(node.month)}>
+                                    <line x1="-6" y1="0" x2="6" y2="0" />
+                                    <line x1="0" y1="-6" x2="0" y2="6" />
+                                    <line x1="-4.2" y1="-4.2" x2="4.2" y2="4.2" />
+                                    <line x1="-4.2" y1="4.2" x2="4.2" y2="-4.2" />
+                                    <circle cx="0" cy="0" r="2.2" />
+                                </g>
+                            ))}
+                        </svg>
+                    </button>
+
+                    <button type="button" class="we-year-row" data-year-sync="2" data-year-kind="conference" aria-pressed="false">
+                        <div class="we-year-row__meta">
+                            <strong>Woman Excel</strong>
+                            <span>May 8 &amp; 9, 2027 · Divine Power</span>
+                        </div>
+                        <svg class="we-year-track" data-year-track="conference" viewBox="0 0 1000 34" preserveAspectRatio="none" aria-hidden="true">
+                            <line x1="8" y1="17" x2="992" y2="17" class="we-year-thread we-year-thread--dashed" />
+                            <g transform={`translate(${mayX} 17)`} class="we-year-star">
+                                <circle cx="0" cy="0" r="11" class="we-year-star__halo" />
+                                <line x1="-10" y1="0" x2="10" y2="0" />
+                                <line x1="0" y1="-10" x2="0" y2="10" />
+                                <line x1="-7" y1="-7" x2="7" y2="7" />
+                                <line x1="-7" y1="7" x2="7" y2="-7" />
+                                <circle cx="0" cy="0" r="3.4" class="we-year-star__core" />
+                            </g>
+                        </svg>
+                    </button>
+                </div>
+
+                <ol class="we-year-months" data-year-months aria-hidden="true">
+                    {months.map((m, idx) => (
+                        <li data-month-label={String(idx)} class:list={[idx === 4 && "is-may"]}>{m}</li>
+                    ))}
+                </ol>
             </div>
-
-            <ol class="we-year-months" aria-hidden="true">
-                {months.map((m, idx) => (
-                    <li class:list={[idx === 4 && "is-may"]}>{m}</li>
-                ))}
-            </ol>
         </div>
     </div>
 </section>
@@ -232,19 +263,136 @@ const mayX = monthlyNodes[4];
             });
         });
 
-        // Place today's stitch needle accurately across Jan–Dec
-        const needle = section.querySelector<SVGGElement>("[data-year-needle]");
-        const todayLabel = section.querySelector<HTMLElement>("[data-year-today-label]");
+        // Live calendar intelligence: communicate exact weekday, date, week #, current month & 2027 countdown
         const now = new Date();
-        const start = new Date(now.getFullYear(), 0, 1).getTime();
-        const end = new Date(now.getFullYear() + 1, 0, 1).getTime();
-        const pct = Math.min(1, Math.max(0, (now.getTime() - start) / (end - start)));
-        if (needle) {
+        const year = now.getFullYear();
+        const startMs = new Date(year, 0, 1).getTime();
+        const endMs = new Date(year + 1, 0, 1).getTime();
+        const pct = Math.min(0.995, Math.max(0.005, (now.getTime() - startMs) / (endMs - startMs)));
+        const currentMonth = now.getMonth();
+        const currentWeek = Math.min(52, Math.max(1, Math.ceil(((now.getTime() - startMs) / 86_400_000 + 1) / 7)));
+
+        const confDate = new Date(2027, 4, 8); // May 8, 2027
+        const daysUntilConf = Math.ceil((confDate.getTime() - now.getTime()) / 86_400_000);
+        const countdownText =
+            daysUntilConf > 1
+                ? `${daysUntilConf} days until Woman Excel 2027`
+                : daysUntilConf === 1
+                  ? "Tomorrow · Woman Excel 2027"
+                  : daysUntilConf === 0
+                    ? "Today · Woman Excel 2027!"
+                    : "Woman Excel · May 8 & 9, 2027";
+
+        const fullDayLabel = now.toLocaleDateString("en-CA", {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+        });
+        const shortDateLabel = now.toLocaleDateString("en-CA", {
+            month: "short",
+            day: "numeric",
+        });
+
+        const dayNameEl = section.querySelector<HTMLElement>("[data-year-day-name]");
+        const countdownEl = section.querySelector<HTMLElement>("[data-year-countdown]");
+        const readoutEl = section.querySelector<HTMLElement>("[data-year-readout]");
+        const pinEl = section.querySelector<HTMLElement>("[data-year-pin]");
+        const flagEl = section.querySelector<HTMLElement>("[data-year-flag]");
+        const needleEl = section.querySelector<SVGGElement>("[data-year-needle]");
+
+        const defaultReadout = `Today is ${fullDayLabel} (Week ${currentWeek} of 52) — hover or tap any point along the year to explore.`;
+
+        if (dayNameEl) dayNameEl.textContent = fullDayLabel;
+        if (countdownEl) countdownEl.textContent = countdownText;
+        if (readoutEl) readoutEl.textContent = defaultReadout;
+        if (flagEl) flagEl.textContent = `Today · ${shortDateLabel}`;
+        if (pinEl) {
+            pinEl.style.left = `${(pct * 100).toFixed(2)}%`;
+            pinEl.classList.toggle("is-right-edge", pct > 0.84);
+            pinEl.classList.toggle("is-left-edge", pct < 0.16);
+        }
+        if (needleEl) {
             const x = (10 + pct * 980).toFixed(1);
-            needle.setAttribute("transform", `translate(${x} 0)`);
+            needleEl.setAttribute("transform", `translate(${x} 0)`);
         }
-        if (todayLabel) {
-            todayLabel.textContent = `Today · ${now.toLocaleDateString("en-CA", { month: "short", day: "numeric" })}`;
-        }
+
+        // Shade completed vs. upcoming stitches and blossoms
+        section.querySelectorAll<SVGLineElement>(".we-year-stitch[data-week]").forEach((line) => {
+            const w = Number(line.dataset.week || "1");
+            line.classList.toggle("is-past", w < currentWeek);
+            line.classList.toggle("is-current", w === currentWeek);
+        });
+
+        section.querySelectorAll<SVGGElement>(".we-year-blossom[data-month]").forEach((node) => {
+            const m = Number(node.dataset.month || "0");
+            node.classList.toggle("is-past", m < currentMonth);
+            node.classList.toggle("is-current", m === currentMonth);
+        });
+
+        section.querySelectorAll<HTMLLIElement>("[data-month-label]").forEach((li) => {
+            const m = Number(li.dataset.monthLabel || "0");
+            li.classList.toggle("is-today-month", m === currentMonth);
+        });
+
+        // Interactive scrub/hover date communication along each track
+        const hoverPin = section.querySelector<HTMLElement>("[data-year-hover-pin]");
+        const hoverFlag = section.querySelector<HTMLElement>("[data-year-hover-flag]");
+        const monthNames = [
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December",
+        ];
+
+        const scrubAt = (track: Element, clientX: number, kind: string) => {
+            const rect = track.getBoundingClientRect();
+            if (!rect.width) return;
+            const ratio = Math.min(0.999, Math.max(0, (clientX - rect.left) / rect.width));
+            const dateAt = new Date(startMs + ratio * (endMs - startMs));
+            const weekNum = Math.min(52, Math.max(1, Math.floor(ratio * 52) + 1));
+            const monthIdx = Math.min(11, Math.floor(ratio * 12));
+            const formatted = dateAt.toLocaleDateString("en-CA", { month: "short", day: "numeric" });
+
+            if (hoverPin && hoverFlag) {
+                hoverPin.hidden = false;
+                hoverPin.style.left = `${(ratio * 100).toFixed(2)}%`;
+                hoverPin.classList.toggle("is-right-edge", ratio > 0.84);
+                hoverPin.classList.toggle("is-left-edge", ratio < 0.16);
+                hoverFlag.textContent =
+                    kind === "prayer"
+                        ? `Wk ${weekNum} · ${formatted}`
+                        : kind === "fellowship"
+                          ? `${monthNames[monthIdx]}`
+                          : "May 8 & 9, 2027";
+            }
+
+            if (readoutEl) {
+                if (kind === "prayer") {
+                    readoutEl.textContent = `Week ${weekNum} (${formatted}) · Weekly Prayer Circle — intercession for families & our city.`;
+                } else if (kind === "fellowship") {
+                    readoutEl.textContent = `${monthNames[monthIdx]} · Monthly Women’s Fellowship — worship, Bible study & table conversation.`;
+                } else {
+                    readoutEl.textContent = `May 8 & 9, 2027 · Woman Excel International Conference: “Divine Power” (${countdownText}).`;
+                }
+            }
+        };
+
+        rows.forEach((row) => {
+            const track = row.querySelector("[data-year-track]");
+            const kind = row.dataset.yearKind || "fellowship";
+            if (!track) return;
+            track.addEventListener("pointermove", (e) => {
+                const pe = e as PointerEvent;
+                if (pe.pointerType === "mouse") scrubAt(track, pe.clientX, kind);
+            });
+            track.addEventListener("pointerdown", (e) => {
+                const pe = e as PointerEvent;
+                scrubAt(track, pe.clientX, kind);
+            });
+        });
+
+        const board = section.querySelector<HTMLElement>("[data-year-board]");
+        board?.addEventListener("pointerleave", () => {
+            if (hoverPin) hoverPin.hidden = true;
+            if (readoutEl) readoutEl.textContent = defaultReadout;
+        });
     }
 </script>
