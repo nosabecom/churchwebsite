@@ -3,6 +3,7 @@ import {
   isExternalNewsletterHref,
   memoizePromise,
 } from "@churchwebsite/newsletters";
+import type { SanityQueries } from "@sanity/client";
 import { defineQuery } from "groq";
 
 import { getWomanExcelSanityClient, WOMAN_EXCEL_SITE } from "../data/sanity";
@@ -60,7 +61,10 @@ export const WOMAN_EXCEL_NEWSLETTERS_QUERY = defineQuery(/* groq */ `
   }
 `);
 
-type SanityNewsletter = WOMAN_EXCEL_NEWSLETTERS_QUERY_RESULT[number];
+// Looking the query up by its exact text fails type checking when it was edited
+// without rerunning `pnpm typegen`; `client.fetch` alone would fall back to any.
+type SanityNewsletter =
+  SanityQueries[typeof WOMAN_EXCEL_NEWSLETTERS_QUERY][number];
 
 export type Newsletter = {
   id: string;
@@ -90,6 +94,8 @@ type CoverSlot = {
   vw: number;
   /** Set for fluid slots with a minimum height, in px. */
   minHeight?: number;
+  /** Minimum height at or below `collapseAt`, when it differs. */
+  collapsedMinHeight?: number;
   /** Set for slots with a fixed width / height ratio. */
   aspectRatio?: number;
 };
@@ -100,23 +106,55 @@ type CoverSlot = {
  */
 export function getCoverSizes(
   cover: { width?: number; height?: number },
-  { collapseAt, vw, minHeight = 0, aspectRatio }: CoverSlot,
+  {
+    collapseAt,
+    vw,
+    minHeight = 0,
+    collapsedMinHeight = minHeight,
+    aspectRatio,
+  }: CoverSlot,
 ): string {
   const coverRatio =
     cover.width && cover.height ? cover.width / cover.height : 0;
-  const renderedVw = aspectRatio
-    ? Math.ceil(vw * Math.max(1, coverRatio / aspectRatio))
-    : vw;
 
-  // Below this viewport width, the minimum height decides the rendered width.
-  const minWidth = Math.round(minHeight * coverRatio);
-  const minWidthUntil = Math.floor((minWidth / renderedVw) * 100);
-  const minWidthSize =
-    minWidthUntil > collapseAt
-      ? `(max-width: ${minWidthUntil}px) ${minWidth}px, `
-      : "";
+  const measure = (slotVw: number, slotMinHeight: number) => {
+    const renderedVw = aspectRatio
+      ? Math.ceil(slotVw * Math.max(1, coverRatio / aspectRatio))
+      : slotVw;
+    const minWidth = Math.round(slotMinHeight * coverRatio);
+    // Up to this viewport width, the minimum height decides the rendered width.
+    const minWidthUntil = Math.floor((minWidth * 100) / renderedVw);
+    return { renderedVw, minWidth, minWidthUntil };
+  };
+  const collapsed = measure(100, collapsedMinHeight);
+  const expanded = measure(vw, minHeight);
 
-  return `(max-width: ${collapseAt}px) 100vw, ${minWidthSize}${renderedVw}vw`;
+  // Ascending breakpoints: browsers use the first clause that matches.
+  const clauses: { until: number; size: string }[] = [];
+  if (collapsed.minWidthUntil > 0) {
+    clauses.push({
+      until: Math.min(collapsed.minWidthUntil, collapseAt),
+      size: `${collapsed.minWidth}px`,
+    });
+  }
+  if (collapsed.minWidthUntil < collapseAt) {
+    clauses.push({ until: collapseAt, size: `${collapsed.renderedVw}vw` });
+  }
+  if (expanded.minWidthUntil > collapseAt) {
+    clauses.push({
+      until: expanded.minWidthUntil,
+      size: `${expanded.minWidth}px`,
+    });
+  }
+  const fallback = `${expanded.renderedVw}vw`;
+
+  return [
+    ...clauses
+      // Skip a clause when the next one gives the same size anyway.
+      .filter(({ size }, i) => size !== (clauses[i + 1]?.size ?? fallback))
+      .map(({ until, size }) => `(max-width: ${until}px) ${size}`),
+    fallback,
+  ].join(", ");
 }
 
 function fromSanity(newsletter: SanityNewsletter): Newsletter | undefined {

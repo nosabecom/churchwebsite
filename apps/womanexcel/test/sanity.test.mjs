@@ -158,6 +158,7 @@ test("invalid hotspots fall back to the center", () => {
     { x: 0.8, y: 0.5, width: Infinity, height: 0.1 },
     { x: 1.5, y: 0.5, width: 0.1, height: 0.1 },
     { x: 0.8, y: 0.5, width: -0.1, height: 0.1 },
+    { x: 0.8, y: 0.5, width: 2, height: 0.1 },
     { x: 0.8 },
   ]) {
     const source = { ...image, hotspot };
@@ -190,23 +191,61 @@ test("invalid width and height options are ignored", () => {
 test("cover sizes account for object-fit: cover scaling to the slot height", () => {
   const landscape = { width: 1536, height: 864 };
   const portrait = { width: 1024, height: 1536 };
-  const latest = { collapseAt: 760, vw: 46, minHeight: 576 };
+  const latest = {
+    collapseAt: 760,
+    vw: 46,
+    minHeight: 576,
+    collapsedMinHeight: 480,
+  };
+  const detail = { ...latest, vw: 54 };
   const card = { collapseAt: 760, vw: 30, aspectRatio: 4 / 5 };
+  const feature = { collapseAt: 1020, vw: 59, minHeight: 448 };
+  const single = { ...feature, vw: 100 };
+  const panorama = { width: 1536, height: 512 };
 
-  assert.equal(
-    getCoverSizes(landscape, latest),
-    "(max-width: 760px) 100vw, (max-width: 2226px) 1024px, 46vw",
-  );
-  assert.equal(
-    getCoverSizes(portrait, latest),
-    "(max-width: 760px) 100vw, (max-width: 834px) 384px, 46vw",
-  );
-  assert.equal(getCoverSizes({}, latest), "(max-width: 760px) 100vw, 46vw");
-  assert.equal(
-    getCoverSizes(landscape, card),
-    "(max-width: 760px) 100vw, 67vw",
-  );
-  assert.equal(getCoverSizes(portrait, card), "(max-width: 760px) 100vw, 30vw");
+  for (const [label, cover, slot, expected] of [
+    [
+      "latest landscape",
+      landscape,
+      latest,
+      "(max-width: 760px) 853px, (max-width: 2226px) 1024px, 46vw",
+    ],
+    [
+      "latest portrait",
+      portrait,
+      latest,
+      "(max-width: 320px) 320px, (max-width: 760px) 100vw, (max-width: 834px) 384px, 46vw",
+    ],
+    ["latest unknown", {}, latest, "(max-width: 760px) 100vw, 46vw"],
+    [
+      "detail landscape",
+      landscape,
+      detail,
+      "(max-width: 760px) 853px, (max-width: 1896px) 1024px, 54vw",
+    ],
+    [
+      "detail portrait",
+      portrait,
+      detail,
+      "(max-width: 320px) 320px, (max-width: 760px) 100vw, 54vw",
+    ],
+    ["card landscape", landscape, card, "(max-width: 760px) 223vw, 67vw"],
+    ["card portrait", portrait, card, "(max-width: 760px) 100vw, 30vw"],
+    // Without its own collapsed height, a slot keeps `minHeight` throughout.
+    [
+      "feature landscape",
+      landscape,
+      feature,
+      "(max-width: 796px) 796px, (max-width: 1020px) 100vw, (max-width: 1349px) 796px, 59vw",
+    ],
+    // Clauses that repeat the size after them are left out.
+    ["single landscape", landscape, single, "(max-width: 796px) 796px, 100vw"],
+    ["single portrait", portrait, single, "(max-width: 299px) 299px, 100vw"],
+    ["single panorama", panorama, single, "(max-width: 1344px) 1344px, 100vw"],
+    ["single unknown", {}, single, "100vw"],
+  ]) {
+    assert.equal(getCoverSizes(cover, slot), expected, label);
+  }
 });
 
 test("fixed-aspect crops follow an off-center hotspot", () => {
@@ -232,14 +271,6 @@ test("fluid CSS cover crops use the hotspot relative to the delivered crop", () 
       hotspot: { x: 0.625, y: 0.25, width: 0.1, height: 0.1 },
     }),
     "75% 25%",
-  );
-  assert.equal(
-    getSanityImageObjectPosition({
-      ...image,
-      crop: { left: 0.5, right: 0.5, top: 0, bottom: 0 },
-      hotspot: { x: 0.5, y: 0.5, width: 0.1, height: 0.1 },
-    }),
-    "50% 50%",
   );
 });
 

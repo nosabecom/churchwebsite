@@ -31,7 +31,7 @@ const isExternal = newsletter.relatedLink ? isExternalNewsletterLink(newsletter.
                     <img
                         src={newsletter.coverImage.url}
                         srcset={newsletter.coverImage.srcSet}
-                        sizes={getCoverSizes(newsletter.coverImage, { collapseAt: 760, vw: 54, minHeight: 576 })}
+                        sizes={getCoverSizes(newsletter.coverImage, { collapseAt: 760, vw: 54, minHeight: 576, collapsedMinHeight: 480 })}
                         alt={newsletter.coverImage.alt}
                         width={newsletter.coverImage.width}
                         height={newsletter.coverImage.height}

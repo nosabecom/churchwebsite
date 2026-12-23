@@ -98,12 +98,7 @@ function resolveHotspot(
 ): SanityImageHotspot | undefined {
   const hotspot = image.hotspot;
   return hotspot &&
-    isFraction(hotspot.x) &&
-    isFraction(hotspot.y) &&
-    Number.isFinite(hotspot.width) &&
-    Number.isFinite(hotspot.height) &&
-    hotspot.width >= 0 &&
-    hotspot.height >= 0
+    [hotspot.x, hotspot.y, hotspot.width, hotspot.height].every(isFraction)
     ? hotspot
     : undefined;
 }

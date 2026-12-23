@@ -24,7 +24,7 @@ const formatDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { month: "lo
                         <img
                             src={latest.coverImage.url}
                             srcset={latest.coverImage.srcSet}
-                            sizes={getCoverSizes(latest.coverImage, { collapseAt: 760, vw: 46, minHeight: 576 })}
+                            sizes={getCoverSizes(latest.coverImage, { collapseAt: 760, vw: 46, minHeight: 576, collapsedMinHeight: 480 })}
                             alt={latest.coverImage.alt}
                             width={latest.coverImage.width}
                             height={latest.coverImage.height}
