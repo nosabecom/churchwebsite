@@ -38,6 +38,29 @@ export function extractYoutubeId(input: string): string {
   throw new Error(`Could not extract a valid 11-character YouTube ID from: ${input}`);
 }
 
+/** YouTube channel IDs go into request URLs, so anything outside their alphabet is rejected. */
+export function assertChannelId(channelId: string): string {
+  if (!/^[A-Za-z0-9_-]+$/.test(channelId)) {
+    throw new Error("Invalid YouTube channel ID.");
+  }
+  return channelId;
+}
+
+const HTML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  "#39": "'",
+  apos: "'",
+  nbsp: " ",
+};
+
+/** Decodes in a single pass, so "&amp;lt;" becomes "&lt;" and is never decoded twice. */
+export function decodeHtmlEntities(value: string): string {
+  return value.replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (_, name: string) => HTML_ENTITIES[name]);
+}
+
 export function formatSeconds(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
   const hours = Math.floor(safe / 3600);

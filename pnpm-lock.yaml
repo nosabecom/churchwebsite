@@ -216,14 +216,14 @@ importers:
     dependencies:
       '@sanity/client':
         specifier: 'catalog:'
-        version: 7.26.2
+        version: 7.27.0
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
-        version: 24.13.3
+        version: 24.19.2
       tsx:
         specifier: ^4.23.1
-        version: 4.23.7
+        version: 4.23.15
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
@@ -1161,8 +1161,18 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
+  '@bruits/satteri-darwin-arm64@0.11.7':
+    resolution: {integrity: sha512-yllQOX1kVWrwqL7tamQlp4NP0loIb4KuadjuNrAe4JEOerHpgYISPRDb8DqLipgvP7Ks4e87LydZpdakMR1rhQ==}
+    cpu: [arm64]
+    os: [darwin]
+
   '@bruits/satteri-darwin-x64@0.10.5':
     resolution: {integrity: sha512-IjnLe3nKspq6qaeqGgjT7MT8VrTV74yWRlaag7ZdNsI8TDAYZ0iPxMCo+9KQZHUk5EyVB+reBI/PFWL5KuFw9Q==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@bruits/satteri-darwin-x64@0.11.7':
+    resolution: {integrity: sha512-RMQrKzEZRZSiYyLFifiSuk0nBH6uAY1TVMNR/h/aE4rr2OS6l82e4MJTpC6H/tqSMoE+3CwbkUKBQGLHIweYlg==}
     cpu: [x64]
     os: [darwin]
 
@@ -1201,6 +1211,12 @@ packages:
     os: [linux]
     libc: [glibc]
 
+  '@bruits/satteri-linux-x64-gnu@0.11.7':
+    resolution: {integrity: sha512-gDp4v1jjckeNCetLtrMUfDV4CKGYL6fayDPdoaQq09nkDCSrclxEFK7kAmRuHhoalgsao4bZMFqQr3HQtN2NEQ==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
   '@bruits/satteri-linux-x64-musl@0.10.5':
     resolution: {integrity: sha512-EHpVAx2bqW3GINHTKkljtxVfQmVDGWIuwOYOP5YghTj+0PkBa2o8oKPRtQ9Kbsr1Fye8jtUcDjhwj2jMNugZKg==}
     cpu: [x64]
@@ -1215,6 +1231,11 @@ packages:
 
   '@bruits/satteri-wasm32-wasi@0.10.5':
     resolution: {integrity: sha512-ypz8c/Zmipxp4IoeDa228Gstv6TLzVmNs3yC6wKCoNSOjx1iwpgzu87Y3hTkXFdwChVGU85qeUDuOIarGUZQLw==}
+    engines: {node: '>=14.0.0'}
+    cpu: [wasm32]
+
+  '@bruits/satteri-wasm32-wasi@0.11.7':
+    resolution: {integrity: sha512-L46f6rtlaBR4fsTWGCTFcXtbtka2GyM3l9TsmE0FgTxjXGq+sndYg5X3hzlhWDkNvJpRtCHCmgTRJ5+cIi4o3A==}
     engines: {node: '>=14.0.0'}
     cpu: [wasm32]
 
@@ -8885,7 +8906,13 @@ snapshots:
   '@bruits/satteri-darwin-arm64@0.10.5':
     optional: true
 
+  '@bruits/satteri-darwin-arm64@0.11.7':
+    optional: true
+
   '@bruits/satteri-darwin-x64@0.10.5':
+    optional: true
+
+  '@bruits/satteri-darwin-x64@0.11.7':
     optional: true
 
   '@bruits/satteri-freebsd-x64@0.11.7':
@@ -8906,6 +8933,9 @@ snapshots:
   '@bruits/satteri-linux-x64-gnu@0.10.5':
     optional: true
 
+  '@bruits/satteri-linux-x64-gnu@0.11.7':
+    optional: true
+
   '@bruits/satteri-linux-x64-musl@0.10.5':
     optional: true
 
@@ -8913,6 +8943,13 @@ snapshots:
     optional: true
 
   '@bruits/satteri-wasm32-wasi@0.10.5':
+    dependencies:
+      '@emnapi/core': 1.11.1
+      '@emnapi/runtime': 1.11.1
+      '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)
+    optional: true
+
+  '@bruits/satteri-wasm32-wasi@0.11.7':
     dependencies:
       '@emnapi/core': 1.11.1
       '@emnapi/runtime': 1.11.1
@@ -10554,7 +10591,7 @@ snapshots:
 
   '@sanity/access-ui@6.26.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
     dependencies:
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       '@sanity/icons': 5.4.1(react@19.3.1)
       '@sanity/ui': 4.4.14(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       react: 19.3.1
@@ -10859,7 +10896,7 @@ snapshots:
       '@inquirer/core': 12.1.1(@types/node@24.19.2)
       '@inquirer/prompts': 8.8.1(@types/node@24.19.2)
       '@oclif/core': 4.14.0
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       boxen: 8.0.1
       empathic: 2.1.0
       get-it: 9.7.0
@@ -10945,13 +10982,13 @@ snapshots:
       '@sanity/cli-build': 7.6.0(@babel/core@7.29.16)(@babel/runtime@7.29.16)(@noble/hashes@2.4.0)(@types/node@24.19.2)(@types/react@19.3.3)(esbuild@0.28.2)(jiti@2.7.0)(rolldown@1.4.0)(sanity@6.26.0(@babel/core@7.29.16)(@babel/runtime@7.29.16)(@noble/hashes@2.4.0)(@rolldown/plugin-babel@0.2.4(@babel/core@7.29.16)(@babel/runtime@7.29.16)(rolldown@1.3.4)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(@types/node@24.19.2)(@types/react@19.3.3)(bare-buffer@3.7.4)(esbuild@0.28.2)(jiti@2.7.0)(prismjs@1.30.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(tsx@4.23.15)(typescript@5.9.3))(tsx@4.23.15)(typescript@5.9.3)(use-sync-external-store@1.7.0(react@19.3.1))(xstate@5.33.4)(yaml@2.9.1)
       '@sanity/cli-core': 3.18.0(@noble/hashes@2.4.0)(@types/node@24.19.2)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
       '@sanity/cli-setup': 0.1.2(@sanity/cli-build@7.6.0(@babel/core@7.29.16)(@babel/runtime@7.29.16)(@noble/hashes@2.4.0)(@types/node@24.19.2)(@types/react@19.3.3)(esbuild@0.28.2)(jiti@2.7.0)(rolldown@1.4.0)(sanity@6.26.0(@babel/core@7.29.16)(@babel/runtime@7.29.16)(@noble/hashes@2.4.0)(@rolldown/plugin-babel@0.2.4(@babel/core@7.29.16)(@babel/runtime@7.29.16)(rolldown@1.3.4)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(@types/node@24.19.2)(@types/react@19.3.3)(bare-buffer@3.7.4)(esbuild@0.28.2)(jiti@2.7.0)(prismjs@1.30.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(tsx@4.23.15)(typescript@5.9.3))(tsx@4.23.15)(typescript@5.9.3)(use-sync-external-store@1.7.0(react@19.3.1))(xstate@5.33.4)(yaml@2.9.1))(jiti@2.7.0)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       '@sanity/codegen': 8.3.4(react@19.3.1)(typescript@5.9.3)
       '@sanity/descriptors': 1.3.0
       '@sanity/export': 7.1.1
       '@sanity/generate-help-url': 4.0.0
       '@sanity/id-utils': 1.1.0
-      '@sanity/import': 7.1.1(@sanity/client@8.17.0)(@types/react@19.3.3)
+      '@sanity/import': 7.1.1(@sanity/client@8.18.0)(@types/react@19.3.3)
       '@sanity/migrate': 8.0.5(@types/react@19.3.3)(xstate@5.33.4)
       '@sanity/runtime-cli': 17.4.0(@babel/core@7.29.16)(@babel/runtime@7.29.16)(@noble/hashes@2.4.0)(@types/node@24.19.2)(@types/react@19.3.3)(bare-buffer@3.7.4)(esbuild@0.28.2)(rolldown@1.3.4)(tsx@4.23.15)(typescript@5.9.3)(use-sync-external-store@1.7.0(react@19.3.1))(xstate@5.33.4)(yaml@2.9.1)
       '@sanity/schema': 6.26.0(@types/react@19.3.3)
@@ -11048,13 +11085,13 @@ snapshots:
       '@sanity/cli-build': 7.6.0(@babel/core@7.29.16)(@babel/runtime@7.29.16)(@noble/hashes@2.4.0)(@types/node@24.19.2)(@types/react@19.3.3)(esbuild@0.28.2)(jiti@2.7.0)(rolldown@1.4.0)(sanity@6.26.0(@babel/core@7.29.16)(@babel/runtime@7.29.16)(@noble/hashes@2.4.0)(@rolldown/plugin-babel@0.3.2(@babel/core@7.29.16)(@babel/runtime@7.29.16)(rolldown@1.4.0)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(@types/node@24.19.2)(@types/react@19.3.3)(bare-buffer@3.7.4)(esbuild@0.28.2)(jiti@2.7.0)(prismjs@1.30.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.4.0)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(tsx@4.23.15)(typescript@5.9.3))(tsx@4.23.15)(typescript@5.9.3)(use-sync-external-store@1.7.0(react@19.3.1))(xstate@5.33.4)(yaml@2.9.1)
       '@sanity/cli-core': 3.18.0(@noble/hashes@2.4.0)(@types/node@24.19.2)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
       '@sanity/cli-setup': 0.1.2(@sanity/cli-build@7.6.0(@babel/core@7.29.16)(@babel/runtime@7.29.16)(@noble/hashes@2.4.0)(@types/node@24.19.2)(@types/react@19.3.3)(esbuild@0.28.2)(jiti@2.7.0)(rolldown@1.4.0)(sanity@6.26.0(@babel/core@7.29.16)(@babel/runtime@7.29.16)(@noble/hashes@2.4.0)(@rolldown/plugin-babel@0.2.4(@babel/core@7.29.16)(@babel/runtime@7.29.16)(rolldown@1.3.4)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(@types/node@24.19.2)(@types/react@19.3.3)(bare-buffer@3.7.4)(esbuild@0.28.2)(jiti@2.7.0)(prismjs@1.30.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(tsx@4.23.15)(typescript@5.9.3))(tsx@4.23.15)(typescript@5.9.3)(use-sync-external-store@1.7.0(react@19.3.1))(xstate@5.33.4)(yaml@2.9.1))(jiti@2.7.0)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       '@sanity/codegen': 8.3.4(react@19.3.1)(typescript@5.9.3)
       '@sanity/descriptors': 1.3.0
       '@sanity/export': 7.1.1
       '@sanity/generate-help-url': 4.0.0
       '@sanity/id-utils': 1.1.0
-      '@sanity/import': 7.1.1(@sanity/client@8.17.0)(@types/react@19.3.3)
+      '@sanity/import': 7.1.1(@sanity/client@8.18.0)(@types/react@19.3.3)
       '@sanity/migrate': 8.0.5(@types/react@19.3.3)(xstate@5.33.4)
       '@sanity/runtime-cli': 17.4.0(@babel/core@7.29.16)(@babel/runtime@7.29.16)(@noble/hashes@2.4.0)(@types/node@24.19.2)(@types/react@19.3.3)(bare-buffer@3.7.4)(esbuild@0.28.2)(rolldown@1.4.0)(tsx@4.23.15)(typescript@5.9.3)(use-sync-external-store@1.7.0(react@19.3.1))(xstate@5.33.4)(yaml@2.9.1)
       '@sanity/schema': 6.26.0(@types/react@19.3.3)
@@ -11285,10 +11322,10 @@ snapshots:
     dependencies:
       '@sanity/signed-urls': 2.0.6
 
-  '@sanity/import@7.1.1(@sanity/client@8.17.0)(@types/react@19.3.3)':
+  '@sanity/import@7.1.1(@sanity/client@8.18.0)(@types/react@19.3.3)':
     dependencies:
       '@sanity/asset-utils': 2.3.0
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       '@sanity/generate-help-url': 4.0.0
       '@sanity/mutator': 6.26.0(@types/react@19.3.3)
       get-it: 9.7.0
@@ -11327,7 +11364,7 @@ snapshots:
 
   '@sanity/migrate@8.0.5(@types/react@19.3.3)(xstate@5.33.4)':
     dependencies:
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       '@sanity/mutate': 0.18.4(xstate@5.33.4)
       '@sanity/types': 6.26.0(@types/react@19.3.3)
       '@sanity/util': 6.26.0(@types/react@19.3.3)
@@ -11345,7 +11382,7 @@ snapshots:
   '@sanity/mutate@0.18.4(xstate@5.33.4)':
     dependencies:
       '@isaacs/ttlcache': 2.1.5
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       '@sanity/diff-match-patch': 3.2.1
       '@sanity/uuid': 3.0.3
       hotscript: 1.0.13
@@ -11551,7 +11588,7 @@ snapshots:
   '@sanity/sdk-react@3.18.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))(xstate@5.33.4)':
     dependencies:
       '@module-federation/runtime': 2.9.5
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       '@sanity/message-protocol': 0.24.0
       '@sanity/sdk': 3.18.0(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))(xstate@5.33.4)
       '@sanity/types': 6.26.0(@types/react@19.3.3)
@@ -11570,7 +11607,7 @@ snapshots:
   '@sanity/sdk@3.18.0(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))(xstate@5.33.4)':
     dependencies:
       '@sanity/bifur-client': 2.0.2
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       '@sanity/comlink': 4.0.3
       '@sanity/diff-match-patch': 3.2.1
       '@sanity/diff-patch': 7.0.0
@@ -11641,7 +11678,7 @@ snapshots:
 
   '@sanity/types@6.26.0(@types/react@19.3.3)':
     dependencies:
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       '@sanity/media-library-types': 1.8.0(@sanity/types@6.26.0(@types/react@19.3.3))
       '@types/react': 19.3.3
     transitivePeerDependencies:
@@ -11688,7 +11725,7 @@ snapshots:
     dependencies:
       '@date-fns/tz': 1.5.0
       '@date-fns/utc': 2.1.1
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       '@sanity/types': 6.26.0(@types/react@19.3.3)
       date-fns: 4.4.0
       get-it: 9.7.0
@@ -11703,7 +11740,7 @@ snapshots:
 
   '@sanity/validation@6.26.0(@types/react@19.3.3)(typescript@5.9.3)':
     dependencies:
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       '@sanity/id-utils': 2.0.0
       '@sanity/schema': 6.26.0(@types/react@19.3.3)
       '@sanity/types': 6.26.0(@types/react@19.3.3)
@@ -11948,7 +11985,7 @@ snapshots:
       '@oclif/core': 4.14.0
       '@oclif/plugin-help': 6.3.0
       '@sanity/cli-core': 3.18.0(@noble/hashes@2.4.0)(@types/node@24.19.2)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       '@sanity/telemetry': 1.1.0(react@19.3.1)
       '@sanity/workflows': 0.39.0(@types/react@19.3.3)(react@19.3.1)(typescript@5.9.3)
       boxen: 8.0.1
@@ -11965,7 +12002,7 @@ snapshots:
 
   '@sanity/workflows@0.39.0(@types/react@19.3.3)(react@19.3.1)(typescript@5.9.3)':
     dependencies:
-      '@sanity/client': 8.17.0
+      '@sanity/client': 8.18.0
       '@sanity/id-utils': 1.1.0
       '@sanity/telemetry': 1.1.0(react@19.3.1)
       '@sanity/types': 6.26.0(@types/react@19.3.3)
@@ -15676,10 +15713,14 @@ snapshots:
       '@types/unist': 3.0.3
     optionalDependencies:
       '@bruits/satteri-android-arm64': 0.11.7
+      '@bruits/satteri-darwin-arm64': 0.11.7
+      '@bruits/satteri-darwin-x64': 0.11.7
       '@bruits/satteri-freebsd-x64': 0.11.7
       '@bruits/satteri-linux-arm64-gnu': 0.11.7
       '@bruits/satteri-linux-arm64-musl': 0.11.7
+      '@bruits/satteri-linux-x64-gnu': 0.11.7
       '@bruits/satteri-linux-x64-musl': 0.11.7
+      '@bruits/satteri-wasm32-wasi': 0.11.7
       '@bruits/satteri-win32-arm64-msvc': 0.11.7
       '@bruits/satteri-win32-x64-msvc': 0.11.7
 

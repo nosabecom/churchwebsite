@@ -7,11 +7,13 @@ import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
 
 import { extractYoutubeId } from "../utils/format.js";
+import { isSafePublicHttpsUrl, normalizeUrl } from "../utils/safe-url.js";
 
 const execFileAsync = promisify(execFile);
 
 const MAX_AUDIO_OVERRIDE_BYTES = 500 * 1024 * 1024;
 const AUDIO_OVERRIDE_TIMEOUT_MS = 10 * 60_000;
+const MAX_AUDIO_OVERRIDE_REDIRECTS = 5;
 
 export interface AudioChunk {
   filePath: string;
@@ -28,23 +30,33 @@ export interface DownloadAudioOptions {
   maxOverrideBytes?: number;
 }
 
-function assertHttps(url: string): void {
-  if (!URL.canParse(url) || new URL(url).protocol !== "https:") {
-    throw new Error("audio_url override must be a valid https:// URL.");
+/** Follows redirects by hand so that every hop, not only the first URL, must be public https. */
+async function fetchAudioOverride(
+  audioUrl: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Response> {
+  const signal = AbortSignal.timeout(AUDIO_OVERRIDE_TIMEOUT_MS);
+  let url = normalizeUrl(audioUrl);
+  for (let hop = 0; hop <= MAX_AUDIO_OVERRIDE_REDIRECTS; hop += 1) {
+    if (!isSafePublicHttpsUrl(url)) {
+      throw new Error("audio_url override must be a valid, public https:// URL.");
+    }
+    const response = await fetchImpl(url, { signal, redirect: "manual" });
+    const location = response.headers.get("location");
+    if (response.status < 300 || response.status >= 400 || !location) return response;
+    await response.body?.cancel().catch(() => {});
+    url = normalizeUrl(location, url);
   }
+  throw new Error("audio_url override redirected too many times.");
 }
 
 /** Streams the override to disk so a large or mislabeled file can never exhaust runner memory. */
 async function downloadAudioOverride(
   audioUrl: string,
   targetPath: string,
-  { fetchImpl = fetch, maxOverrideBytes = MAX_AUDIO_OVERRIDE_BYTES }: DownloadAudioOptions,
+  { fetchImpl, maxOverrideBytes = MAX_AUDIO_OVERRIDE_BYTES }: DownloadAudioOptions,
 ): Promise<void> {
-  assertHttps(audioUrl);
-  const response = await fetchImpl(audioUrl, {
-    signal: AbortSignal.timeout(AUDIO_OVERRIDE_TIMEOUT_MS),
-  });
-  if (response.url) assertHttps(response.url); // A redirect must not downgrade to http.
+  const response = await fetchAudioOverride(audioUrl, fetchImpl);
   if (!response.ok || !response.body) {
     throw new Error(`Failed to fetch audio_url override (${response.status}).`);
   }

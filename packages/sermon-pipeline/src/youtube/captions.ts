@@ -4,7 +4,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 import type { TimedCue } from "../types.js";
-import { extractYoutubeId } from "../utils/format.js";
+import { decodeHtmlEntities, extractYoutubeId } from "../utils/format.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -23,14 +23,7 @@ interface Json3Document {
 }
 
 function cleanCaptionText(raw: string): string {
-  return raw
-    .replace(/<[^>]+>/g, " ")
-    .replaceAll("&amp;", "&")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&#39;", "'")
-    .replaceAll("&nbsp;", " ")
+  return decodeHtmlEntities(raw.replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 }

@@ -395,11 +395,14 @@ export async function verifyPreacherVisuallyWithGemini(options: {
   sermonStartSeconds: number;
   sermonEndSeconds: number;
   people: readonly DirectoryPerson[];
-  apiKey: string;
+  /** Without a key this optional check is skipped. */
+  apiKey: string | undefined;
   model?: string;
   fetchImpl?: typeof fetch;
   retryDelayMs?: number;
 }): Promise<VisualSpeakerMatch | undefined> {
+  const { apiKey } = options;
+  if (!apiKey) return undefined;
   const retryOptions = { fetchImpl: options.fetchImpl, baseDelayMs: options.retryDelayMs };
   const candidates = [...options.people]
     .filter((p) => Boolean(p.photoUrl))
@@ -411,6 +414,7 @@ export async function verifyPreacherVisuallyWithGemini(options: {
     .slice(0, 12);
 
   if (candidates.length === 0) return undefined;
+  console.log("  Verifying pulpit speaker visually against Sanity People reference portraits...");
 
   const model =
     options.model ||
@@ -421,6 +425,7 @@ export async function verifyPreacherVisuallyWithGemini(options: {
   for (const person of candidates) {
     try {
       const baseUrl = person.photoUrl!;
+      if (new URL(baseUrl).hostname !== "cdn.sanity.io") throw new Error("not a Sanity CDN image");
       const sep = baseUrl.includes("?") ? "&" : "?";
       const thumbUrl = `${baseUrl}${sep}w=384&h=384&fit=crop&fm=jpg`;
       const imgRes = await fetchWithRetry(thumbUrl, {}, { ...retryOptions, timeoutMs: 20_000 });
@@ -498,7 +503,7 @@ export async function verifyPreacherVisuallyWithGemini(options: {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-goog-api-key": options.apiKey,
+        "x-goog-api-key": apiKey,
       },
       body: JSON.stringify({
         contents: [{ role: "user", parts }],

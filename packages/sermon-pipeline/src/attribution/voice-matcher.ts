@@ -83,6 +83,27 @@ interface VoiceEmbedScriptOutput {
   embeddings?: Record<string, number[]>;
 }
 
+// An allowlist over the whole value: no control or shell characters can appear in any segment.
+// Spaces and parentheses are legal so paths like C:\Program Files (x86) work.
+const PYTHON_BIN_PATTERN =
+  /^(?:python3?|(?:[A-Za-z]:)?[\\/](?:[\p{L}\p{N}_ .()~+@-]+[\\/])*python[0-9.]*(?:\.exe)?)$/u;
+
+/** Accepts `python3`/`python` from PATH, or an absolute path to a Python binary such as a venv's. */
+export function isAllowedPythonBin(value: string): boolean {
+  return (
+    PYTHON_BIN_PATTERN.test(value) &&
+    (value === "python3" || value === "python" || path.isAbsolute(value)) &&
+    !value.split(/[\\/]/).includes("..")
+  );
+}
+
+function resolveModelPath(value: string): string {
+  if (/[\u0000-\u001f\u007f]/.test(value) || !value.endsWith(".onnx")) {
+    throw new Error("The voice model path must point to an .onnx file.");
+  }
+  return path.resolve(value); // Absolute, so it can never be read as a command-line option.
+}
+
 /**
  * Runs local CPU ONNX speaker embedding extraction via scripts/voice_embed.py.
  * Returns null if the ONNX runtime or model is not installed in the current environment,
@@ -102,9 +123,15 @@ export async function computeLocalVoiceEmbeddings(
   const modelPath = options.modelPath || process.env.VOICE_EMBED_MODEL_PATH;
   const scriptPath = options.scriptPath || defaultEmbedScript;
 
-  const args = [scriptPath, ...(modelPath ? ["--model", modelPath] : []), ...wavFilePaths];
-
   try {
+    if (!isAllowedPythonBin(pythonBin)) {
+      throw new Error("VOICE_EMBED_PYTHON must be python3, python, or an absolute path to one.");
+    }
+    const args = [
+      scriptPath,
+      ...(modelPath ? ["--model", resolveModelPath(modelPath)] : []),
+      ...wavFilePaths,
+    ];
     const { stdout } = await execFileAsync(pythonBin, args, {
       maxBuffer: 16 * 1024 * 1024,
     });

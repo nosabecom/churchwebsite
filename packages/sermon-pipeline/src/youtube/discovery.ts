@@ -2,7 +2,12 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 import type { TimedCue, YouTubeVideoCandidate } from "../types.js";
-import { DEFAULT_CHANNEL_ID, extractYoutubeId } from "../utils/format.js";
+import {
+  assertChannelId,
+  decodeHtmlEntities,
+  DEFAULT_CHANNEL_ID,
+  extractYoutubeId,
+} from "../utils/format.js";
 import { fetchWithRetry } from "../utils/http.js";
 
 const execFileAsync = promisify(execFile);
@@ -47,16 +52,6 @@ export function toSaskatoonDate(value: string | number | Date): string {
   return SASKATOON_DATE.format(Number.isNaN(parsed.getTime()) ? new Date() : parsed);
 }
 
-function decodeXmlEntities(value: string): string {
-  return value
-    .replaceAll("&amp;", "&")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&#39;", "'")
-    .replaceAll("&apos;", "'");
-}
-
 export function parseYouTubeRssFeed(xml: string): RssEntry[] {
   const entries: RssEntry[] = [];
   const entryRegex = /<entry>([\s\S]*?)<\/entry>/g;
@@ -83,7 +78,7 @@ export function parseYouTubeRssFeed(xml: string): RssEntry[] {
 
     entries.push({
       youtubeId,
-      title: decodeXmlEntities((titleMatch?.[1] ?? "").trim()),
+      title: decodeHtmlEntities((titleMatch?.[1] ?? "").trim()),
       publishedAt: toSaskatoonDate(publishedTimestamp ?? ""),
       publishedTimestamp,
       url: `https://www.youtube.com/watch?v=${youtubeId}`,
@@ -97,7 +92,9 @@ export function parseYouTubeRssFeed(xml: string): RssEntry[] {
 export async function fetchChannelRssEntries(
   options: DiscoveryOptions = {},
 ): Promise<RssEntry[]> {
-  const channelId = options.channelId || process.env.YOUTUBE_CHANNEL_ID || DEFAULT_CHANNEL_ID;
+  const channelId = assertChannelId(
+    options.channelId || process.env.YOUTUBE_CHANNEL_ID || DEFAULT_CHANNEL_ID,
+  );
   const feedUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
 
   const response = await fetchWithRetry(
@@ -134,7 +131,9 @@ interface FlatPlaylistEntry {
 export async function fetchChannelBackfillEntries(
   options: DiscoveryOptions = {},
 ): Promise<RssEntry[]> {
-  const channelId = options.channelId || process.env.YOUTUBE_CHANNEL_ID || DEFAULT_CHANNEL_ID;
+  const channelId = assertChannelId(
+    options.channelId || process.env.YOUTUBE_CHANNEL_ID || DEFAULT_CHANNEL_ID,
+  );
   const limit = options.maxResults ?? 25;
   const tabUrls = [
     `https://www.youtube.com/channel/${encodeURIComponent(channelId)}/streams`,
@@ -360,11 +359,12 @@ export function parseLiveStatusFromHtml(html: string): string | undefined {
 }
 
 export async function fetchPublicVideoMetadata(
-  youtubeId: string,
+  youtubeUrlOrId: string,
   channelId?: string,
   fetchImpl: typeof fetch = fetch,
   discovered?: RssEntry,
 ): Promise<YouTubeVideoCandidate> {
+  const youtubeId = extractYoutubeId(youtubeUrlOrId);
   const url = `https://www.youtube.com/watch?v=${youtubeId}`;
   const retryOptions = { ...YOUTUBE_FETCH_OPTIONS, fetchImpl };
   let title = discovered?.title || "Untitled Church Service";

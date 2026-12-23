@@ -1,4 +1,7 @@
-import { appendFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, open } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 
 import type { PipelineDraftSummary } from "../types.js";
 import { formatSeconds, sanitizeLogText } from "../utils/format.js";
@@ -187,12 +190,32 @@ function splitList(raw: string | undefined): string[] {
     .filter(Boolean);
 }
 
+// O_NOFOLLOW atomically refuses a symlink planted at the summary path. Windows does not define it,
+// so writeStepSummary also checks with lstat before writing.
+const APPEND_NO_FOLLOW =
+  constants.O_APPEND | constants.O_CREAT | constants.O_WRONLY | (constants.O_NOFOLLOW ?? 0);
+
+/** GitHub always creates the step summary file inside the runner's temp directory. */
 export async function writeStepSummary(
   summaries: readonly PipelineDraftSummary[],
   stepSummaryPath = process.env.GITHUB_STEP_SUMMARY,
 ): Promise<void> {
   if (!stepSummaryPath) return;
-  await appendFile(stepSummaryPath, `${formatMarkdownSummary(summaries)}\n`, "utf8");
+  const tempRoot = path.resolve(process.env.RUNNER_TEMP || os.tmpdir());
+  const summaryPath = path.resolve(stepSummaryPath);
+  if (!summaryPath.startsWith(tempRoot + path.sep)) {
+    throw new Error("GITHUB_STEP_SUMMARY must be inside the runner temp directory.");
+  }
+  // Open first, then check, then write through the same handle, so the path is never reopened.
+  const file = await open(summaryPath, APPEND_NO_FOLLOW);
+  try {
+    if ((await lstat(summaryPath)).isSymbolicLink()) {
+      throw new Error("GITHUB_STEP_SUMMARY must not be a symbolic link.");
+    }
+    await file.appendFile(`${formatMarkdownSummary(summaries)}\n`, "utf8");
+  } finally {
+    await file.close();
+  }
 }
 
 export async function notifyReviewers(
@@ -269,6 +292,14 @@ export async function notifyReviewers(
 
   const webhookUrl = env.webhookUrl ?? process.env.SERMON_REVIEW_WEBHOOK_URL;
 
+  const waPhoneIdIsValid = /^\d+$/.test(waPhoneId ?? "");
+  if (actionable.length > 0 && waToken && waPhoneId && !waPhoneIdIsValid) {
+    const message = "WhatsApp alert failed: WHATSAPP_PHONE_NUMBER_ID must contain only digits.";
+    console.warn(message);
+    result.attempted = true;
+    result.errors.push(message);
+  }
+
   for (const summary of actionable) {
     const text = buildWhatsAppForwardText(summary);
 
@@ -307,11 +338,11 @@ export async function notifyReviewers(
       }
     }
 
-    if (waToken && waPhoneId) {
+    if (waToken && waPhoneIdIsValid) {
       for (const [index, recipient] of waRecipients.entries()) {
         await send(
           `WhatsApp recipient #${index + 1}`,
-          `https://graph.facebook.com/v21.0/${encodeURIComponent(waPhoneId)}/messages`,
+          `https://graph.facebook.com/v21.0/${encodeURIComponent(waPhoneId ?? "")}/messages`,
           { Authorization: `Bearer ${waToken}` },
           waTemplateName
             ? {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -23,6 +23,7 @@ import {
 import {
   averageNormalizedEmbeddings,
   cosineSimilarity,
+  isAllowedPythonBin,
   rankVoiceMatches,
 } from "../src/attribution/voice-matcher.js";
 import {
@@ -41,6 +42,7 @@ import {
   buildWhatsAppShareUrl,
   formatMarkdownSummary,
   notifyReviewers,
+  writeStepSummary,
 } from "../src/notify/reviewer-notifier.js";
 import {
   buildStudioDocumentUrl,
@@ -58,6 +60,7 @@ import {
 import type { DirectoryPerson, PipelineDraftSummary, YouTubeVideoCandidate } from "../src/types.js";
 import { classifyServiceType, extractYoutubeId, formatSeconds, slugifyTitle } from "../src/utils/format.js";
 import { fetchWithRetry } from "../src/utils/http.js";
+import { isSafePublicHttpsUrl } from "../src/utils/safe-url.js";
 import { downloadAudioTrack } from "../src/youtube/audio-source.js";
 import { parseJson3Captions, parseVttCaptions } from "../src/youtube/captions.js";
 import {
@@ -691,9 +694,10 @@ test("one failing recipient or channel never blocks the remaining alerts", async
     retryDelayMs: 0,
     fetchImpl: async (input, init) => {
       const body = String(init?.body);
-      calls.push(`${new URL(String(input)).hostname}${body.includes("broken@") ? "#broken" : ""}`);
+      const { hostname } = new URL(String(input));
+      calls.push(`${hostname}${body.includes("broken@") ? "#broken" : ""}`);
       if (body.includes("broken@")) return new Response("bad address", { status: 422 });
-      if (String(input).includes("graph.facebook.com")) throw new TypeError("fetch failed");
+      if (hostname === "graph.facebook.com") throw new TypeError("fetch failed");
       return new Response("{}", { status: 200 });
     },
   });
@@ -1829,4 +1833,135 @@ test("never learns an alias that contains someone else's name", () => {
   assert.equal(isUsableLearnedAlias("Pst. Reuben Adeleye", transcript, [reuben]), false);
   // A generic alias on the other profile must not block every "Pastor ..." alias.
   assert.equal(isUsableLearnedAlias("Pastor Mama Toyin", transcript, [reuben]), true);
+});
+
+test("only public https URLs are ever requested", async (t) => {
+  for (const url of [
+    "https://example.com/a.mp3",
+    "https://nightmail.dev/v1/emails/send",
+    "https://8.8.8.8/",
+    "https://example.com:8443/hook?id=1&t=a%20b",
+    "https://[2606:4700::1111]/",
+  ]) {
+    assert.equal(isSafePublicHttpsUrl(url), true, url);
+  }
+  for (const url of [
+    "not a url",
+    "http://example.com/",
+    "file:///etc/passwd",
+    "https://user:pass@example.com/",
+    "https://example.com\\@10.0.0.8/",
+    "https://example.com/a b",
+    "https://localhost/",
+    "https://localhost./",
+    "https://api.localhost/",
+    "https://metadata.google.internal/",
+    "https://0.0.0.0/",
+    "https://127.1/",
+    "https://0x7f000001/",
+    "https://10.0.0.8/",
+    "https://172.31.255.1/",
+    "https://192.168.1.1/",
+    "https://169.254.169.254/latest/meta-data/",
+    "https://[::1]/",
+    "https://[::ffff:127.0.0.1]/",
+    "https://[fe80::1]/",
+    "https://[fd00::1]/",
+  ]) {
+    assert.equal(isSafePublicHttpsUrl(url), false, url);
+  }
+
+  t.mock.method(console, "warn", () => {});
+  const secretUrl = "https://10.0.0.8/hooks/secret-token";
+  const blocked = await notifyReviewers([alertSummary], {
+    webhookUrl: secretUrl,
+    whatsappAccessToken: "wa_test",
+    whatsappPhoneNumberId: "123/../456",
+    whatsappRecipients: "+13065551234",
+    fetchImpl: async () => assert.fail("must not be requested"),
+  });
+  assert.equal(blocked.delivered, false);
+  assert.equal(blocked.errors.length, 2);
+  assert.doesNotMatch(blocked.errors.join(" "), /secret-token/);
+
+  await assert.rejects(
+    fetchChannelRssEntries({ channelId: "abc&x=1", fetchImpl: async () => assert.fail("no request") }),
+    /Invalid YouTube channel ID/,
+  );
+});
+
+test("audio override redirects are followed only to public https hosts", async () => {
+  const workDir = await mkdtemp(path.join(os.tmpdir(), "audio-redirect-test-"));
+  const download = (location: string) =>
+    downloadAudioTrack({
+      youtubeUrlOrId: "YuAT3ENdDq0",
+      workDir,
+      audioUrlOverride: "https://example.com/start",
+      fetchImpl: async (input, init) => {
+        assert.equal(init?.redirect, "manual");
+        return String(input) === "https://example.com/final.mp3"
+          ? new Response("audio")
+          : new Response(null, { status: 302, headers: { location } });
+      },
+    });
+
+  try {
+    assert.equal(await readFile(await download("/final.mp3"), "utf8"), "audio");
+    await assert.rejects(download("https://169.254.169.254/"), /public https/);
+    await assert.rejects(download("http://example.com/final.mp3"), /public https/);
+    await assert.rejects(download("https://example.com/loop"), /too many times/);
+  } finally {
+    await rm(workDir, { recursive: true, force: true });
+  }
+});
+
+test("the step summary is only appended to a real file inside the runner temp directory", async () => {
+  const runnerTemp = await mkdtemp(path.join(os.tmpdir(), "runner-temp-test-"));
+  const previous = process.env.RUNNER_TEMP;
+  process.env.RUNNER_TEMP = runnerTemp;
+  try {
+    const summaryPath = path.join(runnerTemp, "step_summary_1");
+    await writeFile(summaryPath, "earlier\n");
+    await writeStepSummary([], summaryPath);
+    assert.match(await readFile(summaryPath, "utf8"), /^earlier\n## Sermon Ingestion Run/);
+
+    await assert.rejects(writeStepSummary([], path.join(runnerTemp, "..", "escape")), /runner temp/);
+    await assert.rejects(writeStepSummary([], `${runnerTemp}-sibling/file`), /runner temp/);
+
+    const link = path.join(runnerTemp, "link");
+    await symlink(summaryPath, link);
+    await assert.rejects(writeStepSummary([], link), /ELOOP|symbolic link/i);
+  } finally {
+    if (previous === undefined) delete process.env.RUNNER_TEMP;
+    else process.env.RUNNER_TEMP = previous;
+    await rm(runnerTemp, { recursive: true, force: true });
+  }
+});
+
+test("voice embedding only runs a Python binary", () => {
+  const venvBin = path.resolve(os.tmpdir(), "venv", "bin");
+  for (const bin of ["python3", "python", path.join(venvBin, "python3.12"), path.join(venvBin, "python.exe")]) {
+    assert.equal(isAllowedPythonBin(bin), true, bin);
+  }
+  for (const bin of [
+    "bash",
+    "/bin/sh",
+    "./python3",
+    "/tmp/../bin/python3",
+    `${venvBin}${path.sep}..${path.sep}python3`,
+    `${venvBin}\\..\\python3`,
+    "python3 -c x",
+    "/bin/python3;id",
+    path.join(venvBin, "$(id)", "python3"),
+    path.join(venvBin, "a\nb", "python3"),
+  ]) {
+    assert.equal(isAllowedPythonBin(bin), false, bin);
+  }
+});
+
+test("HTML entities are decoded exactly once", () => {
+  const [cue] = parseJson3Captions(
+    JSON.stringify({ events: [{ tStartMs: 0, segs: [{ utf8: "&amp;lt;b&amp;gt; &amp; &#39;Amen&#39;&nbsp;now" }] }] }),
+  );
+  assert.equal(cue.text, "&lt;b&gt; & 'Amen' now");
 });
