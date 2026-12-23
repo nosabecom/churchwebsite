@@ -1,5 +1,6 @@
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const DEFAULT_TO_EMAIL = "connect@rccgcornerstoneassembly.com";
+const RESEND_API_URL = "https://api.resend.com/emails";
 
 export function escapeHtml(value) {
   return String(value ?? "").replace(
@@ -62,12 +63,10 @@ export async function parseBody(request) {
 }
 
 export async function deliverSubmission({
-  kind,
   subject,
   replyTo,
   text,
   html,
-  payload,
 }) {
   const resendKey = process.env.RESEND_API_KEY?.trim();
   const fromEmail =
@@ -76,66 +75,36 @@ export async function deliverSubmission({
     "Cornerstone Excellent Women <onboarding@resend.dev>";
   const toEmail =
     process.env.WOMAN_EXCEL_TO_EMAIL?.trim() || DEFAULT_TO_EMAIL;
-  const webhookUrl = process.env.WOMAN_EXCEL_FORM_WEBHOOK_URL?.trim();
 
-  if (!resendKey && !webhookUrl) {
+  if (!resendKey) {
     return { ok: false, code: "NOT_CONFIGURED" };
   }
 
-  const attempts = [];
-
-  if (resendKey) {
-    attempts.push(
-      fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          "Content-Type": "application/json",
-          "User-Agent": "churchwebsite-womanexcel-forms/1.0",
-        },
-        body: JSON.stringify({
-          from: fromEmail,
-          to: [toEmail],
-          reply_to: replyTo || undefined,
-          subject,
-          text,
-          html,
-        }),
-        signal: AbortSignal.timeout(8_000),
-      }).then((res) => {
-        if (!res.ok) throw new Error(`Resend returned ${res.status}`);
-        return "resend";
+  try {
+    const res = await fetch(RESEND_API_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+        "User-Agent": "churchwebsite-womanexcel-forms/1.0",
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [toEmail],
+        reply_to: replyTo || undefined,
+        subject,
+        text,
+        html,
       }),
-    );
-  }
+      signal: AbortSignal.timeout(8_000),
+    });
 
-  if (webhookUrl) {
-    attempts.push(
-      fetch(webhookUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": "churchwebsite-womanexcel-forms/1.0",
-        },
-        body: JSON.stringify({
-          site: "womanexcel",
-          kind,
-          receivedAt: new Date().toISOString(),
-          ...payload,
-        }),
-        signal: AbortSignal.timeout(8_000),
-      }).then((res) => {
-        if (!res.ok) throw new Error(`Webhook returned ${res.status}`);
-        return "webhook";
-      }),
-    );
-  }
+    if (!res.ok) {
+      return { ok: false, code: "DELIVERY_FAILED" };
+    }
 
-  const results = await Promise.allSettled(attempts);
-  const delivered = results.filter((r) => r.status === "fulfilled");
-  if (delivered.length === 0) {
+    return { ok: true, channels: ["resend"] };
+  } catch {
     return { ok: false, code: "DELIVERY_FAILED" };
   }
-
-  return { ok: true, channels: delivered.map((r) => r.value) };
 }
