@@ -83,6 +83,42 @@ export type Newsletter = {
   body: NonNullable<SanityNewsletter["body"]>;
 };
 
+type CoverSlot = {
+  /** Viewport width (px) at or below which the slot goes full width. */
+  collapseAt: number;
+  /** Slot width above that breakpoint, in vw. */
+  vw: number;
+  /** Set for fluid slots with a minimum height, in px. */
+  minHeight?: number;
+  /** Set for slots with a fixed width / height ratio. */
+  aspectRatio?: number;
+};
+
+/**
+ * Builds `sizes` for a cover shown with `object-fit: cover`. A cover wider than
+ * its slot is scaled to the slot's height, so it renders wider than the slot.
+ */
+export function getCoverSizes(
+  cover: { width?: number; height?: number },
+  { collapseAt, vw, minHeight = 0, aspectRatio }: CoverSlot,
+): string {
+  const coverRatio =
+    cover.width && cover.height ? cover.width / cover.height : 0;
+  const renderedVw = aspectRatio
+    ? Math.ceil(vw * Math.max(1, coverRatio / aspectRatio))
+    : vw;
+
+  // Below this viewport width, the minimum height decides the rendered width.
+  const minWidth = Math.round(minHeight * coverRatio);
+  const minWidthUntil = Math.floor((minWidth / renderedVw) * 100);
+  const minWidthSize =
+    minWidthUntil > collapseAt
+      ? `(max-width: ${minWidthUntil}px) ${minWidth}px, `
+      : "";
+
+  return `(max-width: ${collapseAt}px) 100vw, ${minWidthSize}${renderedVw}vw`;
+}
+
 function fromSanity(newsletter: SanityNewsletter): Newsletter | undefined {
   if (
     !newsletter.title ||

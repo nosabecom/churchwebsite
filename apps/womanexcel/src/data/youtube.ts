@@ -10,6 +10,8 @@ const YOUTUBE_STANDARD_HOSTS = new Set([
   "www.youtube-nocookie.com",
 ]);
 const YOUTUBE_PATH_PREFIXES = new Set(["embed", "shorts", "live", "v"]);
+// Playlist and channel embed paths that happen to be 11 characters long.
+const YOUTUBE_RESERVED_IDS = new Set(["videoseries", "live_stream"]);
 
 export interface YouTubeEmbedOptions {
   startSeconds?: number;
@@ -18,7 +20,10 @@ export interface YouTubeEmbedOptions {
 function normalizeVideoId(candidate: string | null | undefined): string | undefined {
   if (!candidate) return undefined;
   const trimmed = candidate.trim();
-  return YOUTUBE_VIDEO_ID_PATTERN.test(trimmed) ? trimmed : undefined;
+  return YOUTUBE_VIDEO_ID_PATTERN.test(trimmed) &&
+    !YOUTUBE_RESERVED_IDS.has(trimmed.toLowerCase())
+    ? trimmed
+    : undefined;
 }
 
 /**
@@ -32,9 +37,8 @@ export function extractYouTubeVideoId(
   const trimmed = input.trim();
   if (!trimmed) return undefined;
 
-  if (YOUTUBE_VIDEO_ID_PATTERN.test(trimmed)) {
-    return trimmed;
-  }
+  const bareId = normalizeVideoId(trimmed);
+  if (bareId) return bareId;
 
   let parsed: URL;
   try {
@@ -85,12 +89,11 @@ export function getYouTubeEmbedUrl(
 
   const url = new URL(`https://www.youtube-nocookie.com/embed/${videoId}`);
   const startSeconds = options.startSeconds;
-  if (
-    typeof startSeconds === "number" &&
-    Number.isFinite(startSeconds) &&
-    startSeconds > 0
-  ) {
-    url.searchParams.set("start", String(Math.floor(startSeconds)));
+  if (typeof startSeconds === "number" && Number.isFinite(startSeconds)) {
+    const wholeSeconds = Math.floor(startSeconds);
+    if (wholeSeconds > 0) {
+      url.searchParams.set("start", String(wholeSeconds));
+    }
   }
 
   return url.toString();

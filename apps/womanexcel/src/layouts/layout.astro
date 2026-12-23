@@ -275,9 +275,25 @@ const footerTheme = isConference
 				setOpen(false, false);
 			}
 
-			document.querySelectorAll<HTMLImageElement>("[data-image-with-fallback]").forEach((image) => {
-				if (image.complete && image.naturalWidth === 0) image.remove();
-				else image.addEventListener("error", () => image.remove());
+			const onImageFailure = (selector: string, handle: (image: HTMLImageElement) => void) => {
+				document.querySelectorAll<HTMLImageElement>(selector).forEach((image) => {
+					if (image.complete && image.naturalWidth === 0) handle(image);
+					else image.addEventListener("error", () => handle(image), { once: true });
+				});
+			};
+
+			onImageFailure("[data-image-with-fallback]", (image) => image.remove());
+			// Mirrors the build-time fallback in PortableImage.astro.
+			onImageFailure("[data-body-image-fallback]", (image) => {
+				const figure = image.closest("figure");
+				if (image.hasAttribute("data-decorative")) {
+					(figure ?? image).remove();
+					return;
+				}
+				const caption = document.createElement("figcaption");
+				caption.textContent = image.alt ? `Image unavailable: ${image.alt}` : "Image unavailable";
+				image.replaceWith(caption);
+				figure?.classList.add("cew-newsletter-image-fallback");
 			});
 		</script>
 	</body>

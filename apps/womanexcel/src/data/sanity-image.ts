@@ -20,11 +20,105 @@ export interface SanityImageSource {
   } | null;
   crop?: SanityImageCrop | null;
   hotspot?: SanityImageHotspot | null;
+  dimensions?: { width?: number | null; height?: number | null } | null;
 }
 
 export interface SanityImageUrlOptions {
   width?: number;
   height?: number;
+}
+
+interface PixelSize {
+  width: number;
+  height: number;
+}
+
+const ASSET_REF_PATTERN = /^image-[\w]+-([1-9]\d*)x([1-9]\d*)-\w+$/;
+
+/** Rounds to whole pixels; undefined for anything that is not at least 1px. */
+function toPixels(value: number | null | undefined): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  const pixels = Math.round(value);
+  return pixels >= 1 ? pixels : undefined;
+}
+
+function isFraction(value: number): boolean {
+  return Number.isFinite(value) && value >= 0 && value <= 1;
+}
+
+function getSourceSize(image: SanityImageSource): PixelSize | undefined {
+  const width = toPixels(image.dimensions?.width);
+  const height = toPixels(image.dimensions?.height);
+  if (width && height) return { width, height };
+
+  const match = ASSET_REF_PATTERN.exec(image.asset?._ref ?? "");
+  return match
+    ? { width: Number(match[1]), height: Number(match[2]) }
+    : undefined;
+}
+
+/**
+ * Returns the usable editor crop and the pixel size it leaves. A malformed
+ * crop, or one that leaves no pixels, is ignored in favour of the full image.
+ */
+function resolveCrop(image: SanityImageSource): {
+  crop?: SanityImageCrop;
+  size?: PixelSize;
+} {
+  const source = getSourceSize(image);
+  const crop = image.crop;
+  if (
+    !crop ||
+    ![crop.top, crop.bottom, crop.left, crop.right].every(isFraction) ||
+    crop.left + crop.right >= 1 ||
+    crop.top + crop.bottom >= 1
+  ) {
+    return { size: source };
+  }
+  if (!source) return { crop };
+
+  // Match the pixel rounding used by @sanity/image-url.
+  const width = Math.round(
+    source.width -
+      crop.right * source.width -
+      Math.round(crop.left * source.width),
+  );
+  const height = Math.round(
+    source.height -
+      crop.bottom * source.height -
+      Math.round(crop.top * source.height),
+  );
+  return width > 0 && height > 0
+    ? { crop, size: { width, height } }
+    : { size: source };
+}
+
+function resolveHotspot(
+  image: SanityImageSource,
+): SanityImageHotspot | undefined {
+  const hotspot = image.hotspot;
+  return hotspot &&
+    isFraction(hotspot.x) &&
+    isFraction(hotspot.y) &&
+    Number.isFinite(hotspot.width) &&
+    Number.isFinite(hotspot.height) &&
+    hotspot.width >= 0 &&
+    hotspot.height >= 0
+    ? hotspot
+    : undefined;
+}
+
+/** Drops invalid sizes and caps one-axis requests so images never upscale. */
+function resolveTarget(
+  options: SanityImageUrlOptions,
+  size: PixelSize | undefined,
+): SanityImageUrlOptions {
+  const width = toPixels(options.width);
+  const height = toPixels(options.height);
+  if (width && height) return { width, height };
+  if (width) return { width: Math.min(width, size?.width ?? width) };
+  if (height) return { height: Math.min(height, size?.height ?? height) };
+  return {};
 }
 
 function getBuilder() {
@@ -42,40 +136,46 @@ function getBuilder() {
 
 /**
  * Builds an optimized Sanity image URL that respects editor-defined
- * crop and hotspot data. Returns undefined when the image has no asset.
+ * crop and hotspot data. One-axis requests never exceed the cropped source.
+ * Returns undefined when the image has no valid asset.
  */
 export function getSanityImageUrl(
   image: SanityImageSource | null | undefined,
   options: SanityImageUrlOptions = {},
 ): string | undefined {
-  if (
-    !image?.asset?._ref ||
-    !/^image-[\w]+-[1-9]\d*x[1-9]\d*-\w+$/.test(image.asset._ref)
-  ) {
+  if (!image?.asset?._ref || !ASSET_REF_PATTERN.test(image.asset._ref)) {
     return undefined;
   }
 
-  let url = getBuilder().image(image);
-  if (options.width) url = url.width(options.width);
-  if (options.height) {
-    url = url.height(options.height).fit("crop");
-  }
+  const { crop, size } = resolveCrop(image);
+  const { width, height } = resolveTarget(options, size);
+
+  let url = getBuilder().image({
+    asset: { _ref: image.asset._ref },
+    crop,
+    hotspot: resolveHotspot(image),
+  });
+  if (width) url = url.width(width);
+  if (height) url = url.height(height);
+  if (width || height) url = url.fit(width && height ? "crop" : "max");
   return url.auto("format").url();
 }
 
 /**
  * Builds a responsive srcset string for one-axis width-resized Sanity images.
+ * Widths are capped at the cropped source so descriptors match real pixels.
  * Returns undefined when the image has no valid asset or no valid widths.
  */
 export function getSanityImageSrcSet(
   image: SanityImageSource | null | undefined,
   widths: readonly number[],
 ): string | undefined {
+  if (!image) return undefined;
+
+  const { size } = resolveCrop(image);
   const validWidths = [
     ...new Set(
-      widths
-        .filter((width) => Number.isFinite(width) && width > 0)
-        .map((width) => Math.round(width)),
+      widths.flatMap((width) => resolveTarget({ width }, size).width ?? []),
     ),
   ].sort((a, b) => a - b);
 
@@ -96,78 +196,41 @@ export function getSanityImageSrcSet(
  * cropped source aspect ratio when only one target dimension is given.
  */
 export function getSanityImageDimensions(
-  image: SanityImageSource & {
-    dimensions?: { width?: number | null; height?: number | null } | null;
-  },
+  image: SanityImageSource,
   options: SanityImageUrlOptions = {},
 ): { width?: number; height?: number } {
-  const sourceWidth = image.dimensions?.width;
-  const sourceHeight = image.dimensions?.height;
-  if (
-    !sourceWidth ||
-    !sourceHeight ||
-    !Number.isFinite(sourceWidth) ||
-    !Number.isFinite(sourceHeight) ||
-    sourceWidth <= 0 ||
-    sourceHeight <= 0
-  ) {
-    return {};
-  }
+  const { size } = resolveCrop(image);
+  if (!size) return {};
 
-  // Match the pixel rounding used by @sanity/image-url before resizing.
-  const crop = image.crop;
-  const croppedWidth = Math.round(
-    sourceWidth -
-      (crop?.right ?? 0) * sourceWidth -
-      Math.round((crop?.left ?? 0) * sourceWidth),
-  );
-  const croppedHeight = Math.round(
-    sourceHeight -
-      (crop?.bottom ?? 0) * sourceHeight -
-      Math.round((crop?.top ?? 0) * sourceHeight),
-  );
-  if (croppedWidth <= 0 || croppedHeight <= 0) return {};
-
-  if (options.width && !options.height) {
+  const { width, height } = resolveTarget(options, size);
+  if (width && height) return { width, height };
+  if (width) {
     return {
-      width: options.width,
-      height: Math.max(
-        1,
-        Math.round((croppedHeight / croppedWidth) * options.width),
-      ),
+      width,
+      height: Math.max(1, Math.round((size.height / size.width) * width)),
     };
   }
-
-  if (!options.width && options.height) {
+  if (height) {
     return {
-      width: Math.max(
-        1,
-        Math.round((croppedWidth / croppedHeight) * options.height),
-      ),
-      height: options.height,
+      width: Math.max(1, Math.round((size.width / size.height) * height)),
+      height,
     };
   }
-
-  return {
-    width: options.width ?? croppedWidth,
-    height: options.height ?? croppedHeight,
-  };
+  return size;
 }
 
 /** Keep the editor's focal point when CSS object-cover crops a fluid container. */
 export function getSanityImageObjectPosition(image: SanityImageSource): string {
-  const crop = image.crop;
-  const hotspot = image.hotspot;
-  const cropWidth = 1 - (crop?.left ?? 0) - (crop?.right ?? 0);
-  const cropHeight = 1 - (crop?.top ?? 0) - (crop?.bottom ?? 0);
-  if (!hotspot || cropWidth <= 0 || cropHeight <= 0) return "50% 50%";
-  const x = Math.min(
-    1,
-    Math.max(0, (hotspot.x - (crop?.left ?? 0)) / cropWidth),
-  );
-  const y = Math.min(
-    1,
-    Math.max(0, (hotspot.y - (crop?.top ?? 0)) / cropHeight),
-  );
+  const hotspot = resolveHotspot(image);
+  if (!hotspot) return "50% 50%";
+
+  const { left, right, top, bottom } = resolveCrop(image).crop ?? {
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  };
+  const x = Math.min(1, Math.max(0, (hotspot.x - left) / (1 - left - right)));
+  const y = Math.min(1, Math.max(0, (hotspot.y - top) / (1 - top - bottom)));
   return `${x * 100}% ${y * 100}%`;
 }

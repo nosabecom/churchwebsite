@@ -1,6 +1,6 @@
 ---
 import Layout from "../../layouts/layout.astro";
-import { getWomanExcelNewsletters, isExternalNewsletterLink } from "../../lib/newsletters";
+import { getCoverSizes, getWomanExcelNewsletters, isExternalNewsletterLink } from "../../lib/newsletters";
 
 const newsletters = await getWomanExcelNewsletters();
 const [latest, ...archive] = newsletters;
@@ -24,7 +24,7 @@ const formatDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { month: "lo
                         <img
                             src={latest.coverImage.url}
                             srcset={latest.coverImage.srcSet}
-                            sizes="(max-width: 760px) 100vw, 50vw"
+                            sizes={getCoverSizes(latest.coverImage, { collapseAt: 760, vw: 46, minHeight: 576 })}
                             alt={latest.coverImage.alt}
                             width={latest.coverImage.width}
                             height={latest.coverImage.height}
@@ -78,7 +78,7 @@ const formatDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { month: "lo
                                                 <img
                                                     src={entry.coverImage.url}
                                                     srcset={entry.coverImage.srcSet}
-                                                    sizes="(max-width: 760px) 100vw, 33vw"
+                                                    sizes={getCoverSizes(entry.coverImage, { collapseAt: 760, vw: 30, aspectRatio: 4 / 5 })}
                                                     alt={entry.coverImage.alt}
                                                     width={entry.coverImage.width}
                                                     height={entry.coverImage.height}

@@ -10,7 +10,6 @@ interface Props {
   node: SanityImageSource & {
     alt?: string | null;
     decorative?: boolean | null;
-    dimensions?: { width?: number | null; height?: number | null } | null;
   };
 }
 
@@ -38,13 +37,17 @@ const dimensions = getSanityImageDimensions(node, {
         height={dimensions.height}
         loading="lazy"
         decoding="async"
+        data-body-image-fallback
+        data-decorative={node.decorative ? "true" : undefined}
       />
     </figure>
   ) : (
-    <figure class="cew-newsletter-image-fallback">
-      <figcaption>
-        {alt ? `Image unavailable: ${alt}` : "Image unavailable"}
-      </figcaption>
-    </figure>
+    !node.decorative && (
+      <figure class="cew-newsletter-image-fallback">
+        <figcaption>
+          {alt ? `Image unavailable: ${alt}` : "Image unavailable"}
+        </figcaption>
+      </figure>
+    )
   )
 }

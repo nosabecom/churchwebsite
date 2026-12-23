@@ -1,7 +1,7 @@
 ---
 import Layout from "../../layouts/layout.astro";
 import NewsletterBody from "../../components/newsletters/NewsletterBody.astro";
-import { getWomanExcelNewsletters, isExternalNewsletterLink, type Newsletter } from "../../lib/newsletters";
+import { getCoverSizes, getWomanExcelNewsletters, isExternalNewsletterLink, type Newsletter } from "../../lib/newsletters";
 
 export async function getStaticPaths() {
     const newsletters = await getWomanExcelNewsletters();
@@ -31,7 +31,7 @@ const isExternal = newsletter.relatedLink ? isExternalNewsletterLink(newsletter.
                     <img
                         src={newsletter.coverImage.url}
                         srcset={newsletter.coverImage.srcSet}
-                        sizes="(max-width: 760px) 100vw, 45vw"
+                        sizes={getCoverSizes(newsletter.coverImage, { collapseAt: 760, vw: 54, minHeight: 576 })}
                         alt={newsletter.coverImage.alt}
                         width={newsletter.coverImage.width}
                         height={newsletter.coverImage.height}
