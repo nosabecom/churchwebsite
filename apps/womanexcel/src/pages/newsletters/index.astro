@@ -34,9 +34,8 @@ const formatDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { month: "lo
                 </a>
 
                 <div class="we-nl-latest__copy" data-animate>
-                    <span class="we-tag">Our latest newsletter</span>
-                    <h1 id="latest-newsletter-heading" class="we-display-h2">{latest.title}</h1>
                     <time datetime={latest.publishedAt.toISOString()}>{formatDate(latest.publishedAt)}</time>
+                    <h1 id="latest-newsletter-heading" class="we-display-h2">{latest.title}</h1>
                     <p>{latest.excerpt}</p>
                     <div class="we-nl-latest__actions">
                         <a class="we-btn we-btn--plum" href={`/newsletters/${latest.slug}/`} data-magnetic>
@@ -99,7 +98,6 @@ const formatDate = (date: Date) => new Intl.DateTimeFormat("en-CA", { month: "lo
         </>
     ) : (
         <section class="we-nl-empty we-frame" aria-labelledby="newsletter-empty-heading">
-            <span class="we-tag">The Excellent Edit</span>
             <h1 id="newsletter-empty-heading" class="we-display-h2">The next edition<br /><em>is on its way.</em></h1>
             <p>Check back soon for a new newsletter from Cornerstone Excellent Women.</p>
         </section>
