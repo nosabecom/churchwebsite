@@ -1,0 +1,70 @@
+---
+import { Image } from "astro:assets";
+import portrait from "../../public/images/speakers/toyin-adeleye.png";
+---
+
+<section id="meet-your-host" class="we-host we-frame" aria-labelledby="host-heading" data-spotlight>
+    <div class="we-host__aura" aria-hidden="true"></div>
+    <svg class="we-botanical we-botanical--host-sprig" aria-hidden="true"><use href="#we-sprig" /></svg>
+    <svg class="we-botanical we-botanical--host-petals" aria-hidden="true"><use href="#we-petal-drift" /></svg>
+
+    <div class="we-host__stage" data-animate>
+        <div class="we-host__arch-wrap">
+            <svg class="we-botanical we-host__bloom-outer" aria-hidden="true"><use href="#we-flower" /></svg>
+            <svg class="we-botanical we-host__butter" aria-hidden="true"><use href="#we-butterfly" /></svg>
+            <figure class="we-host__arch" data-tilt>
+                <svg class="we-botanical we-host__bloom-inner" aria-hidden="true"><use href="#we-flower" /></svg>
+                <span class="we-host__sheen" aria-hidden="true"></span>
+                <span class="we-host__ring" aria-hidden="true"></span>
+                <Image
+                    src={portrait}
+                    alt="Pastor Toyin Adeleye, host of the Woman Excel International Conference"
+                    width="1000"
+                    height="1000"
+                    loading="eager"
+                    decoding="async"
+                    format="webp"
+                    quality={85}
+                    widths={[360, 640, 960]}
+                    sizes="(max-width: 900px) 86vw, 460px"
+                />
+            </figure>
+        </div>
+    </div>
+
+    <div class="we-host__copy" data-animate data-delay="90">
+        <h2 id="host-heading" class="we-display-h2">Meet your <em>host.</em></h2>
+
+        <div class="we-host__identity">
+            <h3>Pastor Toyin Adeleye</h3>
+            <p class="we-host__role">Host · Woman Excel International Conference</p>
+        </div>
+
+        <div class="we-host__bio">
+            <p>
+                <em>Pastor Toyin Adeleye</em> is a visionary minister of the Gospel, dynamic leader,
+                gifted worshipper, and passionate intercessor. She is widely recognized for her commitment
+                to women’s empowerment, family transformation, and purposeful living, inspiring believers
+                to fulfill their God-given destinies and live impactful lives.
+            </p>
+            <p>
+                Together with her husband, <em>Pastor Reuben Adeleye</em>, she serves as Co-Pastor of{" "}
+                <em>RCCG Cornerstone Assembly, Saskatoon, Saskatchewan, Canada.</em> She is also the visionary
+                host of the Woman Excel International Conference, a transformational platform dedicated
+                to raising women who excel in every area of life.
+            </p>
+            <p>
+                An accomplished entrepreneur and professional, Pastor Toyin holds credentials in
+                Project Management, Financial Advisory, and Early Childhood Care, alongside degrees in
+                Statistics and Business Administration. Through her ministry and leadership, she continues
+                to empower lives, build families, and raise purpose-driven leaders for global impact.
+            </p>
+        </div>
+
+        <div class="we-host__foot">
+            <a class="we-line-link" href="/contact">
+                Connect with our ministry team
+            </a>
+        </div>
+    </div>
+</section>

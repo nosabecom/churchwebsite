@@ -1,88 +1,197 @@
-<div class="flex justify-center px-4 py-12 md:py-16 font-sans">
-    <div class="w-full max-w-3xl bg-cream-soft border border-sand text-charcoal rounded-2xl p-6 md:p-10">
-        <div class="flex items-center gap-3 md:gap-4 mb-4">
-            <span class="cew-rule"></span>
-            <p class="cew-eyebrow">Cornerstone Excellent Women</p>
+<section class="we-hero we-hero--subpage" aria-labelledby="contact-heading">
+    <img
+        src="/images/conference/2026/day-two-02.jpg"
+        alt="Women dressed in white standing together in prayer and worship at Woman Excel"
+        class="we-hero__photo"
+        fetchpriority="high"
+        style="object-position: center 28%;"
+    />
+    <div class="we-hero__scrim" aria-hidden="true"></div>
+    <canvas class="we-hero__motes" data-hero-motes aria-hidden="true"></canvas>
+
+    <div class="we-hero__content">
+        <div class="we-hero__main">
+            <h1 id="contact-heading" class="we-hero__title">
+                Contact <em>us.</em>
+            </h1>
+            <p class="we-hero__lede">
+                Share a testimony, send a prayer request, or reach out to our ministry team.
+            </p>
+            <div class="we-hero__actions">
+                <a class="we-btn we-btn--light" href="#contact-form" data-magnetic>
+                    <span>Send a message</span>
+                </a>
+            </div>
         </div>
+    </div>
+</section>
 
-        <h1 class="font-serif text-4xl md:text-5xl mb-3">Contact Us</h1>
-        <p class="text-charcoal/80">Kindly fill the contact form.</p>
-        <p class="text-charcoal/80">For enquiries send an email: <a href="mailto:connect@rccgcornerstoneassembly.com" class="text-orchid-deep underline break-all hover:text-orchid">connect@rccgcornerstoneassembly.com</a></p>
+<section id="contact-form" class="we-section we-anchor">
+    <div class="we-shell we-contact-grid">
+        <aside class="we-contact-aside" data-animate>
+            <h2 class="we-display-h2">Send a <em>message.</em></h2>
+            <p>
+                Share a testimony, ask for prayer, send a suggestion, or introduce yourself.
+            </p>
 
-        <hr class="border-sand my-6">
+            <div class="we-contact-cards">
+                <a class="we-contact-card" href="mailto:connect@rccgcornerstoneassembly.com" data-spotlight>
+                    <span>Email us directly</span>
+                    <strong>connect@rccgcornerstoneassembly.com</strong>
+                </a>
+                <div class="we-contact-card" data-spotlight>
+                    <span>Fellowship home</span>
+                    <strong>RCCG Cornerstone Assembly</strong>
+                    <small>70-3904 Millar Avenue · Saskatoon, Saskatchewan</small>
+                </div>
+            </div>
+        </aside>
 
-        <form method="POST" class="flex flex-col gap-5">
+        <form method="POST" action="/api/contact" class="we-glass-form" data-contact-form data-animate data-delay="90" data-spotlight>
+            <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true" />
             <fieldset>
-                <legend class="contact-label mb-2">What would you like to share?</legend>
-                <div class="flex flex-wrap gap-x-6 gap-y-2">
-                    <label class="flex items-center gap-2">
-                        <input type="radio" name="category" value="Testimony" class="accent-orchid" checked>
-                        Testimony
-                    </label>
-                    <label class="flex items-center gap-2">
-                        <input type="radio" name="category" value="Prayer" class="accent-orchid">
-                        Prayer
-                    </label>
-                    <label class="flex items-center gap-2">
-                        <input type="radio" name="category" value="Suggestion" class="accent-orchid">
-                        Suggestion
-                    </label>
+                <legend>What would you like to share?</legend>
+                <div class="we-form-choices">
+                    <label><input type="radio" name="category" value="Testimony" checked /><span>Testimony</span></label>
+                    <label><input type="radio" name="category" value="Prayer" /><span>Prayer</span></label>
+                    <label><input type="radio" name="category" value="Suggestion" /><span>Suggestion</span></label>
                 </div>
             </fieldset>
 
-            <div class="contact-field">
-                <label for="fullname" class="contact-label">Full Name</label>
-                <input id="fullname" name="fullname" type="text" autocomplete="name" required
-                    placeholder="e.g. Jane Doe" class="contact-input">
+            <div class="we-field we-field--wide">
+                <label for="fullname">Full name</label>
+                <input id="fullname" name="fullname" maxlength="140" type="text" autocomplete="name" required placeholder="Jane Doe" />
             </div>
 
-            <div class="grid sm:grid-cols-2 gap-5">
-                <div class="contact-field">
-                    <label for="email" class="contact-label">Email</label>
-                    <input id="email" name="email" type="email" autocomplete="email" required
-                        placeholder="you@example.com" class="contact-input">
-                </div>
-                <div class="contact-field">
-                    <label for="phone" class="contact-label">Phone</label>
-                    <input id="phone" name="phone" type="tel" autocomplete="tel"
-                        placeholder="(555) 123-4567" class="contact-input">
-                </div>
+            <div class="we-field">
+                <label for="email">Email</label>
+                <input id="email" name="email" maxlength="254" type="email" autocomplete="email" required placeholder="you@example.com" />
             </div>
 
-            <div class="contact-field">
-                <label for="address" class="contact-label">Address</label>
-                <input id="address" name="address" type="text" autocomplete="street-address"
-                    placeholder="123 Main Street" class="contact-input">
+            <div class="we-field">
+                <label for="phone">Phone <span>Optional</span></label>
+                <input id="phone" name="phone" maxlength="40" type="tel" autocomplete="tel" placeholder="(306) 555-0123" />
             </div>
 
-            <div class="grid sm:grid-cols-3 gap-5">
-                <div class="contact-field">
-                    <label for="city" class="contact-label">City</label>
-                    <input id="city" name="city" type="text" autocomplete="address-level2"
-                        placeholder="Toronto" class="contact-input">
-                </div>
-                <div class="contact-field">
-                    <label for="province" class="contact-label">Province</label>
-                    <input id="province" name="province" type="text" autocomplete="address-level1"
-                        placeholder="Ontario" class="contact-input">
-                </div>
-                <div class="contact-field">
-                    <label for="postalcode" class="contact-label">Postal Code</label>
-                    <input id="postalcode" name="postalcode" type="text" autocomplete="postal-code"
-                        placeholder="A1A 1A1" class="contact-input">
-                </div>
+            <div class="we-field we-field--wide">
+                <label for="address">Address <span>Optional</span></label>
+                <input id="address" name="address" maxlength="200" type="text" autocomplete="street-address" placeholder="123 Main Street" />
             </div>
 
-            <div class="contact-field">
-                <label for="message" class="contact-label">Your Message</label>
-                <textarea id="message" name="message" rows="6" required
-                    placeholder="Type your feedback here" class="contact-input resize-y"></textarea>
+            <div class="we-field">
+                <label for="city">City</label>
+                <input id="city" name="city" maxlength="80" type="text" autocomplete="address-level2" placeholder="Saskatoon" />
             </div>
 
-            <button type="submit"
-                class="cew-btn w-full text-center text-lg cursor-pointer">
-                Send
+            <div class="we-field">
+                <label for="province">Province</label>
+                <input id="province" name="province" maxlength="80" type="text" autocomplete="address-level1" placeholder="Saskatchewan" />
+            </div>
+
+            <div class="we-field we-field--wide">
+                <label for="postalcode">Postal code</label>
+                <input id="postalcode" name="postalcode" maxlength="30" type="text" autocomplete="postal-code" placeholder="S7K 3J7" />
+            </div>
+
+            <div class="we-field we-field--wide">
+                <label for="message">Your message</label>
+                <textarea id="message" name="message" rows="5" maxlength="4000" required placeholder="Tell us what is on your heart"></textarea>
+            </div>
+
+            <button type="submit" class="we-btn we-btn--plum we-form-submit" data-magnetic>
+                <span>Send your message</span>
             </button>
+            <p class="we-form-status" data-contact-status role="status" aria-live="polite"></p>
         </form>
     </div>
-</div>
+</section>
+
+<script>
+    document.querySelectorAll<HTMLFormElement>("[data-contact-form]").forEach((form) => {
+        const status = form.querySelector<HTMLElement>("[data-contact-status]");
+        const submitBtn = form.querySelector<HTMLButtonElement>("button[type='submit']");
+        const submitLabel = submitBtn?.querySelector("span");
+
+        const setStatus = (text: string, isError: boolean, mailtoHref?: string) => {
+            if (!status) return;
+            status.textContent = "";
+            status.classList.add("is-visible");
+            status.classList.toggle("is-error", isError);
+            status.append(document.createTextNode(text));
+            if (mailtoHref) {
+                status.append(document.createTextNode(" "));
+                const link = document.createElement("a");
+                link.href = mailtoHref;
+                link.textContent = "Open in your email app";
+                link.className = "we-status-link";
+                status.append(link);
+            }
+        };
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (!form.reportValidity()) return;
+
+            const fd = new FormData(form);
+            const payload = Object.fromEntries(
+                Array.from(fd.entries()).map(([k, v]) => [k, typeof v === "string" ? v.trim() : ""]),
+            );
+
+            const mailtoSubject = encodeURIComponent(
+                `Cornerstone Excellent Women (${payload.category || "Message"}) — ${payload.fullname || "Website visitor"}`,
+            );
+            const location = [payload.address, payload.city, payload.province, payload.postalcode]
+                .filter(Boolean)
+                .join(", ");
+            const mailtoBody = encodeURIComponent(
+                [
+                    `Name: ${payload.fullname || ""}`,
+                    `Email: ${payload.email || ""}`,
+                    payload.phone ? `Phone: ${payload.phone}` : null,
+                    location ? `Location: ${location}` : null,
+                    "",
+                    payload.message || "",
+                ]
+                    .filter((line) => line !== null)
+                    .join("\n"),
+            );
+            const fallbackHref = `mailto:connect@rccgcornerstoneassembly.com?subject=${mailtoSubject}&body=${mailtoBody}`;
+
+            if (submitBtn) submitBtn.disabled = true;
+            if (submitLabel) submitLabel.textContent = "Sending…";
+
+            try {
+                const res = await fetch("/api/contact", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Accept: "application/json" },
+                    body: JSON.stringify(payload),
+                });
+                const ct = res.headers.get("content-type") || "";
+                const data = ct.includes("application/json") ? await res.json().catch(() => null) : null;
+                if (res.ok && data?.ok) {
+                    setStatus(
+                        data.message || "Thank you! Your message has been sent to our ministry team.",
+                        false,
+                    );
+                    form.reset();
+                } else {
+                    setStatus(
+                        data?.error ||
+                            "Online form delivery isn’t active right now. Please email connect@rccgcornerstoneassembly.com directly.",
+                        true,
+                        fallbackHref,
+                    );
+                }
+            } catch {
+                setStatus(
+                    "Couldn’t reach the server right now. Send your message directly:",
+                    true,
+                    fallbackHref,
+                );
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+                if (submitLabel) submitLabel.textContent = "Send your message";
+            }
+        });
+    });
+</script>

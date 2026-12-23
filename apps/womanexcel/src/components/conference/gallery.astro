@@ -17,27 +17,57 @@ const { year, heading = "Gallery & Media", items, sectionId = `conference-${year
 ---
 
 {items.length > 0 && (
-    <section class="mx-auto w-full max-w-7xl px-4 py-16 md:px-8 md:py-24" aria-labelledby={sectionId}>
-        <h2 id={sectionId} class="mb-8 text-center text-4xl text-navy md:text-6xl">
-            {heading}
-        </h2>
+    <section class="we-section" aria-labelledby={sectionId} data-lightbox-group>
+        <div class="we-shell">
+            <div class="we-section-head" data-animate>
+                <div class="we-kicker-row">
+                    <span class="we-kicker-row__line"></span>
+                    <span class="we-kicker-row__num">Gallery</span>
+                    <span>{year}</span>
+                </div>
+                <h2 id={sectionId} class="we-display-h2">{heading}</h2>
+                <p>Faces, faith, and the moments we carried home.</p>
+            </div>
 
-        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((item) => (
-                <li class="overflow-hidden rounded-2xl bg-berry text-white">
-                    {item.href ? (
-                        <a class="group block" href={item.href}>
-                            <img class="aspect-video w-full object-cover transition-transform duration-300 group-hover:scale-105" src={item.src} alt={item.alt} loading="lazy" decoding="async" />
-                            {item.caption && <p class="p-4">{item.caption}</p>}
-                        </a>
-                    ) : (
-                        <>
-                            <img class="aspect-video w-full object-cover" src={item.src} alt={item.alt} loading="lazy" decoding="async" />
-                            {item.caption && <p class="p-4">{item.caption}</p>}
-                        </>
-                    )}
-                </li>
-            ))}
-        </ul>
+            <ul class="we-gallery">
+                {items.map((item, index) => (
+                    <li class="we-gallery__item" data-animate data-delay={String(Math.min(index, 5) * 45)}>
+                        {item.href ? (
+                            <a href={item.href}>
+                                <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
+                                <span class="we-gallery__idx">{String(index + 1).padStart(2, "0")}</span>
+                            </a>
+                        ) : (
+                            <button
+                                type="button"
+                                data-gallery-open
+                                data-gallery-src={item.src}
+                                data-gallery-caption={item.caption ?? item.alt}
+                                aria-label={`View photo: ${item.alt}`}
+                            >
+                                <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
+                                <span class="we-gallery__idx">{String(index + 1).padStart(2, "0")}</span>
+                                <span class="we-gallery__view">View</span>
+                            </button>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </div>
+
+        <dialog class="we-lightbox" data-gallery-dialog aria-label={`${heading} photo viewer`}>
+            <div class="we-lightbox__inner">
+                <button type="button" class="we-lightbox__close" data-gallery-close aria-label="Close photo viewer">×</button>
+                <img data-gallery-image alt="" />
+                <div class="we-lightbox__foot">
+                    <p data-gallery-description aria-live="polite"></p>
+                    <div class="we-lightbox__nav">
+                        <button type="button" data-gallery-previous aria-label="Previous photo">←</button>
+                        <span data-gallery-count></span>
+                        <button type="button" data-gallery-next aria-label="Next photo">→</button>
+                    </div>
+                </div>
+            </div>
+        </dialog>
     </section>
 )}

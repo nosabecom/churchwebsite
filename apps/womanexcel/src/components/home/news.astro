@@ -1,0 +1,78 @@
+---
+import { getWomanExcelNewsletters } from "../../lib/newsletters";
+
+const newsletters = await getWomanExcelNewsletters();
+const [featured, ...rest] = newsletters;
+const recent = rest.slice(0, 2);
+
+const formatDate = (date: Date) =>
+    new Intl.DateTimeFormat("en-CA", { month: "long", year: "numeric", timeZone: "UTC" }).format(date);
+---
+
+{featured && (
+    <section id="news" class="we-news we-section we-anchor" aria-labelledby="home-news-heading">
+        <div class="we-shell">
+            <div class="we-section-head we-section-head--row" data-animate>
+                <div>
+                    <h2 id="home-news-heading" class="we-display-h2">Latest <em>news &amp; updates.</em></h2>
+                </div>
+                <a class="we-line-link" href="/newsletters">
+                    All newsletters
+                </a>
+            </div>
+
+            <div class:list={["we-news-grid", recent.length === 0 && "we-news-grid--single"]}>
+                <a href={`/newsletters/${featured.slug}/`} class="we-news-feature" data-animate data-tilt>
+                    <div class="we-nl-fallback" aria-hidden="true">
+                        <span>{formatDate(featured.publishedAt)}</span>
+                    </div>
+                    {featured.coverImage && (
+                        <img
+                            src={featured.coverImage.url}
+                            alt={featured.coverImage.alt}
+                            width={featured.coverImage.width}
+                            height={featured.coverImage.height}
+                            loading="lazy"
+                            decoding="async"
+                            data-image-with-fallback
+                        />
+                    )}
+                    <div class="we-news-feature__scrim" aria-hidden="true"></div>
+                    <div class="we-news-feature__top">
+                        <span class="we-nl-badge">
+                            {featured.issue ? `Issue ${String(featured.issue).padStart(2, "0")}` : "Latest edition"}
+                        </span>
+                        <time datetime={featured.publishedAt.toISOString()}>{formatDate(featured.publishedAt)}</time>
+                    </div>
+                    <div class="we-news-feature__body">
+                        <h3>{featured.title}</h3>
+                        <p>{featured.excerpt}</p>
+                        <span class="we-news-feature__cta">Read edition</span>
+                    </div>
+                </a>
+
+                {recent.length > 0 && (
+                    <div class="we-news-stack">
+                        {recent.map((item, idx) => (
+                            <a
+                                href={`/newsletters/${item.slug}/`}
+                                class="we-news-card"
+                                data-animate
+                                data-delay={String(90 + idx * 70)}
+                                data-spotlight
+                            >
+                                <div class="we-news-card__meta">
+                                    <time datetime={item.publishedAt.toISOString()}>{formatDate(item.publishedAt)}</time>
+                                    {item.issue && <span>Issue {String(item.issue).padStart(2, "0")}</span>}
+                                </div>
+                                <h3>{item.title}</h3>
+                                <p>{item.excerpt}</p>
+                                <span class="we-news-card__link">Read edition</span>
+                            </a>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </div>
+    </section>
+)}

@@ -1,0 +1,25 @@
+---
+import { Image } from "astro:assets";
+import portrait from "../../public/images/speakers/toyin-adeleye.png";
+
+const hostHref = Astro.url.pathname === "/" ? "#meet-your-host" : "/#meet-your-host";
+---
+
+<a class="we-host-pill" href={hostHref} data-tilt>
+    <Image
+        src={portrait}
+        alt=""
+        width="64"
+        height="64"
+        widths={[64, 128]}
+        sizes="64px"
+        format="webp"
+        quality={82}
+        loading="eager"
+        decoding="async"
+    />
+    <span>
+        <small>Meet your host</small>
+        <strong>Pastor Toyin Adeleye</strong>
+    </span>
+</a>

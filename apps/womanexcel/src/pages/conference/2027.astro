@@ -1,0 +1,77 @@
+---
+import { Image } from "astro:assets";
+import Layout from "../../layouts/layout.astro";
+import flyer2027 from "../../../public/images/conference/2027/save-the-date.jpg";
+---
+
+<Layout
+    title="2027: Divine Power — Save the Date"
+    description="Save the date for the Woman Excel International Conference 2027: Divine Power (2 Peter 1:3), May 8 & 9, 2027 in Saskatoon."
+    variant="conference"
+>
+    <section class="we-save2027 we-frame" aria-labelledby="save-2027-heading" data-spotlight>
+        <svg class="we-botanical we-botanical--save-bloom" aria-hidden="true"><use href="#we-flower" /></svg>
+        <svg class="we-botanical we-botanical--save-butter" aria-hidden="true"><use href="#we-butterfly" /></svg>
+
+        <div class="we-save2027__grid">
+            <div class="we-save2027__copy" data-animate>
+                <h1 id="save-2027-heading" class="we-save2027__title">
+                    Woman Excel 2027:<br /><em>Divine Power.</em>
+                </h1>
+
+                <div class="we-save2027__scripture">
+                    <p class="we-save2027__theme">Anchored in 2 Peter 1:3</p>
+                    <p>
+                        Mark your calendar for two unforgettable days of worship, the Word, and sisterhood
+                        at RCCG Cornerstone Assembly in Saskatoon.
+                    </p>
+                </div>
+
+                <dl class="we-save2027__facts">
+                    <div class="we-save2027__fact">
+                        <dt>Dates</dt>
+                        <dd>May 8 &amp; 9, 2027</dd>
+                    </div>
+                    <div class="we-save2027__fact">
+                        <dt>Theme</dt>
+                        <dd>Divine Power · 2 Peter 1:3</dd>
+                    </div>
+                    <div class="we-save2027__fact">
+                        <dt>Location</dt>
+                        <dd>RCCG Cornerstone Assembly · 70-3904 Millar Avenue, Saskatoon, SK</dd>
+                    </div>
+                    <div class="we-save2027__fact">
+                        <dt>Speakers &amp; Schedule</dt>
+                        <dd>To be announced — check back or contact us to hear first.</dd>
+                    </div>
+                </dl>
+
+                <div class="we-save2027__actions">
+                    <a class="we-btn we-btn--plum" href="/#updates" data-magnetic>
+                        <span>Keep me informed</span>
+                    </a>
+                    <a class="we-line-link" href="/contact">
+                        Contact us
+                    </a>
+                    <a class="we-line-link" href="/conference/2026">
+                        Relive 2026: The Word
+                    </a>
+                </div>
+            </div>
+
+            <div class="we-save2027__media" data-animate data-delay="90">
+                <figure class="we-save2027__flyer" data-tilt>
+                    <Image
+                        src={flyer2027}
+                        alt="Official Woman Excel International Conference 2027 Save the Date flyer featuring the theme Divine Power, 2 Peter 1:3, and dates May 8 and 9, 2027"
+                        format="webp"
+                        quality={90}
+                        widths={[480, 760, 1080]}
+                        sizes="(max-width: 900px) 92vw, 460px"
+                        loading="eager"
+                    />
+                </figure>
+            </div>
+        </div>
+    </section>
+</Layout>

@@ -1,66 +1,78 @@
 ---
-// Conference cards link only to year pages that have confirmed source content.
 const conferences = [
     {
         year: "2027",
-        status: "Upcoming",
-        theme: null,
-        blurb: "Dates, theme and speakers are still to be announced. Get in touch to be told first.",
-        href: null,
-        cta: null,
+        status: "Save the Date · May 8 & 9",
+        theme: "Divine Power",
+        blurb: "Anchored in 2 Peter 1:3. Save the date for May 8 & 9, 2027 at RCCG Cornerstone Assembly in Saskatoon — speakers and full schedule to be announced.",
+        href: "/conference/2027",
+        cta: "See 2027 Save the Date",
+        image: "/images/conference/2027/save-the-date.jpg",
+        position: "center 32%",
+        isPoster: true,
     },
     {
         year: "2026",
-        status: "This year",
+        status: "Latest",
         theme: "The Word",
-        blurb: "Anchored in John 1:1. A full programme of Spirit-led worship and teaching on building a life on something unshakeable.",
+        blurb: "Anchored in John 1:1. Spirit-led worship and teaching on building a life on something unshakeable.",
         href: "/conference/2026",
-        cta: "View the 2026 conference",
+        cta: "Relive 2026",
+        image: "/images/conference/2026/day-two-10.jpg",
+        position: "center 34%",
+        isPoster: false,
     },
     {
         year: "2025",
-        status: "Past",
+        status: "Archive",
         theme: "Excel",
         blurb: "A two-day gathering of worship, prayer, practical teaching, brunch and connection, grounded in 2 Corinthians 8:7.",
         href: "/conference/2025",
-        cta: "Explore the 2025 conference",
+        cta: "Relive 2025",
+        image: "/images/conference/2025/gallery-24.jpg",
+        position: "center 42%",
+        isPoster: false,
     },
 ];
 ---
 
-<div class="px-4 md:px-8 pb-20 mx-auto w-full max-w-350">
-    <ul class="grid md:grid-cols-3 gap-5 md:gap-6">
-        {conferences.map((conference) => (
-            <li class="flex flex-col gap-4 bg-berry text-white rounded-2xl p-6 md:p-8">
-                <div class="flex items-center justify-between gap-3">
-                    <p class="text-5xl md:text-6xl leading-none">{conference.year}</p>
-                    <p class="border-none rounded-full bg-navy text-white font-sans text-xs px-3 py-1.5 shrink-0">
-                        {conference.status}
-                    </p>
-                </div>
+<section id="conference-years" class="we-section we-anchor" aria-labelledby="conference-years-heading">
+    <div class="we-shell">
+        <div class="we-section-head" data-animate>
+            <h2 id="conference-years-heading" class="we-display-h2">Conference <em>years.</em></h2>
+        </div>
 
-                <div class="h-px bg-white/25"></div>
-
-                {conference.theme ? (
-                    <p class="text-2xl md:text-3xl">{conference.theme}</p>
-                ) : (
-                    <p class="text-2xl md:text-3xl text-white/65">Theme to be confirmed</p>
-                )}
-
-                <p class="text-white/85 text-pretty flex-1">{conference.blurb}</p>
-
-                {conference.href ? (
-                    <a
-                        class="inline-block self-start font-sans text-sm md:text-base rounded-full bg-pink text-white px-6 py-2.5 transition-colors hover:bg-pink/80"
-                        href={conference.href}
-                    >{conference.cta}</a>
-                ) : (
-                    <a
-                        class="inline-block self-start font-sans text-sm md:text-base rounded-full border border-white/40 text-white px-6 py-2.5 transition-colors hover:border-white hover:bg-white/10"
-                        href="/contact"
-                    >Ask us about {conference.year}</a>
-                )}
-            </li>
-        ))}
-    </ul>
-</div>
+        <ol class="we-chapters">
+            {conferences.map((conference, index) => (
+                <li
+                    class:list={["we-chapter-card", conference.isPoster && "we-chapter-card--poster"]}
+                    data-animate
+                    data-delay={String(index * 80)}
+                    data-tilt
+                >
+                    {conference.image && (
+                        <img
+                            src={conference.image}
+                            alt={conference.isPoster ? "Woman Excel 2027 Save the Date flyer — Divine Power, 2 Peter 1:3, May 8 and 9, 2027" : ""}
+                            loading={index === 0 ? "eager" : "lazy"}
+                            style={`object-position: ${conference.position};`}
+                        />
+                    )}
+                    <div class="we-chapter-card__scrim" aria-hidden="true"></div>
+                    <div class="we-chapter-card__top">
+                        <span>{conference.status}</span>
+                        <span>{String(index + 1).padStart(2, "0")}</span>
+                    </div>
+                    <div class="we-chapter-card__body">
+                        <p class="we-chapter-card__year">{conference.year}</p>
+                        <h3>{conference.theme}</h3>
+                        <p>{conference.blurb}</p>
+                        <a class="we-line-link we-line-link--light" href={conference.href}>
+                            {conference.cta}
+                        </a>
+                    </div>
+                </li>
+            ))}
+        </ol>
+    </div>
+</section>

@@ -1,79 +1,106 @@
 ---
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+
 export interface Speaker {
     name: string;
     role?: string;
-    image: {
-        src: string;
-        alt: string;
-        crop?: {
-            position: string;
-            size?: string;
-        };
-    };
+    image: { src: string; alt: string; crop?: { position: string; size?: string; }; };
 }
-
-interface Props {
-    speakers: Speaker[];
-}
-
+interface Props { speakers: Speaker[]; }
 const { speakers } = Astro.props as Props;
+
+// Portraits are multi-megabyte PNGs, so serve optimized WebPs. Anything outside this folder
+// falls back to a plain <img>.
+const portraits = import.meta.glob<{ default: ImageMetadata }>("/public/images/speakers/*.{png,jpg,jpeg,webp}", { eager: true });
+const portraitFor = (src: string) => portraits[`/public${src}`]?.default;
 ---
 
 {speakers.length > 0 && (
-    <section class="flex flex-col items-center py-8" aria-labelledby="conference-speakers-heading">
-        <h2 id="conference-speakers-heading" class="mb-8.5 rounded-3xl bg-navy px-4 py-2.5 font-sans text-3xl text-white md:mb-5.5 md:text-4xl">
-            Speakers &amp; Guests
-        </h2>
+    <section class="we-speakers we-frame" aria-labelledby="conference-speakers-heading">
+        <div class="we-shell we-section-head we-section-head--row" data-animate>
+            <div>
+                <div class="we-kicker-row">
+                    <span class="we-kicker-row__line"></span>
+                    <span class="we-kicker-row__num">Voices</span>
+                    <span>Guests</span>
+                </div>
+                <h2 id="conference-speakers-heading" class="we-display-h2">Speakers &amp;<br /><em>guests.</em></h2>
+            </div>
+            <button type="button" class="we-pill-toggle" data-speaker-toggle aria-pressed="false">Pause rail</button>
+        </div>
 
-        <div class="w-full max-w-400 overflow-hidden mask-x-from-87% mask-x-to-100%">
-            <div class="flex w-max animate-speaker-scroll hover:[animation-play-state:paused] data-paused:[animation-play-state:paused] motion-reduce:animate-none" data-speaker-track>
-                {speakers.map((speaker) => (
-                    <article class="speaker-card">
-                        {speaker.image.crop ? (
-                            <div
-                                class="speaker-image aspect-[4/5] bg-no-repeat"
-                                style={`background-image: url("${speaker.image.src}"); background-position: ${speaker.image.crop.position}; background-size: ${speaker.image.crop.size ?? "cover"};`}
-                                role="img"
-                                aria-label={speaker.image.alt}
-                            ></div>
-                        ) : (
-                            <img class="speaker-image" src={speaker.image.src} alt={speaker.image.alt} />
-                        )}
-                        <div class="speaker-nametag">
-                            <h3>{speaker.name}</h3>
-                            {speaker.role && <p class="mt-1 font-sans text-xs text-white/75 md:text-sm">{speaker.role}</p>}
+        <div class="we-speakers__rail" data-speaker-rail>
+            <div class="we-speakers__track" data-speaker-track>
+                {[...speakers, ...speakers].map((speaker, index) => {
+                    const portrait = portraitFor(speaker.image.src);
+                    const alt = index < speakers.length ? speaker.image.alt : "";
+                    return (
+                    <article class="we-speaker-card" aria-hidden={index >= speakers.length ? "true" : undefined}>
+                        <div class="we-speaker-card__frame">
+                            {speaker.image.crop ? (
+                                <div class="we-speaker-card__img" style={`background-image:url("${speaker.image.src}");background-position:${speaker.image.crop.position};background-size:${speaker.image.crop.size ?? "cover"};`} role={index < speakers.length ? "img" : undefined} aria-label={index < speakers.length ? speaker.image.alt : undefined}></div>
+                            ) : portrait ? (
+                                <Image
+                                    class="we-speaker-card__img"
+                                    src={portrait}
+                                    alt={alt}
+                                    format="webp"
+                                    quality={82}
+                                    widths={[330, 440, 720]}
+                                    sizes="clamp(330px, 29vw, 440px)"
+                                    loading="lazy"
+                                />
+                            ) : (
+                                <img class="we-speaker-card__img" src={speaker.image.src} alt={alt} loading="lazy" />
+                            )}
+                        </div>
+                        <div class="we-speaker-card__meta">
+                            <span>{String((index % speakers.length) + 1).padStart(2, "0")}</span>
+                            <div>
+                                <h3>{speaker.name}</h3>
+                                {speaker.role && <p>{speaker.role}</p>}
+                            </div>
                         </div>
                     </article>
-                ))}
-
-                <div class="contents" aria-hidden="true">
-                    {speakers.map((speaker) => (
-                        <article class="speaker-card">
-                            {speaker.image.crop ? (
-                                <div
-                                    class="speaker-image aspect-[4/5] bg-no-repeat"
-                                    style={`background-image: url("${speaker.image.src}"); background-position: ${speaker.image.crop.position}; background-size: ${speaker.image.crop.size ?? "cover"};`}
-                                ></div>
-                            ) : (
-                                <img class="speaker-image" src={speaker.image.src} alt="" />
-                            )}
-                            <div class="speaker-nametag">
-                                <h3>{speaker.name}</h3>
-                                {speaker.role && <p class="mt-1 font-sans text-xs text-white/75 md:text-sm">{speaker.role}</p>}
-                            </div>
-                        </article>
-                    ))}
-                </div>
+                    );
+                })}
             </div>
         </div>
     </section>
 )}
 
 <script>
-    // Desktop pauses on hover; touch devices have no hover, so tap toggles the scroll.
     document.querySelectorAll<HTMLElement>("[data-speaker-track]").forEach((track) => {
-        track.addEventListener("pointerdown", (event) => {
-            if (event.pointerType !== "mouse") track.toggleAttribute("data-paused");
+        const section = track.closest("section");
+        const toggle = section?.querySelector<HTMLButtonElement>("[data-speaker-toggle]");
+        const rail = track.closest<HTMLElement>("[data-speaker-rail]");
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+        // With reduced motion the rail is a plain scroller (see global.css), so arrow keys must reach it
+        const syncRail = () => {
+            if (!rail) return;
+            if (reducedMotion.matches) {
+                rail.tabIndex = 0;
+                rail.setAttribute("role", "group");
+                rail.setAttribute("aria-label", "Speakers and guests, scrollable");
+            } else {
+                ["tabindex", "role", "aria-label"].forEach((name) => rail.removeAttribute(name));
+            }
+        };
+        reducedMotion.addEventListener("change", syncRail);
+        syncRail();
+
+        const sync = () => {
+            const paused = track.hasAttribute("data-paused");
+            if (toggle) {
+                toggle.setAttribute("aria-pressed", String(paused));
+                toggle.textContent = paused ? "Resume rail" : "Pause rail";
+            }
+        };
+        track.addEventListener("pointerdown", (e) => {
+            if (e.pointerType !== "mouse") { track.toggleAttribute("data-paused"); sync(); }
         });
+        toggle?.addEventListener("click", () => { track.toggleAttribute("data-paused"); sync(); });
     });
 </script>

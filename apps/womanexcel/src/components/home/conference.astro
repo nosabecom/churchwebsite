@@ -1,35 +1,127 @@
 ---
-// Hand-off to the Woman Excel Conference. The conference keeps its own navy /
-// pink identity, so this card deliberately uses those tokens rather than the
-// fellowship palette.
+import { Image } from "astro:assets";
+import logo from "../../../public/images/logo-full.png";
+import { latestConference } from "./latest-conference";
+import reel01 from "../../../public/images/conference/2026/day-one-08.jpg";
+import reel02 from "../../../public/images/conference/2026/day-two-01.jpg";
+import reel03 from "../../../public/images/conference/2026/day-one-05.jpg";
+import reel04 from "../../../public/images/conference/2026/day-two-10.jpg";
+import reel05 from "../../../public/images/conference/2026/day-one-02.jpg";
+import reel06 from "../../../public/images/conference/2026/day-two-09.jpg";
+
+const reelPhotos = [
+    { asset: reel01, src: "/images/conference/2026/day-one-08.jpg", alt: "Woman Excel 2026 stage panel", caption: "Rooted in the Word · Day One Panel" },
+    { asset: reel02, src: "/images/conference/2026/day-two-01.jpg", alt: "Worship leaders on stage at Woman Excel 2026", caption: "Worshipping Together · Day Two" },
+    { asset: reel03, src: "/images/conference/2026/day-one-05.jpg", alt: "Women gathered around tables at Woman Excel 2026", caption: "Room for One Another · Table Fellowship" },
+    { asset: reel04, src: "/images/conference/2026/day-two-10.jpg", alt: "Women praying at the altar during Woman Excel 2026", caption: "Altar Moments · Closing Service" },
+    { asset: reel05, src: "/images/conference/2026/day-one-02.jpg", alt: "Stage ministration on Day One", caption: "Lifting Every Voice · Day One" },
+    { asset: reel06, src: "/images/conference/2026/day-two-09.jpg", alt: "Congregation worshipping in white", caption: "United in Praise · Sunday Service" },
+];
 ---
 
-<section class="cew-section">
-    <div class="rounded-3xl bg-navy text-white overflow-hidden grid lg:grid-cols-2 items-center gap-8 lg:gap-0">
-        <div class="bg-white/95 flex items-center justify-center p-8 md:p-12 h-full">
-            <img class="w-full max-w-sm" src="/images/logo-full.png" alt="The Woman Excel International Conference" loading="lazy" />
-        </div>
+<section id="conference-recap" class="we-recap we-frame" aria-labelledby="home-conference-recap-heading" data-cinema-stage data-lightbox-group>
+    <div class="we-recap__glow" aria-hidden="true"></div>
+    <svg class="we-botanical we-botanical--recap-bloom" aria-hidden="true"><use href="#we-flower" /></svg>
+    <svg class="we-botanical we-botanical--recap-butter we-float-gentle" aria-hidden="true"><use href="#we-butterfly" /></svg>
+    <svg class="we-botanical we-botanical--recap-petals" aria-hidden="true"><use href="#we-petal-drift" /></svg>
+    <svg class="we-botanical we-botanical--recap-sprig" aria-hidden="true"><use href="#we-sprig" /></svg>
 
-        <div class="flex flex-col gap-4 p-8 md:p-12">
-            <div class="flex items-center gap-3 md:gap-4">
-                <span class="h-px w-10 md:w-16 bg-pink shrink-0"></span>
-                <p class="font-sans uppercase text-xs md:text-sm tracking-[0.25em] text-pink">Our Annual Gathering</p>
+    <div class="we-recap__grid">
+        <div class="we-recap__sticky" data-animate>
+            <Image
+                src={logo}
+                alt="The Woman Excel International Conference"
+                class="we-recap__logo"
+                loading="lazy"
+                decoding="async"
+                format="webp"
+                widths={[240, 440]}
+                sizes="170px"
+            />
+            <h2 id="home-conference-recap-heading" class="we-display-h2">Woman Excel 2026:<br /><em>The Word.</em></h2>
+            <p class="we-recap__summary">{latestConference.summary}</p>
+
+            <div class="we-seg" role="group" aria-label="Switch 2026 highlight" data-cinema-track>
+                <span class="we-seg-slider" aria-hidden="true"></span>
+                <button type="button" class="we-seg-btn is-active" aria-pressed="true" data-cinema-idx="0">The Word</button>
+                <button type="button" class="we-seg-btn" aria-pressed="false" data-cinema-idx="1">Worship</button>
+                <button type="button" class="we-seg-btn" aria-pressed="false" data-cinema-idx="2">Fellowship</button>
             </div>
 
-            <h2 class="text-3xl md:text-5xl text-balance">The Woman Excel Conference</h2>
+            <div class="we-recap__actions">
+                <a class="we-btn we-btn--plum" href={latestConference.href} data-magnetic>
+                    <span>Explore 2026 conference</span>
+                </a>
+                <a class="we-line-link" href="/conference">
+                    All conference years
+                </a>
+            </div>
+        </div>
 
-            <p class="text-lg md:text-xl text-white/80 text-pretty">
-                Once a year we open our doors wider. Women from every walk of life come together to worship,
-                to sit under powerful teaching, and to be reminded Whose they are. In 2026 we are anchoring
-                everything in the Word.
-            </p>
+        <div class="we-recap__visuals" data-animate data-delay="90">
+            <div class="we-cinema-stage" data-stage-3d>
+                <div class="we-cinema-stage__frame">
+                    {latestConference.photos.map((photo, index) => (
+                        <figure class:list={["we-cinema-layer", index === 0 && "is-on"]} data-cinema-layer>
+                            <Image
+                                src={photo.src}
+                                alt={photo.alt}
+                                loading="lazy"
+                                decoding="async"
+                                format="webp"
+                                quality={82}
+                                widths={[540, 960, 1400]}
+                                sizes="(max-width: 1000px) 92vw, 56vw"
+                            />
+                        </figure>
+                    ))}
+                    <div class="we-cinema-stage__bar">
+                        <span data-cinema-caption>01 · Rooted in the Word — Day One Panel Conversation</span>
+                        <span>May 9–10, 2026</span>
+                    </div>
+                </div>
+            </div>
 
-            <div class="pt-2">
-                <a
-                    class="inline-block font-sans text-sm md:text-base rounded-full bg-pink text-white px-7 py-3 transition-colors hover:bg-pink/80"
-                    href="/conference/2026"
-                >Explore the 2026 Conference</a>
+            <!-- Balance Living-inspired live interactive photo strip (click any frame to open theater lightbox) -->
+            <div class="we-reel-strip" aria-label="Woman Excel 2026 moments">
+                {reelPhotos.map((photo, index) => (
+                    <button
+                        type="button"
+                        class="we-reel-cell"
+                        data-gallery-open
+                        data-gallery-src={photo.src}
+                        data-gallery-caption={photo.caption}
+                        aria-label={`View larger: ${photo.alt}`}
+                    >
+                        <Image
+                            src={photo.asset}
+                            alt={photo.alt}
+                            loading="lazy"
+                            decoding="async"
+                            format="webp"
+                            quality={76}
+                            widths={[280, 480]}
+                            sizes="(max-width: 760px) 46vw, 18vw"
+                        />
+                        <span class="we-reel-cell__idx">{String(index + 1).padStart(2, "0")}</span>
+                    </button>
+                ))}
             </div>
         </div>
     </div>
+
+    <dialog class="we-lightbox" data-gallery-dialog aria-label="Woman Excel 2026 photo viewer">
+        <div class="we-lightbox__inner">
+            <button type="button" class="we-lightbox__close" data-gallery-close aria-label="Close photo viewer">×</button>
+            <img data-gallery-image alt="" />
+            <div class="we-lightbox__foot">
+                <p data-gallery-description aria-live="polite"></p>
+                <div class="we-lightbox__nav">
+                    <button type="button" data-gallery-previous aria-label="Previous photo">←</button>
+                    <span data-gallery-count></span>
+                    <button type="button" data-gallery-next aria-label="Next photo">→</button>
+                </div>
+            </div>
+        </div>
+    </dialog>
 </section>

@@ -1,54 +1,68 @@
 ---
-// Split Canvas hero: a charcoal panel carries the type while the photograph
-// keeps a clean half with nothing laid over it. Chosen over the treatments
-// that set type on top of an image, since the real photography is still to be
-// shot and this one does not depend on it cooperating with the text.
-import Logo from '../../assets/excellent-women-logo.jpg';
-import { Slideshow } from '@churchwebsite/ui';
-import { Image } from 'astro:assets';
+import HostLink from "../host-link.astro";
+import { Slideshow } from "@churchwebsite/ui";
 
-// Placeholder photography until the fellowship's own images are supplied.
-// Empty alt throughout: these are decorative, the headline carries the meaning.
 const slides = [
-    { src: "/images/placeholds/photo-10.jpg", alt: "" },
-    { src: "/images/placeholds/photo-4.jpg", alt: "" },
-    { src: "/images/placeholds/photo-7.jpg", alt: "" },
-    { src: "/images/placeholds/photo-1.jpg", alt: "" },
+    {
+        src: "/images/conference/2025/gallery-24.jpg",
+        alt: "The Woman Excel community smiling together in a conference group photo",
+        objectPosition: "center 40%",
+    },
+    {
+        src: "/images/conference/2025/gallery-21.jpg",
+        alt: "Women posing together in purple Woman Excel sweatshirts",
+        objectPosition: "center 36%",
+    },
+    {
+        src: "/images/conference/2026/day-one-08.jpg",
+        alt: "Five women sharing a panel discussion at the Woman Excel International Conference",
+        objectPosition: "center 38%",
+    },
 ];
 ---
 
-<section class="grid lg:grid-cols-2 min-h-[38rem] md:min-h-[44rem]">
-    <div class="bg-charcoal text-cream flex flex-col justify-center gap-6 px-6 md:px-12 lg:px-16 py-16 md:py-20 order-2 lg:order-1">
-        <Image src={Logo} alt="Cornerstone Excellent Women" width="200" height="200" class="w-20 md:w-24 h-auto rounded-full" />
+<Slideshow
+    slides={slides}
+    interval={3400}
+    pauseControl
+    label="Meet the Woman Excel community"
+    class="we-hero we-community-carousel"
+>
+    <div class="we-hero__scrim" aria-hidden="true"></div>
+    <canvas class="we-hero__motes" data-hero-motes aria-hidden="true"></canvas>
+    <svg class="we-botanical we-botanical--hero-bloom" aria-hidden="true"><use href="#we-flower" /></svg>
+    <svg class="we-botanical we-botanical--hero-butter we-float-gentle" aria-hidden="true"><use href="#we-butterfly" /></svg>
+    <svg class="we-botanical we-botanical--hero-stars we-float-twinkle" aria-hidden="true"><use href="#we-starlight" /></svg>
 
-        <div class="flex items-center gap-3 md:gap-4">
-            <span class="h-px w-10 md:w-16 bg-blush/60 shrink-0"></span>
-            <p class="font-sans uppercase text-xs md:text-sm tracking-[0.25em] text-blush">Proverbs 31:10</p>
+    <div class="we-hero__content">
+        <div class="we-hero__main">
+            <h1 id="home-hero-title" class="we-hero__title">
+                <span class="sr-only">Called to excel.</span>
+                <span class="we-hero__line" aria-hidden="true">Called to</span>
+                <span class="we-word-slot" aria-hidden="true" data-word-cycler>
+                    <em class="we-word-slot__item is-active">excel.</em>
+                    <em class="we-word-slot__item">flourish.</em>
+                    <em class="we-word-slot__item">lead.</em>
+                    <em class="we-word-slot__item">shine.</em>
+                </span>
+            </h1>
+
+            <p class="we-hero__lede">
+                Women at RCCG Cornerstone Assembly in Saskatoon growing in faith, leadership, and genuine sisterhood.
+            </p>
+
+            <div class="we-hero__actions">
+                <a class="we-btn we-btn--light" href="#about" data-magnetic>
+                    <span>Discover our community</span>
+                </a>
+                <a class="we-line-link we-line-link--light" href="/conference">
+                    Woman Excel International Conference
+                </a>
+            </div>
         </div>
 
-        <h1 class="text-4xl md:text-5xl lg:text-6xl leading-tight text-balance">
-            Inspire, empower, and support women to <em class="text-blush not-italic">excel</em> in God’s purpose.
-        </h1>
-
-        <p class="text-lg md:text-xl text-cream/80 text-pretty max-w-lg">
-            The women’s fellowship of RCCG Cornerstone Assembly — growing together in the Word,
-            in prayer, and in the calling God has placed on our lives.
-        </p>
-
-        <div class="flex flex-wrap gap-3 md:gap-4 pt-2">
-            <a class="cew-btn" href="/#mission">Our Mission</a>
-            <a
-                class="inline-block font-sans text-sm md:text-base rounded-full border border-cream/50 text-cream px-7 py-3 transition-colors hover:bg-cream hover:text-charcoal"
-                href="/conference"
-            >Woman Excel Conference</a>
+        <div class="we-hero__aside">
+            <HostLink />
         </div>
     </div>
-
-    <Slideshow
-        slides={slides}
-        interval={6000}
-        label="Cornerstone Excellent Women"
-        class="cew-slideshow min-h-80 lg:min-h-0 order-1 lg:order-2"
-    />
-
-</section>
+</Slideshow>

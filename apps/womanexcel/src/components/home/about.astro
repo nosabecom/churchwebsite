@@ -1,54 +1,153 @@
 ---
-// Copy is taken verbatim from the vision statement attached to RCC-7.
+import { Image } from "astro:assets";
+import worship from "../../../public/images/conference/2025/gallery-03.jpg";
+import gathering from "../../../public/images/conference/2026/day-one-03.jpg";
+import prayer from "../../../public/images/conference/2025/gallery-25.jpg";
+
+const manifestoWords =
+    "We exist to create a vibrant community of women who seek to deepen their relationship with God, embrace their God-given potential, and transform lives through acts of love, service, and discipleship.".split(" ");
 ---
 
-<section id="about" class="cew-section scroll-mt-8 grid lg:grid-cols-2 items-center gap-10 lg:gap-16">
-    <div class="relative">
-        <img
-            src="/images/placeholds/photo-4.jpg"
-            alt=""
-            loading="lazy"
-            class="w-full h-80 md:h-[30rem] object-cover rounded-3xl"
-        />
-        <div class="hidden md:block absolute -bottom-6 -right-6 max-w-xs rounded-2xl bg-orchid text-white p-6">
-            <p class="font-sans text-xs tracking-[0.25em] uppercase text-white/70 mb-2">Our Goal</p>
-            <p class="text-lg leading-snug">
-                To equip and encourage our women to fulfill their creation design and embrace the
-                redemptive calling with excellence.
-            </p>
-        </div>
-    </div>
+<section id="about" class="we-about we-anchor" aria-labelledby="about-heading">
+    <div class="we-shell we-about__shell">
+        <svg class="we-botanical we-botanical--about-sprig" aria-hidden="true"><use href="#we-sprig" /></svg>
+        <svg class="we-botanical we-botanical--about-petals" aria-hidden="true"><use href="#we-petal-drift" /></svg>
+        <svg class="we-botanical we-botanical--about-butter" aria-hidden="true"><use href="#we-butterfly-mini" /></svg>
+        <svg class="we-botanical we-botanical--about-lily" aria-hidden="true"><use href="#we-lily" /></svg>
 
-    <div class="flex flex-col gap-5">
-        <div class="flex items-center gap-3 md:gap-4">
-            <span class="cew-rule"></span>
-            <p class="cew-eyebrow">Who We Are</p>
+        <div class="we-manifesto" data-scroll-words>
+            <h2 id="about-heading" class="we-manifesto__text">
+                {manifestoWords.map((word) => (
+                    <span class="we-scrub-word">{word} </span>
+                ))}
+            </h2>
         </div>
 
-        <h2 class="cew-heading text-balance">A vibrant community of women</h2>
+        <div class="we-bento" aria-label="Life inside Cornerstone Excellent Women">
+            <!-- Tile 1: Interactive Sisterhood Moment Scrubber -->
+            <article class="we-tile we-tile--moment" data-moment-tile data-animate data-tilt>
+                <div class="we-tile__photos">
+                    <Image
+                        src={worship}
+                        alt="Women worshipping together at a Woman Excel gathering"
+                        class="we-moment-img is-active"
+                        data-moment-img
+                        format="webp"
+                        quality={80}
+                        widths={[480, 900, 1280]}
+                        sizes="(max-width: 960px) 94vw, 58vw"
+                        loading="lazy"
+                    />
+                    <Image
+                        src={gathering}
+                        alt="Women gathered around tables studying the Word at Woman Excel"
+                        class="we-moment-img"
+                        data-moment-img
+                        format="webp"
+                        quality={80}
+                        widths={[480, 900, 1280]}
+                        sizes="(max-width: 960px) 94vw, 58vw"
+                        loading="lazy"
+                    />
+                    <Image
+                        src={prayer}
+                        alt="Women praying together in sisterhood at a Woman Excel gathering"
+                        class="we-moment-img"
+                        data-moment-img
+                        format="webp"
+                        quality={80}
+                        widths={[480, 900, 1280]}
+                        sizes="(max-width: 960px) 94vw, 58vw"
+                        loading="lazy"
+                    />
+                </div>
+                <div class="we-tile__scrim" aria-hidden="true"></div>
 
-        <p class="cew-prose text-pretty">
-            We exist to create a vibrant community of women who seek to deepen their relationship with God,
-            embrace their God-given potential, and transform lives through acts of love, service, and discipleship.
-        </p>
+                <div class="we-seg we-seg--glass" role="group" aria-label="Explore fellowship moments" data-moment-track>
+                    <span class="we-seg-slider" aria-hidden="true"></span>
+                    <button type="button" class="we-seg-btn is-active" aria-pressed="true" data-moment-key="worship">Worship</button>
+                    <button type="button" class="we-seg-btn" aria-pressed="false" data-moment-key="word">The Word</button>
+                    <button type="button" class="we-seg-btn" aria-pressed="false" data-moment-key="fellowship">Fellowship</button>
+                </div>
 
-        <p class="cew-prose text-pretty">
-            Whether you are new to the church or have been here for years, married or single, a mother or
-            not yet — there is a place for you here. We gather to study the Word, to pray for one another,
-            and to walk through every season together.
-        </p>
+                <div class="we-tile__body">
+                    <h3 data-moment-h3>Lifting our voices <em>together.</em></h3>
+                    <p data-moment-p>
+                        Unrushed worship, prayer at the altar, and space to meet God together.
+                    </p>
+                </div>
+            </article>
 
-        <!-- The goal card is positioned over the image on md+; repeated inline on small screens. -->
-        <div class="md:hidden rounded-2xl bg-orchid text-white p-6">
-            <p class="font-sans text-xs tracking-[0.25em] uppercase text-white/70 mb-2">Our Goal</p>
-            <p class="text-lg leading-snug">
-                To equip and encourage our women to fulfill their creation design and embrace the
-                redemptive calling with excellence.
-            </p>
-        </div>
+            <!-- Tile 2: Interactive Tap-to-Pray Rose-Orchid Ripple Canvas -->
+            <article class="we-tile we-tile--prayer" data-prayer-tile data-animate data-delay="90" data-tilt>
+                <Image
+                    src={prayer}
+                    alt="Women lifting their hands and praying together"
+                    class="we-tile__bg"
+                    format="webp"
+                    quality={78}
+                    widths={[420, 800]}
+                    sizes="(max-width: 960px) 94vw, 38vw"
+                    loading="lazy"
+                />
+                <div class="we-tile__scrim we-tile__scrim--velvet" aria-hidden="true"></div>
+                <canvas class="we-prayer-canvas" data-prayer-canvas aria-hidden="true"></canvas>
 
-        <div class="pt-2">
-            <a class="cew-btn-outline" href="/contact">Connect With Us</a>
+                <div class="we-prayer-head">
+                    <span class="we-pray-badge" data-pray-count hidden></span>
+                </div>
+
+                <div class="we-tile__body">
+                    <h3>Pray with <em>us.</em></h3>
+                    <p>Tap anywhere to join in prayer, or share a request confidentially with our ministry team.</p>
+                    <div class="we-tile__actions">
+                        <button type="button" class="we-pill-btn we-pill-btn--gold" data-tap-pray>
+                            Join in prayer
+                        </button>
+                        <a class="we-pill-btn we-pill-btn--ghost" href="/contact">
+                            Send a request
+                        </a>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Tile 3: Our Goal Editorial Glass Card -->
+            <article class="we-tile we-tile--goal" data-animate data-delay="120" data-spotlight>
+                <svg class="we-botanical we-botanical--goal-bloom" aria-hidden="true"><use href="#we-flower" /></svg>
+                <svg class="we-botanical we-botanical--goal-butter" aria-hidden="true"><use href="#we-butterfly" /></svg>
+                <h3>Our <em>goal.</em></h3>
+                <p>
+                    To equip and encourage our women to fulfil their creation design and embrace the redemptive calling with excellence.
+                </p>
+                <a class="we-line-link" href="/contact">
+                    Connect with us
+                </a>
+            </article>
+
+            <!-- Tile 4: Saskatoon Home & Live Map -->
+            <article class="we-tile we-tile--map" data-animate data-delay="160" data-spotlight>
+                <svg class="we-botanical we-botanical--map-arc" aria-hidden="true"><use href="#we-wreath-arc" /></svg>
+                <div class="we-map-copy">
+                    <h3>70-3904 Millar Avenue</h3>
+                    <p>RCCG Cornerstone Assembly · North Saskatoon, Saskatchewan.</p>
+                    <a
+                        class="we-line-link"
+                        href="https://www.google.com/maps/search/?api=1&query=70-3904+Millar+Avenue+Saskatoon+SK"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        Open in Google Maps
+                    </a>
+                </div>
+                <div class="we-map-frame">
+                    <iframe
+                        title="Map showing RCCG Cornerstone Assembly at 70-3904 Millar Avenue, Saskatoon, SK"
+                        src="https://maps.google.com/maps?q=70-3904+Millar+Avenue,+Saskatoon,+SK&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                    ></iframe>
+                </div>
+            </article>
         </div>
     </div>
 </section>
