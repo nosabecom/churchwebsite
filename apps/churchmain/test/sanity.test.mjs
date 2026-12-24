@@ -177,24 +177,19 @@ test("server client uses published uncached reads and enforces production config
     () => getChurchMainSanityClient({ ...env, VERCEL_ENV: "production" }),
     /must be production/,
   );
-  assert.throws(
-    () =>
-      getChurchMainSanityClient({
-        ...env,
-        PUBLIC_SANITY_DATASET: "production",
-      }),
-    /SANITY_API_READ_TOKEN is required/,
-  );
-  assert.throws(
-    () =>
-      getChurchMainSanityClient({
-        ...env,
-        PUBLIC_SANITY_DATASET: "production",
-        VERCEL_ENV: "production",
-        SANITY_API_READ_TOKEN: "   ",
-      }),
-    /SANITY_API_READ_TOKEN is required/,
-  );
+  const anonymous = getChurchMainSanityClient({
+    ...env,
+    PUBLIC_SANITY_DATASET: "production",
+    VERCEL_ENV: "production",
+  }).config();
+  assert.equal(anonymous.dataset, "production");
+  assert.equal(anonymous.token, undefined);
+  const blankToken = getChurchMainSanityClient({
+    ...env,
+    PUBLIC_SANITY_DATASET: "production",
+    SANITY_API_READ_TOKEN: "   ",
+  }).config();
+  assert.equal(blankToken.token, undefined);
   const production = getChurchMainSanityClient({
     ...env,
     PUBLIC_SANITY_DATASET: "production",

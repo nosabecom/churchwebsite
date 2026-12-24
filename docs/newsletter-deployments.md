@@ -46,8 +46,8 @@ Repeat with `SANITY_DATASET=production` and the production stack only after revi
 `SANITY_BLUEPRINT_STACK_ID` whenever more than one local operator shares the repository.
 
 Do not paste deploy-hook URLs into Git, Linear, logs, `PUBLIC_` variables, or the Sanity Studio
-configuration. Vercel builds of the private production dataset separately require the server-only
-Viewer token documented in `sanity-foundation.md`; that token is not used by this function.
+configuration. Vercel builds read the public production dataset without a token. The optional Viewer
+token documented in `sanity-foundation.md` is not used by this function.
 
 ## Event behavior
 

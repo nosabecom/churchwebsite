@@ -71,7 +71,6 @@ export function enforceSanityProductionConfig({
   deployment,
   projectId,
   dataset,
-  token,
   label,
 }) {
   const production = deployment === "production" || dataset === "production";
@@ -90,11 +89,6 @@ export function enforceSanityProductionConfig({
   if (deployment === "production" && dataset !== "production") {
     throw new Error(
       `PUBLIC_SANITY_DATASET must be production when deploying ${label} to Vercel production.`,
-    );
-  }
-  if (!token) {
-    throw new Error(
-      `SANITY_API_READ_TOKEN is required to build ${label} from the private production dataset.`,
     );
   }
 

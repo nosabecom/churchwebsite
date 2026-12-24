@@ -10,9 +10,9 @@ The Sanity connection is supplied at build time:
 
 - Church Main: `PUBLIC_SANITY_PROJECT_ID` and `PUBLIC_SANITY_DATASET`
 - Woman Excel: `PUBLIC_SANITY_PROJECT_ID` and `PUBLIC_SANITY_DATASET`
-- Private production read access: server-only `SANITY_API_READ_TOKEN`
+- Optional read access, if a dataset is ever made private: server-only `SANITY_API_READ_TOKEN`
 - Studio: `SANITY_STUDIO_PROJECT_ID` and `SANITY_STUDIO_DATASET`
-- API mode: anonymous reads in public development; authenticated read-only builds in private production
+- API mode: anonymous reads of published content in both public datasets
 
 ## Environment variables
 
@@ -29,21 +29,22 @@ Copy-Item .env.example .env.development
 The shared file is development-only. Production and preview deployments continue to receive their
 own environment variables from Vercel or CI; do not commit `.env.production`.
 
-The private production dataset requires `SANITY_API_READ_TOKEN`. Create a Viewer/read-only token in
-Sanity Manage and store it only in the server-side environment for each Vercel project. Keep it out
-of browser code, logs, generated static assets, and every `PUBLIC_` or `SANITY_STUDIO_` variable.
+Both datasets are public, so builds do not need `SANITY_API_READ_TOKEN`. If one is set, the build
+uses it. If a dataset is ever made private, create a Viewer/read-only token in Sanity Manage and
+store it only in the server-side environment for each Vercel project. Keep it out of browser code,
+logs, generated static assets, and every `PUBLIC_` or `SANITY_STUDIO_` variable.
 
 ## Dataset strategy
 
 | Dataset          | Purpose                                                          |
 | ---------------- | ---------------------------------------------------------------- |
-| `production`     | Private approved content used by authenticated production builds |
+| `production`     | Public approved content used by production builds                |
 | `development`    | Shared integration testing for Studio and Astro                  |
 | `review-<issue>` | Optional short-lived rehearsal for risky content-model changes   |
 
-The shared `development` dataset is public so local static frontends can use anonymous reads and a
+Both datasets are public. The shared `development` dataset is public so local static frontends can use anonymous reads and a
 server-side mutation listener can reload connected Astro browsers after published newsletter changes.
-Do not put private, member, subscriber, or unapproved sensitive data in it. Prefer a
+Do not put private, member, subscriber, or unapproved sensitive data in either one. Prefer a
 temporary `review-<issue>` dataset when a migration needs destructive rehearsal or isolation from
 other development work, and remove that dataset only after its review evidence is captured.
 
@@ -102,8 +103,8 @@ origin.
 
 GitHub Actions reads `SANITY_PROJECT_ID` from a repository variable and builds against the public
 `development` dataset so pull requests never require a production secret. Church Main and Woman Excel
-production environments must define both `PUBLIC_SANITY_` connection variables and provide a
-server-only `SANITY_API_READ_TOKEN`. Every build fails if its Sanity connection is missing or rejected.
+production environments must define both `PUBLIC_SANITY_` connection variables. A server-only
+`SANITY_API_READ_TOKEN` is optional. Every build fails if its Sanity connection is missing or rejected.
 
 ## Development, TypeGen, and builds
 
@@ -150,14 +151,14 @@ badge.
 ## Newsletter publishing
 
 Use the public `development` dataset for local integration testing and keep production deployments
-pointed at the private `production` dataset. Running `pnpm dev:churchmain` or
+pointed at the `production` dataset. Running `pnpm dev:churchmain` or
 `pnpm dev:womanexcel` against `development` starts a site-scoped Sanity listener. A published mutation
 sends Vite a debounced full reload, and development requests bypass the build-wide promise cache so
 the refreshed page fetches current content.
 
 Sanity results are authoritative, including an empty result. Missing configuration and failed requests
 stop development, preview, and production builds rather than publishing stale content. Production uses
-the same queries with a Viewer token supplied only during the static Vercel build.
+the same queries against the public `production` dataset, with no token needed.
 
 Publishing, unpublishing, or republishing a newsletter triggers only its owning site's deployment
 through the repository-managed Sanity Function described in
