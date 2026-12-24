@@ -2,13 +2,14 @@
 // smuggle a second address or header into the Reply-To field.
 const EMAIL_PATTERN =
   /^[^\s@<>(),;:"\\[\]\u0000-\u001F\u007F]+@[^\s@<>(),;:"\\[\]\u0000-\u001F\u007F]+\.[^\s@<>(),;:"\\[\]\u0000-\u001F\u007F]{2,}$/;
-const DEFAULT_TO_EMAIL = "connect@rccgcornerstoneassembly.com";
+const DEFAULT_TO_EMAIL = "connect@rccgcornerstonesk.ca";
 // Static on purpose: the outbound host must never come from input or configuration (SSRF).
-const RESEND_API_URL = "https://api.resend.com/emails";
+const NIGHTMAIL_API_URL = "https://nightmail.dev/v1/emails/send";
+const DEFAULT_FROM_EMAIL = "Cornerstone Excellent Women <alerts@rccgcornerstonesk.ca>";
 
 export const EMAIL_MAX_LENGTH = 254;
 export const NOT_CONFIGURED_MESSAGE =
-  "Online form delivery isn’t active right now. Please email connect@rccgcornerstoneassembly.com directly.";
+  "Online form delivery isn’t active right now. Please email connect@rccgcornerstonesk.ca directly.";
 
 const RATE_LIMIT_MAX = 30;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
@@ -164,7 +165,7 @@ export function guardRequest(request, formName) {
         ok: false,
         code: "RATE_LIMITED",
         error:
-          "Too many submissions in a short time. Please wait a few minutes or email connect@rccgcornerstoneassembly.com directly.",
+          "Too many submissions in a short time. Please wait a few minutes or email connect@rccgcornerstonesk.ca directly.",
       },
       429,
       { "Retry-After": String(retryAfter) },
@@ -205,35 +206,32 @@ export async function parseBody(request) {
 }
 
 export async function deliverSubmission({ subject, replyTo, text, html }) {
-  const resendKey = process.env.RESEND_API_KEY?.trim();
-  const fromEmail =
-    process.env.WOMAN_EXCEL_FROM_EMAIL?.trim() ||
-    process.env.NEWSLETTER_FROM_EMAIL?.trim() ||
-    "Cornerstone Excellent Women <onboarding@resend.dev>";
-  const toEmail =
-    process.env.WOMAN_EXCEL_TO_EMAIL?.trim() || DEFAULT_TO_EMAIL;
+  const apiKey = process.env.NIGHTMAIL_API_KEY?.trim();
+  // The From domain must be verified in Nightmail
+  const fromEmail = process.env.WOMAN_EXCEL_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
+  const toEmail = process.env.WOMAN_EXCEL_TO_EMAIL?.trim() || DEFAULT_TO_EMAIL;
 
-  if (!resendKey) {
-    console.error("[womanexcel-forms] RESEND_API_KEY is not set; submission was not delivered.");
+  if (!apiKey) {
+    console.error("[womanexcel-forms] NIGHTMAIL_API_KEY is not set; submission was not delivered.");
     return { ok: false, code: "NOT_CONFIGURED" };
   }
-  if (/[\u0000-\u001F\u007F-\u009F]/.test(resendKey)) {
+  if (/[\u0000-\u001F\u007F-\u009F]/.test(apiKey)) {
     console.error("[womanexcel-forms] Invalid API key format");
     return { ok: false, code: "DELIVERY_FAILED" };
   }
 
   try {
-    const res = await fetch(RESEND_API_URL, {
+    const res = await fetch(NIGHTMAIL_API_URL, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${resendKey}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
         "User-Agent": "churchwebsite-womanexcel-forms/1.0",
       },
       body: JSON.stringify({
         from: fromEmail,
-        to: [toEmail],
-        reply_to: replyTo || undefined,
+        to: toEmail,
+        replyTo: replyTo ? [replyTo] : undefined,
         subject: stripControlChars(subject),
         text,
         html,
@@ -244,7 +242,7 @@ export async function deliverSubmission({ subject, replyTo, text, html }) {
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
       console.error(
-        `[womanexcel-forms] Resend rejected the email (${res.status}):`,
+        `[womanexcel-forms] Nightmail rejected the email (${res.status}):`,
         detail.slice(0, 500),
       );
       return { ok: false, code: "DELIVERY_FAILED" };
@@ -254,7 +252,7 @@ export async function deliverSubmission({ subject, replyTo, text, html }) {
   } catch (error) {
     // Classification only: fetch's error messages can echo the Authorization header.
     console.error(
-      "[womanexcel-forms] Resend request failed:",
+      "[womanexcel-forms] Nightmail request failed:",
       error?.name || error?.code || "UnknownError",
     );
     return { ok: false, code: "DELIVERY_FAILED" };

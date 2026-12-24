@@ -35,9 +35,9 @@
             </p>
 
             <div class="we-contact-cards">
-                <a class="we-contact-card" href="mailto:connect@rccgcornerstoneassembly.com" data-spotlight>
+                <a class="we-contact-card" href="mailto:connect@rccgcornerstonesk.ca" data-spotlight>
                     <span>Email us directly</span>
-                    <strong>connect@rccgcornerstoneassembly.com</strong>
+                    <strong>connect@rccgcornerstonesk.ca</strong>
                 </a>
                 <div class="we-contact-card" data-spotlight>
                     <span>Fellowship home</span>
@@ -71,7 +71,7 @@
             </div>
 
             <div class="we-field">
-                <label for="phone">Phone <span>Optional</span></label>
+                <label for="phone">Phone <span data-phone-optional>Optional</span></label>
                 <input id="phone" name="phone" maxlength="40" type="tel" autocomplete="tel" placeholder="(306) 555-0123" />
             </div>
 
@@ -121,6 +121,19 @@
         );
         if (aboutChoice) aboutChoice.checked = true;
 
+        // Prayer Meeting is a WhatsApp call, so people can only be added with a phone number.
+        // api/contact.js checks this too.
+        const phone = form.querySelector<HTMLInputElement>("input[name='phone']");
+        const phoneOptional = form.querySelector<HTMLElement>("[data-phone-optional]");
+        const syncPhone = () => {
+            const needed = new FormData(form).get("category") === "Prayer Meeting";
+            if (phone) phone.required = needed;
+            if (phoneOptional) phoneOptional.hidden = needed;
+        };
+        form.addEventListener("change", syncPhone);
+        form.addEventListener("reset", () => setTimeout(syncPhone));
+        syncPhone();
+
         const setStatus = (text: string, isError: boolean, mailtoHref?: string) => {
             if (!status) return;
             status.textContent = "";
@@ -164,7 +177,7 @@
                     .filter((line) => line !== null)
                     .join("\n"),
             );
-            const fallbackHref = `mailto:connect@rccgcornerstoneassembly.com?subject=${mailtoSubject}&body=${mailtoBody}`;
+            const fallbackHref = `mailto:connect@rccgcornerstonesk.ca?subject=${mailtoSubject}&body=${mailtoBody}`;
 
             if (submitBtn) submitBtn.disabled = true;
             if (submitLabel) submitLabel.textContent = "Sending…";
@@ -186,7 +199,7 @@
                 } else {
                     setStatus(
                         data?.error ||
-                            "Online form delivery isn’t active right now. Please email connect@rccgcornerstoneassembly.com directly.",
+                            "Online form delivery isn’t active right now. Please email connect@rccgcornerstonesk.ca directly.",
                         true,
                         fallbackHref,
                     );

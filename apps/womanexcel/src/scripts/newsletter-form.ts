@@ -1,7 +1,7 @@
 // Shared handler for every `[data-updates-form]` signup (homepage finale, conference 2026).
 // Safe to call from several components on one page: each form is only bound once.
 const NOT_ACTIVE_MESSAGE =
-    "Online form delivery isn’t active right now. Please email connect@rccgcornerstoneassembly.com directly.";
+    "Online form delivery isn’t active right now. Please email connect@rccgcornerstonesk.ca directly.";
 const SUCCESS_MESSAGE =
     "Thanks! We’ve sent your email to our ministry team to add you to the update list.";
 
@@ -25,7 +25,7 @@ export const initNewsletterForms = () => {
                 const link = document.createElement("a");
                 const subject = encodeURIComponent("Add me to the Woman Excel 2027 update list");
                 const body = encodeURIComponent(`Please add ${emailFallback} to the Cornerstone Excellent Women & Woman Excel 2027 update list.`);
-                link.href = `mailto:connect@rccgcornerstoneassembly.com?subject=${subject}&body=${body}`;
+                link.href = `mailto:connect@rccgcornerstonesk.ca?subject=${subject}&body=${body}`;
                 link.textContent = "Email us directly";
                 link.className = "we-status-link";
                 status.append(" ", link);

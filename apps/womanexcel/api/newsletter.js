@@ -77,7 +77,7 @@ export default {
           ok: false,
           code: "DELIVERY_FAILED",
           error:
-            "We couldn’t send your signup right now. Please try again or email connect@rccgcornerstoneassembly.com.",
+            "We couldn’t send your signup right now. Please try again or email connect@rccgcornerstonesk.ca.",
         },
         502,
       );

@@ -70,6 +70,13 @@ export default {
     if (!isValidEmail(email)) {
       return json({ ok: false, error: "Please enter a valid email address." }, 400);
     }
+    // Prayer Meeting is a WhatsApp call, so people can only be added with a phone number
+    if (category === "Prayer Meeting" && phone.replace(/\D/g, "").length < 7) {
+      return json(
+        { ok: false, error: "Please enter your phone number so we can add you to the WhatsApp call." },
+        400,
+      );
+    }
     if (!message) {
       return json({ ok: false, error: "Please enter your message." }, 400);
     }
@@ -113,7 +120,7 @@ export default {
           ok: false,
           code: "DELIVERY_FAILED",
           error:
-            "We couldn’t send your message right now. Please try again or email connect@rccgcornerstoneassembly.com directly.",
+            "We couldn’t send your message right now. Please try again or email connect@rccgcornerstonesk.ca directly.",
         },
         502,
       );
