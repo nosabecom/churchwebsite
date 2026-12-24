@@ -19,8 +19,8 @@ const gatherings = [
     {
         cadence: "Mondays · 6:00 PM",
         title: "Prayer Meeting",
-        description: "Every Monday evening, we stand together in intercession for families, careers, and our city.",
-        meta: "Open to every woman",
+        description: "Every Monday evening, we meet online to stand together in intercession for families, careers, and our city.",
+        meta: "Online · Open to every woman",
         href: "/contact?about=prayer-meeting#contact-form",
         cta: "Join or send a request",
         image: prayerPhoto,
@@ -158,7 +158,7 @@ const conferenceX = yearX(daysBefore(4, 9)); // midnight between May 8 and May 9
                     <button type="button" class="we-year-row" data-year-sync="1" data-year-kind="prayer" aria-pressed="false">
                         <div class="we-year-row__meta">
                             <strong>Prayer Meeting</strong>
-                            <span>Mondays · 6:00 PM</span>
+                            <span>Mondays · 6:00 PM · Online</span>
                         </div>
                         <svg class="we-year-track" data-year-track="prayer" viewBox="0 0 1000 34" preserveAspectRatio="none" aria-hidden="true">
                             <line x1="8" y1="17" x2="992" y2="17" class="we-year-thread" />
@@ -395,7 +395,7 @@ const conferenceX = yearX(daysBefore(4, 9)); // midnight between May 8 and May 9
 
             if (readoutEl) {
                 if (kind === "prayer") {
-                    readoutEl.textContent = `Monday, ${mondayLabel} at 6:00 PM · Weekly Prayer Meeting — intercession for families & our city.`;
+                    readoutEl.textContent = `Monday, ${mondayLabel} at 6:00 PM · Online Prayer Meeting — intercession for families & our city.`;
                 } else if (kind === "fellowship") {
                     readoutEl.textContent = `${quarterLabel} · Quarterly Sisters Circle — each group makes its own plans.`;
                 } else {
