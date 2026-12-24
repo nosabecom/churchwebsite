@@ -26,7 +26,6 @@ export function getChurchMainSanityClient(
     deployment: env.VERCEL_ENV,
     projectId,
     dataset,
-    token,
     label: "Church Main",
   });
 

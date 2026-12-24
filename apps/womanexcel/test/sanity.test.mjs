@@ -313,14 +313,19 @@ test("server client uses published uncached reads and enforces production config
     () => getWomanExcelSanityClient({ ...env, VERCEL_ENV: "production" }),
     /must be production/,
   );
-  assert.throws(
-    () =>
-      getWomanExcelSanityClient({
-        ...env,
-        PUBLIC_SANITY_DATASET: "production",
-      }),
-    /SANITY_API_READ_TOKEN is required/,
-  );
+  const anonymous = getWomanExcelSanityClient({
+    ...env,
+    PUBLIC_SANITY_DATASET: "production",
+    VERCEL_ENV: "production",
+  }).config();
+  assert.equal(anonymous.dataset, "production");
+  assert.equal(anonymous.token, undefined);
+  const blankToken = getWomanExcelSanityClient({
+    ...env,
+    PUBLIC_SANITY_DATASET: "production",
+    SANITY_API_READ_TOKEN: "   ",
+  }).config();
+  assert.equal(blankToken.token, undefined);
   const production = getWomanExcelSanityClient({
     ...env,
     PUBLIC_SANITY_DATASET: "production",

@@ -12,7 +12,6 @@ export function enforceSanityProductionConfig(options: {
   deployment?: string;
   projectId?: string;
   dataset?: string;
-  token?: string;
   label: string;
 }): boolean;
 
