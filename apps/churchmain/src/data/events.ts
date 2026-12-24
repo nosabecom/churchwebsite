@@ -481,7 +481,7 @@ const specialPrograms2027: ChurchEvent[] = [
         timeLabel: "Sep 24–26 · Schedule TBA",
         title: "MOVC'27",
         location: "Main Auditorium",
-        description: "Men of Valor Conference 2027 — three days of spiritual renewal, worship, and purpose.",
+        description: "Men of Valour Conference 2027 — three days of spiritual renewal, worship, and purpose.",
         category: "Program",
         featured: true,
     },

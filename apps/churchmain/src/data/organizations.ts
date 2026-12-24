@@ -52,7 +52,7 @@ export const ministries: Organization[] = [
         icon: "men",
         summary: "Brotherhood, prayer, and practical discipleship equipping men to lead with faith and integrity.",
         description: [
-            "Men of Purpose gathers men across Cornerstone Assembly to grow in Scripture, pray for one another, and build honest brotherhood in Saskatoon.",
+            "Men of Valour gathers men across Cornerstone Assembly to grow in Scripture, pray for one another, and build honest brotherhood in Saskatoon.",
             "Whether you are new to church or looking to walk deeper in your calling at home, work, and community, there is a seat for you here.",
         ],
     },
@@ -78,7 +78,7 @@ export const ministries: Organization[] = [
         icon: "children",
         summary: "A joyful, Bible-centered space where kids discover God’s love every Sunday.",
         description: [
-            "Cornerstone Kids partners with families to help children learn Scripture, build friendships, and experience church as a place they love coming to.",
+            "Cornerstone Kingdom Kids partners with families to help children learn Scripture, build friendships, and experience church as a place they love coming to.",
             "Our caring teachers create age-appropriate lessons and activities during Sunday worship.",
         ],
     },
@@ -90,7 +90,7 @@ export const ministries: Organization[] = [
         icon: "youth",
         summary: "Honest conversations, real friendships, and bold faith for teenagers and young adults in Saskatoon.",
         description: [
-            "Our Youth & Teenagers ministry gives the next generation space to ask real questions, grow in Christ, and use their gifts with purpose.",
+            "David Generation — our Youth & Teenagers ministry — gives teenagers and young adults space to ask real questions, grow in Christ, and use their gifts with purpose.",
             "Join us as we build lasting friendships and walk out faith together every week.",
         ],
     },

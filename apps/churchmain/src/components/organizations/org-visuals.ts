@@ -78,7 +78,7 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
             },
         ],
         tone: "sapphire",
-        eyebrow: "Men of Purpose",
+        eyebrow: "Men of Valour",
         ctaLabel: "Explore Men’s Ministry",
     },
     women: {
@@ -124,7 +124,7 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
             },
         ],
         tone: "burgundy",
-        eyebrow: "Cornerstone Kids",
+        eyebrow: "Cornerstone Kingdom Kids",
         ctaLabel: "Explore Children’s Ministry",
     },
     "youths-teenagers": {
@@ -132,7 +132,7 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
         alt: "Young musicians playing bass guitar and keyboards during worship at Cornerstone Assembly",
         position: "68% 18%",
         tone: "umber",
-        eyebrow: "Next Generation",
+        eyebrow: "David Generation",
         ctaLabel: "Explore Youth & Teens",
     },
 
