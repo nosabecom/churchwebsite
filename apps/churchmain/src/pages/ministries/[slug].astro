@@ -1,6 +1,7 @@
 ---
 import Layout from "../../layouts/layout.astro";
 import DetailPage from "../../components/organizations/detail-page.astro";
+import { getOrgVisual } from "../../components/organizations/org-visuals";
 import { ministries, type Organization } from "../../data/organizations";
 
 export function getStaticPaths() {
@@ -15,10 +16,11 @@ interface Props {
 }
 
 const { organization } = Astro.props;
+const { eyebrow } = getOrgVisual(organization.slug, organization.name);
 ---
 
 <Layout
-    title={`${organization.name} | Ministries | RCCG Cornerstone Assembly`}
+    title={`${eyebrow} | ${organization.name} | RCCG Cornerstone Assembly`}
     description={organization.summary}
 >
     <DetailPage organization={organization} />

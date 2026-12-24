@@ -67,7 +67,7 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
             {
                 image: MinistryMen,
                 alt: "Men's Ministry brothers gathered together at RCCG Cornerstone Assembly in Saskatoon",
-                caption: "Brotherhood and fellowship — Cornerstone Men's Ministry",
+                caption: "Brotherhood and fellowship — Men of Valour",
                 position: "50% 34%",
             },
             {
@@ -79,7 +79,7 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
         ],
         tone: "sapphire",
         eyebrow: "Men of Valour",
-        ctaLabel: "Explore Men’s Ministry",
+        ctaLabel: "Explore Men of Valour",
     },
     women: {
         image: MinistryWomen,
@@ -87,7 +87,7 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
         position: "45% 45%",
         tone: "pine",
         eyebrow: "Cornerstone Excellent Women",
-        ctaLabel: "Explore Women’s Ministry",
+        ctaLabel: "Explore Excellent Women",
     },
     children: {
         image: MinistryChildren,
@@ -100,7 +100,7 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
             {
                 image: ChildrenTeachers,
                 alt: "Children’s Ministry teachers of RCCG Cornerstone Assembly standing together on the church stage wearing green fascinators",
-                caption: "Our Children’s Ministry teachers",
+                caption: "Our Cornerstone Kingdom Kids teachers",
                 position: "50% 0%",
                 wide: true,
             },
@@ -125,7 +125,7 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
         ],
         tone: "burgundy",
         eyebrow: "Cornerstone Kingdom Kids",
-        ctaLabel: "Explore Children’s Ministry",
+        ctaLabel: "Explore Kingdom Kids",
     },
     "youths-teenagers": {
         image: MinistryYouth,
@@ -133,7 +133,7 @@ const ORG_VISUAL_MAP: Record<string, OrgVisual> = {
         position: "68% 18%",
         tone: "umber",
         eyebrow: "David Generation",
-        ctaLabel: "Explore Youth & Teens",
+        ctaLabel: "Explore David Generation",
     },
 
     // Service Units

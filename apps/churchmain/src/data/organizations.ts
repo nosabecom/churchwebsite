@@ -59,13 +59,14 @@ export const ministries: Organization[] = [
     {
         ...sharedDetails,
         slug: "women",
+        meeting: "Sisters Circle every quarter and Prayer Meeting every week. Dates to be confirmed.",
         name: "Women's Ministry",
         kind: "ministry",
         icon: "women",
         summary: "Sisterhood, fervent prayer, and our annual Woman Excel gathering empowering women to thrive in purpose.",
         description: [
             "Cornerstone Excellent Women brings women together for prayer, encouragement, biblical growth, and genuine community across every season of life.",
-            "Explore our dedicated Woman Excel site for upcoming gatherings, stories, and ways to connect.",
+            "Join us for Sisters Circle, our quarterly fellowship, and our weekly Prayer Meeting. Visit our Woman Excel site for upcoming gatherings, stories, and ways to connect.",
         ],
         websiteUrl: "https://www.womanexcel.com/",
         websiteLabel: "Visit ministry website",
