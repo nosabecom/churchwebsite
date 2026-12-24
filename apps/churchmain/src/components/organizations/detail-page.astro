@@ -16,6 +16,8 @@ const kindNoun = isMinistry ? "ministry" : "service unit";
 const directoryLabel = isMinistry ? "Ministries" : "Service Units";
 const directoryPath = isMinistry ? "/ministries" : "/service-units";
 const visual = getOrgVisual(organization.slug, organization.name);
+// Ministries go by their own name ("Men of Valour"); service units go by their unit name.
+const familyName = isMinistry ? visual.eyebrow : organization.name;
 
 const siblings = (isMinistry ? ministries : serviceUnits)
     .filter((item) => item.slug !== organization.slug)
@@ -131,7 +133,7 @@ const siblings = (isMinistry ? ministries : serviceUnits)
         <div data-animate>
             <span class="cs-micro-tag">About this {kindNoun}</span>
             <h2 class="cs-section-h2 mt-2" id="about-organization-heading">
-                Life in <em>{organization.name}.</em>
+                Life in <em>{familyName}.</em>
             </h2>
 
             <div class="mt-6 grid gap-5 text-[1.06rem] leading-[1.75]" style="color:var(--ink-muted);">
@@ -139,8 +141,8 @@ const siblings = (isMinistry ? ministries : serviceUnits)
             </div>
 
             <div class="mt-7 flex flex-wrap gap-3">
-                <a class="cs-btn cs-btn--dark" href="/contact" data-magnetic>
-                    <span>Join or ask a question</span>
+                <a class="cs-btn cs-btn--dark" href={organization.joinUrl ?? "/contact"} data-magnetic>
+                    <span>{organization.joinUrl ? "Request to join" : "Join or ask a question"}</span>
                 </a>
                 <a class="cs-btn button--outline" href="/new-to-church" data-magnetic>
                     <span>Plan your Sunday visit</span>
@@ -158,7 +160,8 @@ const siblings = (isMinistry ? ministries : serviceUnits)
             />
             <figcaption>
                 <span>{visual.eyebrow}</span>
-                <strong>Sundays at 9:00 AM · Saskatoon</strong>
+                <strong>{organization.name}</strong>
+                <p>{organization.summary}</p>
             </figcaption>
         </figure>
     </div>
@@ -175,7 +178,7 @@ const siblings = (isMinistry ? ministries : serviceUnits)
                     </h2>
                 </div>
                 <p class="m-0 max-w-md text-[0.98rem]" style="color:var(--ink-muted);">
-                    A look at life in {organization.name}.
+                    A look at life in {familyName}.
                 </p>
             </div>
 

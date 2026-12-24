@@ -34,6 +34,8 @@ export interface Organization {
     pictures: OrganizationPicture[];
     websiteUrl?: string;
     websiteLabel?: string;
+    /** Form that takes requests to join. Without one, the join button opens our contact page. */
+    joinUrl?: string;
 }
 
 const sharedDetails = {
@@ -52,23 +54,27 @@ export const ministries: Organization[] = [
         icon: "men",
         summary: "Brotherhood, prayer, and practical discipleship equipping men to lead with faith and integrity.",
         description: [
-            "Men of Purpose gathers men across Cornerstone Assembly to grow in Scripture, pray for one another, and build honest brotherhood in Saskatoon.",
+            "Men of Valour gathers men across Cornerstone Assembly to grow in Scripture, pray for one another, and build honest brotherhood in Saskatoon.",
             "Whether you are new to church or looking to walk deeper in your calling at home, work, and community, there is a seat for you here.",
         ],
     },
     {
         ...sharedDetails,
         slug: "women",
+        meeting: "Prayer Meeting is a WhatsApp group call every Monday at 6:00 PM. Each Sisters Circle group makes its own plans.",
+        location: "Prayer Meeting is on WhatsApp. Our church home is 70-3904 Millar Avenue, Saskatoon.",
         name: "Women's Ministry",
         kind: "ministry",
         icon: "women",
         summary: "Sisterhood, fervent prayer, and our annual Woman Excel gathering empowering women to thrive in purpose.",
         description: [
             "Cornerstone Excellent Women brings women together for prayer, encouragement, biblical growth, and genuine community across every season of life.",
-            "Explore our dedicated Woman Excel site for upcoming gatherings, stories, and ways to connect.",
+            "Prayer Meeting is a WhatsApp group call every Monday at 6:00 PM. To join, send us a request with your phone number.",
+            "You can also find a Sisters Circle, a group of women that makes its own plans to meet. Visit our Woman Excel site for upcoming gatherings, stories, and ways to connect.",
         ],
         websiteUrl: "https://www.womanexcel.com/",
         websiteLabel: "Visit ministry website",
+        joinUrl: "https://www.womanexcel.com/contact?about=prayer-meeting#contact-form",
     },
     {
         ...sharedDetails,
@@ -78,7 +84,7 @@ export const ministries: Organization[] = [
         icon: "children",
         summary: "A joyful, Bible-centered space where kids discover God’s love every Sunday.",
         description: [
-            "Cornerstone Kids partners with families to help children learn Scripture, build friendships, and experience church as a place they love coming to.",
+            "Cornerstone Kingdom Kids partners with families to help children learn Scripture, build friendships, and experience church as a place they love coming to.",
             "Our caring teachers create age-appropriate lessons and activities during Sunday worship.",
         ],
     },
@@ -90,7 +96,7 @@ export const ministries: Organization[] = [
         icon: "youth",
         summary: "Honest conversations, real friendships, and bold faith for teenagers and young adults in Saskatoon.",
         description: [
-            "Our Youth & Teenagers ministry gives the next generation space to ask real questions, grow in Christ, and use their gifts with purpose.",
+            "David Generation — our Youth & Teenagers ministry — gives teenagers and young adults space to ask real questions, grow in Christ, and use their gifts with purpose.",
             "Join us as we build lasting friendships and walk out faith together every week.",
         ],
     },
