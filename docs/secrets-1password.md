@@ -12,7 +12,7 @@ Never grant a CI Service Account access to your personal 1Password vaults. Scope
 | :--- | :--- | :--- | :--- |
 | **`Churchmain Prod`** | `bnca7yansnk3k3czubwqxdweiu` | `production` | Sanity (`qd5xjyx2`), Studio URL, Breeze giving URL, YouTube + Gemini models & `GEMINI_API_KEY`, `SANITY_API_WRITE_TOKEN`, Nightmail (`NIGHTMAIL_API_KEY`, sender/reply-to/recipients) |
 | **`Churchmain dev`** | `43wg3st2ejmv634bgixd2ehcdy` | `development` | Same as above pointed at `development`, plus `PUBLIC_NEW_TO_CHURCH_FORM_URL` |
-| **`Womanexcel prod`** | `3tjaxbpvjpgieyrkyfbfyjsi3u` | `production` | `PUBLIC_SANITY_PROJECT_ID`, `PUBLIC_SANITY_DATASET=production`, `PUBLIC_SANITY_NEWSLETTERS_ENABLED=true` |
+| **`Womanexcel prod`** | `3tjaxbpvjpgieyrkyfbfyjsi3u` | `production` | `PUBLIC_SANITY_PROJECT_ID`, `PUBLIC_SANITY_DATASET=production`, `PUBLIC_SANITY_NEWSLETTERS_ENABLED=true`, `NIGHTMAIL_API_KEY` (contact and newsletter forms) |
 | **`womanexcel dev`** | `4yqiglfrnvkorvwt5llwmgwo74` | `development` | `PUBLIC_SANITY_PROJECT_ID`, `PUBLIC_SANITY_DATASET=development`, `PUBLIC_SANITY_NEWSLETTERS_ENABLED=true` |
 
 Concealed secrets (`GEMINI_API_KEY`, `SANITY_API_WRITE_TOKEN`, `NIGHTMAIL_API_KEY`, `SERMON_ALERT_EMAIL_TO`) are marked concealed in 1Password and automatically redacted by `op run` in terminal and CI output.
