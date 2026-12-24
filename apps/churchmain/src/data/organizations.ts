@@ -34,6 +34,8 @@ export interface Organization {
     pictures: OrganizationPicture[];
     websiteUrl?: string;
     websiteLabel?: string;
+    /** Form that takes requests to join. Without one, the join button opens our contact page. */
+    joinUrl?: string;
 }
 
 const sharedDetails = {
@@ -67,11 +69,12 @@ export const ministries: Organization[] = [
         summary: "Sisterhood, fervent prayer, and our annual Woman Excel gathering empowering women to thrive in purpose.",
         description: [
             "Cornerstone Excellent Women brings women together for prayer, encouragement, biblical growth, and genuine community across every season of life.",
-            "Prayer Meeting is a WhatsApp group call every Monday at 6:00 PM. To join, contact us and include your phone number.",
+            "Prayer Meeting is a WhatsApp group call every Monday at 6:00 PM. To join, send us a request with your phone number.",
             "You can also find a Sisters Circle, a group of women that makes its own plans to meet. Visit our Woman Excel site for upcoming gatherings, stories, and ways to connect.",
         ],
         websiteUrl: "https://www.womanexcel.com/",
         websiteLabel: "Visit ministry website",
+        joinUrl: "https://www.womanexcel.com/contact?about=prayer-meeting#contact-form",
     },
     {
         ...sharedDetails,

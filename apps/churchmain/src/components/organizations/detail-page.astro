@@ -141,8 +141,8 @@ const siblings = (isMinistry ? ministries : serviceUnits)
             </div>
 
             <div class="mt-7 flex flex-wrap gap-3">
-                <a class="cs-btn cs-btn--dark" href="/contact" data-magnetic>
-                    <span>Join or ask a question</span>
+                <a class="cs-btn cs-btn--dark" href={organization.joinUrl ?? "/contact"} data-magnetic>
+                    <span>{organization.joinUrl ? "Request to join" : "Join or ask a question"}</span>
                 </a>
                 <a class="cs-btn button--outline" href="/new-to-church" data-magnetic>
                     <span>Plan your Sunday visit</span>
