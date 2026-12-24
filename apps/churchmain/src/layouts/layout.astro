@@ -995,7 +995,22 @@ const ministryLinks = [
                         activate(panel);
                     });
                     panel.addEventListener("focusin", () => activate(panel));
-                    panel.addEventListener("click", () => activate(panel));
+
+                    // The first tap opens a closed panel; choosing an open one goes to its page.
+                    // Hover and focus open a panel before "click" fires, so remember its state at press.
+                    const pageLink = panel.querySelector<HTMLAnchorElement>(".cs-acc-panel__actions a");
+                    let openAtPress = false;
+                    panel.addEventListener("pointerdown", () => {
+                        openAtPress = panel.classList.contains("is-expanded");
+                    });
+                    panel.addEventListener("click", (event) => {
+                        if ((event.target as Element).closest("a")) return;
+                        if (openAtPress) pageLink?.click();
+                        else activate(panel);
+                    });
+                    panel.addEventListener("keydown", (event) => {
+                        if (event.key === "Enter" && event.target === panel) pageLink?.click();
+                    });
                 });
             }
 
