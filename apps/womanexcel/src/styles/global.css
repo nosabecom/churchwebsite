@@ -1828,7 +1828,7 @@ html {
     background: transparent;
     cursor: pointer;
 }
-.we-gather-panel.is-open .we-gather-toggle { cursor: default; }
+.we-gather-panel { cursor: pointer; }
 .we-gather-panel .we-gather-toggle:focus-visible {
     outline-width: 3px;
     outline-offset: -7px;

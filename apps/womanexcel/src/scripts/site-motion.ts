@@ -203,7 +203,7 @@ const initThirdEyeMotion = () => {
             },
             fellowship: {
                 h3: "Real friendship across <em>every season.</em>",
-                p: "Shared meals, encouragement, and sisters who walk with you long after Sunday ends.",
+                p: "Shared meals, encouragement, and Sisters Circle groups, with sisters who walk with you long after Sunday ends.",
                 idx: 2,
             },
         };

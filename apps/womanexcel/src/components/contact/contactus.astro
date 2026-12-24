@@ -15,7 +15,7 @@
                 Contact <em>us.</em>
             </h1>
             <p class="we-hero__lede">
-                Share a testimony, send a prayer request, or reach out to our ministry team.
+                Ask about Sisters Circle or Prayer Meeting, share a testimony, or send a prayer request.
             </p>
             <div class="we-hero__actions">
                 <a class="we-btn we-btn--light" href="#contact-form" data-magnetic>
@@ -31,13 +31,13 @@
         <aside class="we-contact-aside" data-animate>
             <h2 class="we-display-h2">Send a <em>message.</em></h2>
             <p>
-                Share a testimony, ask for prayer, send a suggestion, or introduce yourself.
+                Prayer Meeting is a WhatsApp group call every Monday at 6:00 PM. To join, choose Prayer Meeting and include your phone number. You can also ask about joining a Sisters Circle group, share a testimony, or send a suggestion.
             </p>
 
             <div class="we-contact-cards">
-                <a class="we-contact-card" href="mailto:connect@rccgcornerstoneassembly.com" data-spotlight>
+                <a class="we-contact-card" href="mailto:connect@rccgcornerstonesk.ca" data-spotlight>
                     <span>Email us directly</span>
-                    <strong>connect@rccgcornerstoneassembly.com</strong>
+                    <strong>connect@rccgcornerstonesk.ca</strong>
                 </a>
                 <div class="we-contact-card" data-spotlight>
                     <span>Fellowship home</span>
@@ -50,11 +50,13 @@
         <form method="POST" action="/api/contact" class="we-glass-form" data-contact-form data-animate data-delay="90" data-spotlight>
             <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true" />
             <fieldset>
-                <legend>What would you like to share?</legend>
+                <legend>What is your message about?</legend>
                 <div class="we-form-choices">
                     <label><input type="radio" name="category" value="Testimony" checked /><span>Testimony</span></label>
-                    <label><input type="radio" name="category" value="Prayer" /><span>Prayer</span></label>
+                    <label><input type="radio" name="category" value="Prayer" /><span>Prayer request</span></label>
                     <label><input type="radio" name="category" value="Suggestion" /><span>Suggestion</span></label>
+                    <label><input type="radio" name="category" value="Sisters Circle" data-about="sisters-circle" /><span>Sisters Circle</span></label>
+                    <label><input type="radio" name="category" value="Prayer Meeting" data-about="prayer-meeting" /><span>Prayer Meeting</span></label>
                 </div>
             </fieldset>
 
@@ -69,7 +71,7 @@
             </div>
 
             <div class="we-field">
-                <label for="phone">Phone <span>Optional</span></label>
+                <label for="phone">Phone <span data-phone-optional>Optional</span></label>
                 <input id="phone" name="phone" maxlength="40" type="tel" autocomplete="tel" placeholder="(306) 555-0123" />
             </div>
 
@@ -111,6 +113,26 @@
         const status = form.querySelector<HTMLElement>("[data-contact-status]");
         const submitBtn = form.querySelector<HTMLButtonElement>("button[type='submit']");
         const submitLabel = submitBtn?.querySelector("span");
+
+        // The gathering cards link here with ?about=…, so the matching choice is already picked
+        const about = new URLSearchParams(window.location.search).get("about");
+        const aboutChoice = Array.from(form.querySelectorAll<HTMLInputElement>("[data-about]")).find(
+            (input) => input.dataset.about === about,
+        );
+        if (aboutChoice) aboutChoice.checked = true;
+
+        // Prayer Meeting is a WhatsApp call, so people can only be added with a phone number.
+        // api/contact.js checks this too.
+        const phone = form.querySelector<HTMLInputElement>("input[name='phone']");
+        const phoneOptional = form.querySelector<HTMLElement>("[data-phone-optional]");
+        const syncPhone = () => {
+            const needed = new FormData(form).get("category") === "Prayer Meeting";
+            if (phone) phone.required = needed;
+            if (phoneOptional) phoneOptional.hidden = needed;
+        };
+        form.addEventListener("change", syncPhone);
+        form.addEventListener("reset", () => setTimeout(syncPhone));
+        syncPhone();
 
         const setStatus = (text: string, isError: boolean, mailtoHref?: string) => {
             if (!status) return;
@@ -155,7 +177,7 @@
                     .filter((line) => line !== null)
                     .join("\n"),
             );
-            const fallbackHref = `mailto:connect@rccgcornerstoneassembly.com?subject=${mailtoSubject}&body=${mailtoBody}`;
+            const fallbackHref = `mailto:connect@rccgcornerstonesk.ca?subject=${mailtoSubject}&body=${mailtoBody}`;
 
             if (submitBtn) submitBtn.disabled = true;
             if (submitLabel) submitLabel.textContent = "Sending…";
@@ -177,7 +199,7 @@
                 } else {
                     setStatus(
                         data?.error ||
-                            "Online form delivery isn’t active right now. Please email connect@rccgcornerstoneassembly.com directly.",
+                            "Online form delivery isn’t active right now. Please email connect@rccgcornerstonesk.ca directly.",
                         true,
                         fallbackHref,
                     );
