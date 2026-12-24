@@ -42,11 +42,12 @@ logs, generated static assets, and every `PUBLIC_` or `SANITY_STUDIO_` variable.
 | `development`    | Shared integration testing for Studio and Astro                  |
 | `review-<issue>` | Optional short-lived rehearsal for risky content-model changes   |
 
-Both datasets are public. The shared `development` dataset is public so local static frontends can use anonymous reads and a
-server-side mutation listener can reload connected Astro browsers after published newsletter changes.
-Do not put private, member, subscriber, or unapproved sensitive data in either one. Prefer a
-temporary `review-<issue>` dataset when a migration needs destructive rehearsal or isolation from
-other development work, and remove that dataset only after its review evidence is captured.
+Both datasets are public. The shared `development` dataset is public so local static frontends can
+use anonymous reads and a server-side mutation listener can reload connected Astro browsers after
+published newsletter changes. Do not put private, member, subscriber, or unapproved sensitive data
+in either one. Prefer a temporary `review-<issue>` dataset when a migration needs destructive
+rehearsal or isolation from other development work, and remove that dataset only after its review
+evidence is captured.
 
 ## Install and authenticate
 
