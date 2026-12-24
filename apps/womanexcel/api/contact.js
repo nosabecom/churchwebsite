@@ -12,7 +12,14 @@ import {
   stripControlChars,
 } from "./_delivery.js";
 
-const ALLOWED_CATEGORIES = new Set(["Testimony", "Prayer", "Suggestion"]);
+// Keep these in step with the category choices in contactus.astro
+const ALLOWED_CATEGORIES = new Set([
+  "Testimony",
+  "Prayer",
+  "Suggestion",
+  "Sisters Circle",
+  "Prayer Meeting",
+]);
 const SUCCESS_MESSAGE =
   "Thank you! Your message has been sent to the Cornerstone Excellent Women ministry team.";
 

@@ -15,7 +15,7 @@
                 Contact <em>us.</em>
             </h1>
             <p class="we-hero__lede">
-                Share a testimony, send a prayer request, or reach out to our ministry team.
+                Ask about Sisters Circle or Prayer Meeting, share a testimony, or send a prayer request.
             </p>
             <div class="we-hero__actions">
                 <a class="we-btn we-btn--light" href="#contact-form" data-magnetic>
@@ -31,7 +31,7 @@
         <aside class="we-contact-aside" data-animate>
             <h2 class="we-display-h2">Send a <em>message.</em></h2>
             <p>
-                Share a testimony, ask for prayer, send a suggestion, or introduce yourself.
+                Ask when we next gather, share a testimony, ask for prayer, or send a suggestion.
             </p>
 
             <div class="we-contact-cards">
@@ -50,11 +50,13 @@
         <form method="POST" action="/api/contact" class="we-glass-form" data-contact-form data-animate data-delay="90" data-spotlight>
             <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true" />
             <fieldset>
-                <legend>What would you like to share?</legend>
+                <legend>What is your message about?</legend>
                 <div class="we-form-choices">
                     <label><input type="radio" name="category" value="Testimony" checked /><span>Testimony</span></label>
-                    <label><input type="radio" name="category" value="Prayer" /><span>Prayer</span></label>
+                    <label><input type="radio" name="category" value="Prayer" /><span>Prayer request</span></label>
                     <label><input type="radio" name="category" value="Suggestion" /><span>Suggestion</span></label>
+                    <label><input type="radio" name="category" value="Sisters Circle" data-about="sisters-circle" /><span>Sisters Circle</span></label>
+                    <label><input type="radio" name="category" value="Prayer Meeting" data-about="prayer-meeting" /><span>Prayer Meeting</span></label>
                 </div>
             </fieldset>
 
@@ -111,6 +113,13 @@
         const status = form.querySelector<HTMLElement>("[data-contact-status]");
         const submitBtn = form.querySelector<HTMLButtonElement>("button[type='submit']");
         const submitLabel = submitBtn?.querySelector("span");
+
+        // The gathering cards link here with ?about=…, so the matching choice is already picked
+        const about = new URLSearchParams(window.location.search).get("about");
+        const aboutChoice = Array.from(form.querySelectorAll<HTMLInputElement>("[data-about]")).find(
+            (input) => input.dataset.about === about,
+        );
+        if (aboutChoice) aboutChoice.checked = true;
 
         const setStatus = (text: string, isError: boolean, mailtoHref?: string) => {
             if (!status) return;

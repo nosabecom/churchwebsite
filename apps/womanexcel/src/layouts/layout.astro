@@ -26,8 +26,10 @@ const navLinks = [
 	{ href: "/conference", label: "Conference" },
 	{ href: "/newsletters", label: "Newsletters" },
 ];
-const allNavLinks = [
+const footerLinks = [
 	...navLinks,
+	{ href: "/#gatherings", label: "Sisters Circle" },
+	{ href: "/#gatherings", label: "Prayer Meeting" },
 	{ href: "/contact", label: "Contact Us" },
 ];
 
@@ -184,7 +186,7 @@ const footerTheme = isConference
 					<div class="we-footer__columns">
 						<nav class="we-footer__col" aria-label="Footer">
 							<p class="we-footer__label">Explore</p>
-							{allNavLinks.map((link) => (
+							{footerLinks.map((link) => (
 								<a href={link.href}>{link.label}</a>
 							))}
 						</nav>
